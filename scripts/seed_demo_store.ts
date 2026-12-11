@@ -80,7 +80,18 @@ async function main() {
       added++;
     }
   }
-  console.log(`Seeded ${added} products into "${store.name}".`);
+  const CUSTOMERS: [string, string][] = [
+    ['Ramesh Kumar', '9876543210'], ['Sunita Verma', '9893012345'], ['Amit Sahu', '9425098765'],
+    ['Priya Dewangan', '9827011223'], ['Mohd. Irfan', '9977155660'], ['Kavita Patel', '9300456789'],
+  ];
+  for (const [name, mobile] of CUSTOMERS) {
+    await prisma.customer.upsert({
+      where: { mobile_storeId: { mobile, storeId: store.id } },
+      update: {},
+      create: { name, mobile, storeId: store.id },
+    });
+  }
+  console.log(`Seeded ${added} products and ${CUSTOMERS.length} customers into "${store.name}".`);
 }
 
 main().finally(() => prisma.$disconnect());

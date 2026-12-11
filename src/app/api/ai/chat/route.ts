@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
 
     // ─── INTENT 1: TODAY'S SALES / REVENUE CHECK ───
     const isSalesQuery = (
-      /\b(aaj\s*ki\s*bikri|aaj\s*ka\s*hisab|today\s*sales|total\s*sale|aaj\s*kitna\s*bika|aaj\s*kitni\s*bikri|aaj\s*kitne\s*bill|aaj\s*ka\s*collection|total\s*kamai|bikri\s*kitni)\b/i.test(normalized)
+      /\b(aaj\s*ki\s*bikri|aaj\s*ka\s*hisab|today'?s?\s*(?:total\s*)?sales?|total\s*sales?|sales?\s*(?:today|aaj)|bikri\s*batao|aaj\s*kitna\s*bika|aaj\s*kitni\s*bikri|aaj\s*kitne\s*bill|aaj\s*ka\s*collection|total\s*kamai|bikri\s*kitni)\b/i.test(normalized)
       || /आज की बिक्री|आज का हिसाब|कुल बिक्री|कितना बिका/i.test(rawMessage)
     ) && !/\b(kar\s*do|kardo|kar_verb|add|khareed|buy|naya|set|change)\b/i.test(normalized);
 

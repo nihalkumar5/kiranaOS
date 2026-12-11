@@ -13,12 +13,25 @@ export async function GET(req: NextRequest) {
     const customers = await prisma.customer.findMany({
       where: {
         storeId: user.storeId,
-        ...(mobile ? { mobile: { contains: mobile.trim() } } : {}),
+        ...(mobile
+          ? {
+              OR: [
+                { mobile: { contains: mobile.trim() } },
+                { name: { contains: mobile.trim(), mode: 'insensitive' as const } },
+              ],
+            }
+          : {}),
       },
       include: {
         creditTransactions: {
           select: { type: true, amount: true },
         },
+        orders: {
+          select: { createdAt: true, totalAmount: true },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
+        _count: { select: { orders: true } },
       },
       take: 25,
       orderBy: { updatedAt: 'desc' },
@@ -36,6 +49,9 @@ export async function GET(req: NextRequest) {
         mobile: c.mobile,
         creditLimit: Number(c.creditLimit),
         creditBalance: Math.round(bal * 100) / 100,
+        visits: c._count?.orders ?? 0,
+        lastVisit: c.orders?.[0]?.createdAt ?? null,
+        lastBill: c.orders?.[0] ? Number(c.orders[0].totalAmount) : null,
         storeId: c.storeId,
         createdAt: c.createdAt,
         updatedAt: c.updatedAt,

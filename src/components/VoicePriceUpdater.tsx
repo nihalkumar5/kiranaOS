@@ -612,189 +612,109 @@ export default function VoicePriceUpdater() {
 
   return (
     <>
-      {/* ─── FLOATING ACTION BUTTON (DOCKED SAFELY ABOVE BOTTOM NAV ON MOBILE) ─── */}
-      <div className="fixed bottom-20 right-3.5 sm:bottom-6 sm:right-6 lg:right-[430px] z-[80] flex items-center gap-2">
-        <button
-          onClick={() => setIsOpen((prev) => !prev)}
-          className="group relative flex items-center gap-2 sm:gap-3 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-teal-500 text-white p-2.5 sm:px-5 sm:py-3.5 rounded-full shadow-2xl shadow-emerald-950/60 border border-emerald-400/30 transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer font-bold select-none"
-          title="Kirana AI Copilot (Press V or C)"
-        >
-          {/* Pulsing ring */}
-          <span className="absolute -inset-1 rounded-full bg-emerald-400/30 blur-sm group-hover:bg-emerald-400/60 transition-all animate-pulse" />
-
-          <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-white/20 backdrop-blur-sm shadow-inner shrink-0">
-            <Sparkles className="w-4 h-4 text-emerald-200 animate-spin-slow" />
-          </div>
-
-          <div className="hidden sm:flex relative flex-col text-left">
-            <span className="text-xs font-black tracking-wide flex items-center gap-1.5">
-              <span>Kirana AI Copilot</span>
-              <span className="text-[10px] bg-black/30 px-1.5 py-0.5 rounded font-mono uppercase tracking-wider text-emerald-200">
-                V
-              </span>
+      {/* ─── FLOATING ACTION BUTTON ─── */}
+      {!isOpen && (
+        <div className="kai-fab fixed bottom-20 right-3.5 sm:bottom-6 sm:right-6 z-[80]">
+          <button
+            onClick={() => setIsOpen(true)}
+            aria-label="Open Kirana AI Copilot"
+            title="Kirana AI Copilot (V)"
+            className="group relative flex items-center gap-3 bg-aurora text-white p-2 sm:pr-4 rounded-full ring-1 ring-white/15 shadow-[0_18px_40px_-14px_rgba(23,21,74,0.85)] hover:shadow-[0_22px_48px_-14px_rgba(124,92,255,0.8)] transition-shadow cursor-pointer select-none"
+          >
+            <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-brand-gradient ring-1 ring-white/25">
+              <Sparkles className="w-[18px] h-[18px] text-white" />
+              <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-green-400 ring-2 ring-night-800" />
             </span>
-            <span className="text-[10px] text-emerald-200/80 font-medium">Voice & Chat Assistant</span>
-          </div>
-        </button>
-      </div>
+            <span className="hidden sm:flex flex-col text-left leading-tight">
+              <span className="text-[13px] font-bold">Kirana AI</span>
+              <span className="text-[11px] text-brand-200/80">Bolo ya likho</span>
+            </span>
+            <kbd className="hidden sm:inline rounded-md bg-white/10 ring-1 ring-white/15 px-1.5 py-0.5 text-[10px] font-mono text-brand-100">V</kbd>
+          </button>
+        </div>
+      )}
 
       {/* ─── COPILOT DRAWER (RIGHT SIDE SLIDE-OUT) ─── */}
       {isOpen && (
         <>
           {/* Subtle Backdrop */}
           <div
-            className="fixed inset-0 bg-black/25 backdrop-blur-[2px] z-[99] transition-opacity"
+            className="fixed inset-0 bg-night-900/40 backdrop-blur-[3px] z-[99] transition-opacity"
             onClick={() => setIsOpen(false)}
           />
 
-          <div className="fixed inset-y-0 right-0 z-[100] w-full sm:w-[430px] bg-white border-l border-gray-200 shadow-2xl flex flex-col text-slate-900 animate-in slide-in-from-right duration-200">
+          <div role="dialog" aria-modal="true" aria-label="Kirana AI Copilot" className="fixed inset-y-0 right-0 z-[100] w-full sm:w-[440px] bg-white shadow-[-30px_0_80px_-30px_rgba(15,14,51,0.55)] flex flex-col text-slate-900 animate-in slide-in-from-right duration-200 sm:rounded-l-[28px] overflow-hidden">
             
             {/* Header */}
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 bg-white sticky top-0 z-10">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center shadow-xs">
-                  <Sparkles className="w-4 h-4 text-white" />
+            <div className="relative bg-aurora text-white px-5 pt-5 pb-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="relative w-11 h-11 rounded-2xl bg-brand-gradient ring-1 ring-white/25 flex items-center justify-center shadow-[0_10px_24px_-10px_rgba(124,92,255,0.9)]">
+                    <Sparkles className="w-5 h-5 text-white" />
+                    <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-green-400 ring-2 ring-night-800" />
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-[15px] tracking-tight">Kirana AI Copilot</h3>
+                    <p className="text-[11px] text-brand-200/80">Daam, naya saamaan, udhaar — bolo ya likho</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
-                    Kirana AI Copilot
-                    <span className="w-1.5 h-1.5 rounded-full bg-brand-600 animate-pulse" />
-                  </h3>
-                  <p className="text-[11px] text-slate-400 font-medium">Voice & Chat Assistant</p>
+                <div className="flex items-center gap-1">
+                  <button type="button" onClick={() => setVoiceOutputEnabled((prev) => !prev)}
+                    aria-label={voiceOutputEnabled ? 'Mute voice replies' : 'Turn on voice replies'}
+                    title={voiceOutputEnabled ? 'Awaaz mein jawab: ON' : 'Awaaz mein jawab: OFF'}
+                    className={`h-9 w-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${voiceOutputEnabled ? 'bg-white/15 text-white' : 'text-brand-200/60 hover:bg-white/10'}`}>
+                    {voiceOutputEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                  </button>
+                  <button type="button" onClick={() => setMessages([messages[0]])} aria-label="Clear chat" title="Nayi baat-cheet"
+                    className="h-9 w-9 rounded-xl flex items-center justify-center text-brand-200/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                  <button type="button" onClick={() => setIsOpen(false)} aria-label="Close" title="Band karein (Esc)"
+                    className="h-9 w-9 rounded-xl flex items-center justify-center text-brand-200/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
-
-              {/* Actions: Lang toggle, Voice output toggle, Close */}
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setLanguage((prev) => (prev === 'en-IN' ? 'hi-IN' : 'en-IN'))}
-                  className="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold border border-slate-200/60 transition-colors cursor-pointer"
-                  title="Switch Language"
-                >
-                  {language === 'en-IN' ? '🌐 English' : '🇮🇳 Hindi'}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setVoiceOutputEnabled((prev) => !prev)}
-                  className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
-                    voiceOutputEnabled
-                      ? 'bg-emerald-50 text-brand-600 border-emerald-200'
-                      : 'bg-slate-100 text-slate-400 border-slate-200'
-                  }`}
-                  title={voiceOutputEnabled ? 'Voice output active' : 'Voice output muted'}
-                >
-                  {voiceOutputEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setMessages([messages[0]])}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-slate-100 transition-colors cursor-pointer"
-                  title="Clear Chat"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer ml-0.5"
-                  title="Close (Esc)"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+              {/* Language segmented control */}
+              <div className="mt-4 inline-flex rounded-xl bg-white/10 ring-1 ring-white/15 p-1" role="radiogroup" aria-label="Language">
+                {([['en-IN', 'English'], ['hi-IN', 'हिन्दी']] as const).map(([code, label]) => (
+                  <button key={code} type="button" role="radio" aria-checked={language === code} onClick={() => setLanguage(code)}
+                    className={`px-3 h-7 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${language === code ? 'bg-white text-night-800' : 'text-brand-100/80 hover:text-white'}`}>
+                    {label}
+                  </button>
+                ))}
               </div>
             </div>
 
             {/* Message Stream */}
-            <div className="flex-1 p-4 overflow-y-auto space-y-3.5 bg-slate-50/70">
+            <div className="flex-1 p-4 overflow-y-auto space-y-3.5 bg-[#f7f7fc]">
               {messages.length === 1 && messages[0].id === 'welcome' ? (
-                <div className="py-8 px-3 flex flex-col items-center text-center animate-in fade-in-50 duration-300">
-                  <div className="w-14 h-14 rounded-2xl bg-brand-600 text-white flex items-center justify-center shadow-lg shadow-emerald-600/20 mb-3.5">
-                    <Sparkles className="w-7 h-7 text-white" />
+                <div className="pt-2 pb-4 animate-in fade-in-50 duration-300">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 px-1">Shuru karein</p>
+                  <h3 className="mt-1 px-1 text-lg font-extrabold text-slate-900 tracking-tight">Aaj kya madad karun?</h3>
+                  <p className="px-1 text-xs text-slate-500 mt-0.5">Neeche se ek chuniye, ya mic dabake bol dijiye.</p>
+                  <div className="grid grid-cols-2 gap-2.5 w-full mt-4">
+                    {[
+                      { icon: 'salt', title: 'Daam badlein', ex: '"Tata salt ₹28"', q: 'Tata salt sell 28 buy 22', tint: 'bg-sky-50' },
+                      { icon: 'chips', title: 'Naya saamaan', ex: '"Kurkure 20 packet"', q: 'Add Kurkure 20 packets to inventory', tint: 'bg-orange-50' },
+                      { icon: 'paneer', title: 'Udhaar likhein', ex: '"Ramesh ko ₹200"', q: 'Give 200 rupees credit to Ramesh', tint: 'bg-amber-50' },
+                      { icon: 'basket', title: 'Aaj ki bikri', ex: '"Total sales batao"', q: 'What are today total sales?', tint: 'bg-brand-50' },
+                    ].map((c) => (
+                      <button key={c.title} type="button" onClick={() => handleSendMessage(c.q)}
+                        className="p-3 bg-white rounded-2xl ring-1 ring-slate-200/80 hover:ring-brand-300 shadow-card hover:shadow-lift text-left transition-shadow cursor-pointer flex flex-col gap-3 min-h-[112px]">
+                        <span className={`h-10 w-10 rounded-xl ${c.tint} flex items-center justify-center`}>
+                          <img src={`/icons/kirana/${c.icon}.png`} alt="" className="h-6 w-6" />
+                        </span>
+                        <span>
+                          <span className="block text-[13px] font-bold text-slate-900 leading-tight">{c.title}</span>
+                          <span className="block text-[11px] text-slate-500 mt-0.5 truncate">{c.ex}</span>
+                        </span>
+                      </button>
+                    ))}
                   </div>
-                  <h3 className="text-base font-extrabold text-slate-900 tracking-tight">
-                    How can I help you today?
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-1 max-w-[290px] leading-relaxed">
-                    Update prices, add new items, or manage customer credit with voice or text.
-                  </p>
-
-                  {/* 4 Sleek Minimal Action Cards */}
-                  <div className="grid grid-cols-2 gap-2.5 w-full mt-6">
-                    <button
-                      type="button"
-                      onClick={() => handleSendMessage('Tata salt sell 28 buy 22')}
-                      className="p-3.5 bg-white hover:bg-slate-50/90 rounded-2xl border border-slate-200/90 hover:border-emerald-500/80 text-left transition-all shadow-2xs hover:shadow-xs group cursor-pointer flex flex-col justify-between min-h-[92px] active:scale-[0.98]"
-                    >
-                      <div className="w-7 h-7 rounded-lg bg-emerald-50 text-brand-600 border border-emerald-100/80 flex items-center justify-center">
-                        <Tag className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="mt-2.5">
-                        <span className="text-xs font-bold text-slate-800 block group-hover:text-brand-600 transition-colors leading-tight">
-                          Update Price
-                        </span>
-                        <span className="text-[11px] text-slate-400 line-clamp-1 mt-0.5 font-normal">
-                          "Tata salt ₹28"
-                        </span>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSendMessage('Add Kurkure 20 packets to inventory')}
-                      className="p-3.5 bg-white hover:bg-slate-50/90 rounded-2xl border border-slate-200/90 hover:border-emerald-500/80 text-left transition-all shadow-2xs hover:shadow-xs group cursor-pointer flex flex-col justify-between min-h-[92px] active:scale-[0.98]"
-                    >
-                      <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 border border-blue-100/80 flex items-center justify-center">
-                        <Boxes className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="mt-2.5">
-                        <span className="text-xs font-bold text-slate-800 block group-hover:text-brand-600 transition-colors leading-tight">
-                          New Product
-                        </span>
-                        <span className="text-[11px] text-slate-400 line-clamp-1 mt-0.5 font-normal">
-                          "Add Kurkure 20 pcs"
-                        </span>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSendMessage('Give 200 rupees credit to Ramesh')}
-                      className="p-3.5 bg-white hover:bg-slate-50/90 rounded-2xl border border-slate-200/90 hover:border-emerald-500/80 text-left transition-all shadow-2xs hover:shadow-xs group cursor-pointer flex flex-col justify-between min-h-[92px] active:scale-[0.98]"
-                    >
-                      <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 border border-amber-100/80 flex items-center justify-center">
-                        <BookOpen className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="mt-2.5">
-                        <span className="text-xs font-bold text-slate-800 block group-hover:text-brand-600 transition-colors leading-tight">
-                          Credit Book
-                        </span>
-                        <span className="text-[11px] text-slate-400 line-clamp-1 mt-0.5 font-normal">
-                          "Give ₹200 to Ramesh"
-                        </span>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSendMessage('What are today total sales?')}
-                      className="p-3.5 bg-white hover:bg-slate-50/90 rounded-2xl border border-slate-200/90 hover:border-emerald-500/80 text-left transition-all shadow-2xs hover:shadow-xs group cursor-pointer flex flex-col justify-between min-h-[92px] active:scale-[0.98]"
-                    >
-                      <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 border border-purple-100/80 flex items-center justify-center">
-                        <BarChart2 className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="mt-2.5">
-                        <span className="text-xs font-bold text-slate-800 block group-hover:text-brand-600 transition-colors leading-tight">
-                          Daily Summary
-                        </span>
-                        <span className="text-[11px] text-slate-400 line-clamp-1 mt-0.5 font-normal">
-                          "Today's total sales"
-                        </span>
-                      </div>
-                    </button>
+                  <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-brand-50/70 ring-1 ring-brand-100 p-3">
+                    <Mic className="w-4 h-4 text-brand-600 mt-0.5 shrink-0" />
+                    <p className="text-[12px] text-slate-600 leading-relaxed">Har badlaav se pehle AI ek card dikhata hai. Aap number theek karke <b className="text-slate-900">Confirm</b> dabate hain, tabhi save hota hai.</p>
                   </div>
                 </div>
               ) : (
@@ -828,8 +748,8 @@ export default function VoicePriceUpdater() {
                     <div
                       className={`max-w-[88%] rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed ${
                         msg.sender === 'user'
-                          ? 'bg-brand-600 text-white font-medium rounded-tr-xs shadow-2xs'
-                          : 'bg-white text-slate-800 border border-slate-200/80 rounded-tl-xs shadow-2xs'
+                          ? 'bg-brand-gradient text-white font-medium rounded-tr-md shadow-[0_8px_20px_-10px_rgba(74,74,228,0.8)]'
+                          : 'bg-white text-slate-800 ring-1 ring-slate-200/80 rounded-tl-md shadow-card'
                       }`}
                     >
                       <FormattedMessageText text={msg.text} />
@@ -1354,8 +1274,12 @@ export default function VoicePriceUpdater() {
             {/* AI is thinking indicator */}
             {isLoading && (
               <div className="flex items-center gap-2 text-xs text-slate-600 font-medium bg-white p-2.5 px-3 rounded-2xl border border-slate-200 shadow-2xs w-fit">
-                <div className="w-3 h-3 border-2 border-slate-200 border-t-brand-600 rounded-full animate-spin" />
-                <span>AI is thinking...</span>
+                <span className="flex gap-1" aria-hidden>
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand-500 animate-bounce [animation-delay:-0.3s]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand-500 animate-bounce [animation-delay:-0.15s]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand-500 animate-bounce" />
+                </span>
+                <span>Soch raha hoon…</span>
               </div>
             )}
 
@@ -1364,17 +1288,18 @@ export default function VoicePriceUpdater() {
 
           {/* ─── LIVE VOICE BAR (WHEN LISTENING) ─── */}
           {isListening && (
-            <div className="px-4 py-2.5 bg-emerald-50 border-t border-emerald-200 flex items-center justify-between gap-3 animate-pulse">
+            <div className="px-4 py-3 bg-night-800 text-white flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 overflow-hidden">
                 <div className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping" />
-                <span className="text-xs font-bold text-emerald-800 shrink-0">Listening...</span>
-                <span className="text-xs text-slate-700 italic truncate font-medium">
+                <span className="flex items-end gap-0.5 h-4 shrink-0" aria-hidden>{[0,1,2,3].map((i) => <span key={i} className="w-1 rounded-full bg-brand-300 animate-pulse" style={{ height: `${6 + (i % 2) * 8}px`, animationDelay: `${i * 0.12}s` }} />)}</span>
+                <span className="text-xs font-bold shrink-0">Sun raha hoon</span>
+                <span className="text-xs text-brand-100/90 italic truncate">
                   "{transcript || 'Speak now...'}"
                 </span>
               </div>
               <button
                 onClick={stopListening}
-                className="text-xs px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold shrink-0 cursor-pointer"
+                className="h-8 px-3 rounded-lg bg-white text-night-800 text-xs font-bold shrink-0 cursor-pointer"
               >
                 Done
               </button>
@@ -1382,7 +1307,7 @@ export default function VoicePriceUpdater() {
           )}
 
           {/* ─── FLOATING PILL INPUT BAR (TEXT + VOICE) ─── */}
-          <div className="p-3 border-t border-slate-200/80 bg-white/95 backdrop-blur-xs">
+          <div className="p-3 pb-4 border-t border-slate-100 bg-white">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1395,14 +1320,15 @@ export default function VoicePriceUpdater() {
                 type="button"
                 onClick={isListening ? stopListening : startListening}
                 disabled={isLoading}
-                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer shrink-0 ${
+                aria-label={isListening ? 'Stop listening' : 'Start voice input'}
+                className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                   isListening
-                    ? 'bg-red-500 text-white shadow-md shadow-red-200 animate-pulse'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 active:scale-95'
+                    ? 'bg-rose-500 text-white shadow-[0_0_0_6px_rgba(244,63,94,0.15)]'
+                    : 'bg-brand-gradient text-white shadow-[0_10px_22px_-10px_rgba(74,74,228,0.9)]'
                 }`}
                 title={isListening ? 'Stop Mic' : 'Click to Speak'}
               >
-                {isListening ? <MicOff className="w-4 h-4 text-white" /> : <Mic className="w-4 h-4 text-slate-700" />}
+                {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
               </button>
 
               {/* Text Input */}
@@ -1416,14 +1342,14 @@ export default function VoicePriceUpdater() {
                     ? 'दाम, नया सामान या उधार बोलें / लिखें...'
                     : 'Ask price, add item or record credit...'
                 }
-                className="flex-1 bg-slate-100/90 border border-slate-200/80 text-slate-900 placeholder-slate-400 text-xs sm:text-sm rounded-full px-4 py-2.5 focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-1 focus:ring-emerald-500 font-medium transition-all"
+                aria-label="Message Kirana AI" className="flex-1 h-11 bg-slate-50 ring-1 ring-slate-200 text-slate-900 placeholder-slate-400 text-sm rounded-2xl px-4 focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500 transition"
               />
 
               {/* Send Button */}
               <button
                 type="submit"
                 disabled={!inputText.trim() || isLoading}
-                className="w-10 h-10 rounded-full bg-brand-600 hover:bg-brand-700 disabled:bg-slate-200 disabled:opacity-40 text-white flex items-center justify-center transition-all cursor-pointer shrink-0 active:scale-95 shadow-2xs"
+                aria-label="Send" className="w-11 h-11 rounded-2xl bg-night-800 hover:bg-night-700 disabled:bg-slate-100 disabled:text-slate-300 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 title="Send"
               >
                 <Send className="w-4 h-4" />
@@ -1431,8 +1357,8 @@ export default function VoicePriceUpdater() {
             </form>
 
             <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2 px-2 font-medium">
-              <span>Prices • New Items • Credit Book</span>
-              <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-500">Press V • Enter</span>
+              <span>Daam · Naya saamaan · Udhaar</span>
+              <span><kbd className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-500">V</kbd> kholein · <kbd className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-500">Enter</kbd> bhejein</span>
             </div>
           </div>
 

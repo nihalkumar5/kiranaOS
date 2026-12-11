@@ -7,6 +7,9 @@ import { api } from '@/lib/api';
 import { playSuccessSound, playErrorSound } from '@/lib/sounds';
 import { io } from 'socket.io-client';
 import Sidebar from '@/components/Sidebar';
+import CustomerPicker from '@/components/pos/CustomerPicker';
+import BillSuccess from '@/components/pos/BillSuccess';
+import BillCustomerPanel from '@/components/pos/BillCustomerPanel';
 import { motion, AnimatePresence } from 'framer-motion';
 import QRCode from 'qrcode';
 import {
@@ -31,6 +34,7 @@ import {
   QrCode as QrCodeIcon,
   Check,
   Receipt,
+  LayoutGrid,
   Keyboard,
   MapPin,
   ChevronDown,
@@ -398,12 +402,22 @@ export default function PosPage() {
   // Blinkit Cart Drawer Toggle (visible on desktop side-by-side or mobile bottom sheet)
   const [showCartDrawer, setShowCartDrawer] = useState(false);
 
+  // Two-tab POS: false = "Saamaan" (products), true = "Bill" (cart + payment)
+  const billViewRef = useRef(false);
+  // On desktop the Bill panel is a tab, not a slide-over: no slide animation, no stacking above the header
+  const [isDesktop, setIsDesktop] = useState(false);
   useEffect(() => {
-    // Open by default on desktop screens (>= 1024px)
-    if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
-      setShowCartDrawer(true);
-    }
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
   }, []);
+  useEffect(() => {
+    billViewRef.current = showCartDrawer;
+    document.body.dataset.posView = showCartDrawer ? 'bill' : 'items';
+    return () => { delete document.body.dataset.posView; };
+  }, [showCartDrawer]);
 
   // UI state
   const [productsList, setProductsList] = useState<Product[]>([]);
@@ -642,7 +656,8 @@ export default function PosPage() {
         showToast('Mode: UPI QR [F10]', 'success');
       } else if (e.key === 'F12') {
         e.preventDefault();
-        handleCheckoutRef.current();
+        if (!billViewRef.current) setShowCartDrawer(true);
+        else handleCheckoutRef.current();
       } else if (e.key === 'Escape') {
         e.preventDefault();
         setSearchQuery('');
@@ -760,7 +775,8 @@ export default function PosPage() {
     setDiscount(0);
     setCashTendered(null);
     localStorage.removeItem('kos_cart');
-    showToast('Cart cleared', 'success');
+    setShowCartDrawer(false);
+    showToast('Cart khaali, saamaan chuniye', 'success');
     if (typeof window !== "undefined" && window.innerWidth >= 1024) { 
       searchInputRef.current?.focus(); 
     }
@@ -794,6 +810,26 @@ export default function PosPage() {
       setCustomer(null);
       setIsNewCustomer(false);
     }
+  };
+
+  const attachCustomer = (c: Customer) => {
+    setCustomer(c);
+    setCustomerName(c.name);
+    setCustomerMobile(c.mobile);
+    setIsNewCustomer(false);
+    setIsGuest(false);
+    setShowCustomerModal(false);
+    setShowCartDrawer(true);
+    showToast(`${c.name} bill se jud gaye`, 'success');
+  };
+
+  const detachCustomer = (silent = false) => {
+    setCustomer(null);
+    setCustomerName('');
+    setCustomerMobile('');
+    setIsNewCustomer(false);
+    setIsGuest(true);
+    if (!silent) showToast('Grahak hata diya, ab Walk-in bill', 'success');
   };
 
   const handleCreateCustomer = async () => {
@@ -906,6 +942,7 @@ export default function PosPage() {
       const res = await api.post('/orders', orderPayload);
       const order = res.data.data;
       order.guestMobile = customerMobile;
+      order.customerName = customer?.name || customerName || undefined;
 
       playSuccessSound();
       setLastOrder(order);
@@ -913,7 +950,8 @@ export default function PosPage() {
       setWhatsappSent(false);
 
       clearCart();
-      showToast('⚡ Order Placed Successfully!', 'success');
+      detachCustomer(true);
+      showToast('Bill ban gaya', 'success');
       fetchProducts();
     } catch (err: any) {
       playErrorSound();
@@ -1104,11 +1142,13 @@ export default function PosPage() {
         return;
       }
 
-      // If user explicitly navigated with Arrow keys in dropdown
-      if (showSearchDropdown && searchSelectedIndex >= 0 && searchSelectedIndex < filteredProducts.length) {
-        handleGridProductTap(filteredProducts[searchSelectedIndex]);
+      // Enter adds the highlighted result (the first one when nothing was picked with the arrows)
+      const pickIndex = searchSelectedIndex >= 0 ? searchSelectedIndex : 0;
+      if (pickIndex < filteredProducts.length) {
+        const picked = filteredProducts[pickIndex];
+        handleGridProductTap(picked);
+        showToast(`${picked.name} bill mein juda`, 'success');
         setSearchQuery('');
-        setShowSearchDropdown(false);
         setSearchSelectedIndex(-1);
         return;
       }
@@ -1320,7 +1360,7 @@ export default function PosPage() {
                         <div className="max-h-[380px] overflow-y-auto divide-y divide-slate-100">
                           {filteredProducts.slice(0, 10).map((product, index) => {
                             const inCartQty = cart[product.barcode || product.id]?.quantity || 0;
-                            const isSelected = searchSelectedIndex === index;
+                            const isSelected = searchSelectedIndex === index || (searchSelectedIndex === -1 && index === 0);
                             const stockNum = Number(product.stock) || 0;
 
                             return (
@@ -1329,8 +1369,9 @@ export default function PosPage() {
                                 onMouseEnter={() => setSearchSelectedIndex(index)}
                                 onClick={() => {
                                   handleGridProductTap(product);
+                                  showToast(`${product.name} bill mein juda`, 'success');
                                   setSearchQuery('');
-                                  setShowSearchDropdown(false);
+                                  setSearchSelectedIndex(-1);
                                   searchInputRef.current?.focus();
                                 }}
                                 className={`flex items-center justify-between px-4 py-3 cursor-pointer transition-colors ${
@@ -1484,20 +1525,40 @@ export default function PosPage() {
               )}
             </button>
 
-            {/* Mobile / Desktop Cart Toggle Button */}
+            {/* Saamaan | Bill tabs (tablet & desktop) */}
+            <div role="tablist" aria-label="POS view" className="hidden md:flex items-center gap-1 rounded-2xl bg-slate-100 p-1.5 ring-1 ring-slate-200/80">
+              <button
+                role="tab" aria-selected={!showCartDrawer}
+                onClick={() => setShowCartDrawer(false)}
+                className={`h-12 px-5 rounded-xl text-[15px] font-extrabold flex items-center gap-2.5 transition-colors cursor-pointer ${!showCartDrawer ? 'bg-brand-gradient text-white shadow-[0_10px_24px_-10px_rgba(74,74,228,0.9)]' : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'}`}
+              >
+                <LayoutGrid className="w-5 h-5" /> Saamaan
+              </button>
+              <button
+                role="tab" aria-selected={showCartDrawer}
+                onClick={() => setShowCartDrawer(true)}
+                className={`h-12 pl-5 pr-3 rounded-xl text-[15px] font-extrabold flex items-center gap-2.5 transition-colors cursor-pointer ${showCartDrawer ? 'bg-brand-gradient text-white shadow-[0_10px_24px_-10px_rgba(74,74,228,0.9)]' : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'}`}
+              >
+                <Receipt className="w-5 h-5" /> Bill
+                {cartTotals.itemCount > 0 ? (
+                  <span className={`rounded-lg px-2 py-1 text-sm font-extrabold tabular-nums ${showCartDrawer ? 'bg-white text-brand-700' : 'bg-brand-gradient text-white'}`}>
+                    {cartTotals.itemCount} · ₹{cartTotals.finalTotal.toFixed(0)}
+                  </span>
+                ) : (
+                  <span className={`rounded-lg px-2 py-1 text-xs font-bold ${showCartDrawer ? 'bg-white/20 text-white' : 'bg-white text-slate-400'}`}>khaali</span>
+                )}
+                <kbd className={`hidden xl:inline rounded-md px-1.5 py-0.5 font-mono text-[11px] ${showCartDrawer ? 'bg-white/15 text-white/80' : 'bg-white text-slate-400 ring-1 ring-slate-200'}`}>F12</kbd>
+              </button>
+            </div>
+
+            {/* Mobile cart button */}
             <button
               onClick={() => setShowCartDrawer(!showCartDrawer)}
-              className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-black transition-all cursor-pointer select-none active:scale-95 ${
-                showCartDrawer
-                  ? 'bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200'
-                  : 'bg-brand-600 hover:bg-brand-700 text-white shadow-md'
-              }`}
+              aria-label="Open bill"
+              className="md:hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-brand-gradient text-white cursor-pointer"
             >
-              <ShoppingCart className="w-4 h-4 stroke-[2.5]" />
-              <span className="hidden sm:inline">{showCartDrawer ? 'Hide Cart' : 'View Cart'}</span>
-              <span className="font-mono font-bold bg-white/20 sm:bg-transparent px-1.5 py-0.5 rounded-md sm:p-0">
-                ({cartTotals.itemCount})
-              </span>
+              <ShoppingCart className="w-4 h-4" />
+              <span className="tabular-nums">{cartTotals.itemCount}</span>
             </button>
           </div>
         </header>
@@ -1527,7 +1588,7 @@ export default function PosPage() {
         {/* 2-COLUMN MAIN CONTENT (Categories Rail for Desktop + Product Grid + Slide Cart) */}
         <div className="flex-1 flex overflow-hidden no-print relative">
           {/* 1. LEFT CATEGORY RAIL (Desktop Only) */}
-          <aside className="hidden md:flex w-60 bg-white border-r border-slate-200/70 overflow-y-auto flex-shrink-0 flex-col gap-1 p-3 select-none hide-scrollbar">
+          <aside className={`hidden md:flex ${showCartDrawer ? 'lg:hidden' : ''} w-60 bg-white border-r border-slate-200/70 overflow-y-auto flex-shrink-0 flex-col gap-1 p-3 select-none hide-scrollbar`}>
             <span className="px-2 pt-1 pb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Categories</span>
             {CATEGORY_ITEMS.map((cat) => {
               const isActive = selectedCategory === cat.id;
@@ -1553,7 +1614,7 @@ export default function PosPage() {
           </aside>
 
           {/* 2. CENTER PRODUCT CATALOG FEED */}
-          <main className="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 bg-[#f5f6fb]">
+          <main className={`flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 bg-[#f5f6fb] ${showCartDrawer ? 'lg:hidden' : ''}`}>
             {/* Category Title & Product Count (Clean Header without redundant banners) */}
             {selectedCategory === 'ALL' && !searchQuery && (
               <div className="relative mb-5 overflow-hidden rounded-3xl bg-aurora px-6 py-5 text-white shadow-[0_20px_40px_-24px_rgba(23,21,74,0.9)]">
@@ -1606,7 +1667,7 @@ export default function PosPage() {
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-3.5 pb-32 md:pb-8">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-3.5 pb-32 md:pb-28">
                   {filteredProducts.slice(0, visibleCount).map((p) => {
                     const cartQty = cart[p.barcode || p.id]?.quantity || 0;
                     return (
@@ -1650,14 +1711,14 @@ export default function PosPage() {
                 />
 
                 <motion.aside
-                  initial={{ x: '100%' }}
-                  animate={{ x: 0 }}
-                  exit={{ x: '100%' }}
+                  initial={isDesktop ? false : { x: '100%' }}
+                  animate={isDesktop ? undefined : { x: 0 }}
+                  exit={isDesktop ? undefined : { x: '100%' }}
                   transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-                  className="fixed inset-y-0 right-0 z-[100] w-full sm:max-w-md lg:static lg:w-[420px] bg-white border-l border-gray-200 flex flex-col h-full shadow-2xl lg:shadow-xl flex-shrink-0"
+                  className="fixed inset-y-0 right-0 z-[100] lg:z-auto lg:!transform-none w-full sm:max-w-md lg:static lg:max-w-none lg:flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_440px] lg:grid-rows-[auto_auto_minmax(0,1fr)] bg-white flex flex-col h-full shadow-2xl lg:shadow-none"
                 >
                   {/* Cart Drawer Header */}
-                  <div className="p-3.5 sm:p-4 border-b border-gray-100 flex items-center justify-between bg-white shrink-0">
+                  <div className="p-3.5 sm:p-4 lg:px-6 border-b border-slate-100 flex items-center justify-between bg-white shrink-0 lg:col-span-2">
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => setShowCartDrawer(false)}
@@ -1666,7 +1727,7 @@ export default function PosPage() {
                       >
                         <ArrowLeft className="w-5 h-5" />
                       </button>
-                      <h3 className="text-sm font-black text-gray-900">Cart & Billing</h3>
+                      <h3 className="text-sm lg:text-base font-extrabold text-slate-900 tracking-tight">Bill</h3>
                       <span className="text-[11px] font-bold bg-brand-50 text-brand-600 px-2 py-0.5 rounded-full font-mono">
                         {cartTotals.itemCount} items
                       </span>
@@ -1682,51 +1743,34 @@ export default function PosPage() {
                       </button>
                       <button
                         onClick={() => setShowCartDrawer(false)}
-                        className="hidden lg:flex text-gray-400 hover:text-gray-600 p-1 cursor-pointer"
+                        className="hidden lg:flex items-center gap-1.5 h-9 px-3 rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-200 hover:bg-brand-100 text-xs font-bold cursor-pointer"
                       >
-                        <X className="w-5 h-5" />
+                        <Plus className="w-4 h-4" /> Aur saamaan jodein
                       </button>
                     </div>
                   </div>
 
-                {/* Customer Attachment Box */}
-                <div className="mx-4 mt-3 p-3 bg-gray-50 rounded-2xl border border-gray-200 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <User className="w-4 h-4 text-gray-500" />
-                    <div>
-                      <span className="text-xs font-bold text-gray-900 block leading-tight">
-                        {customer ? customer.name : isGuest ? 'Walk-in Customer' : customerName || 'Guest'}
-                      </span>
-                      <span className="text-[10px] text-gray-500 font-mono">
-                        {customer ? customer.mobile : customerMobile || 'No phone attached'}
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setShowCustomerModal(true)}
-                    className="text-xs font-bold text-brand-600 hover:underline cursor-pointer"
-                  >
-                    {customer ? 'Change' : '+ Grahak [F4]'}
-                  </button>
+                <div className="lg:col-start-1 lg:row-start-2 px-4 pt-4 lg:px-6 lg:pt-5">
+                  <BillCustomerPanel
+                    customer={customer}
+                    paymentMode={paymentMode}
+                    onAttach={attachCustomer}
+                    onDetach={() => detachCustomer()}
+                    onOpenPicker={() => setShowCustomerModal(true)}
+                    onOpenKhata={() => router.push('/credit')}
+                  />
                 </div>
-
-                {/* Udhaar Warning if Customer has balance */}
-                {customer && customer.creditBalance !== undefined && customer.creditBalance > 0 && (
-                  <div className="mx-4 mt-2 p-2 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-between text-xs text-rose-700">
-                    <span className="font-bold">⚠️ Purana Udhaar: ₹{customer.creditBalance}</span>
-                    <button onClick={() => router.push('/credit')} className="text-[10px] font-black underline">
-                      Khata →
-                    </button>
-                  </div>
-                )}
-
                 {/* Cart Items List */}
-                <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                <div className="flex-1 overflow-y-auto p-4 lg:px-6 space-y-2.5 lg:col-start-1 lg:row-start-3">
+                  {Object.keys(cart).length > 0 && (
+                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 px-1 pt-1">Bill ka saamaan · {cartTotals.itemCount}</p>
+                  )}
                   {Object.keys(cart).length === 0 ? (
-                    <div className="h-48 flex flex-col items-center justify-center text-center text-gray-400">
-                      <ShoppingCart className="w-10 h-10 mb-2 stroke-1 text-gray-300" />
-                      <p className="text-xs font-bold text-gray-600">Your cart is empty</p>
-                      <p className="text-[11px] text-gray-400">Add products to build your bill</p>
+                    <div className="h-56 flex flex-col items-center justify-center text-center rounded-3xl border border-dashed border-slate-200">
+                      <span className="w-16 h-16 rounded-2xl bg-brand-50 flex items-center justify-center mb-3"><img src="/icons/kirana/basket.png" alt="" className="w-10 h-10" /></span>
+                      <p className="text-sm font-bold text-slate-900">Bill khaali hai</p>
+                      <p className="text-xs text-slate-500 mt-0.5">Barcode scan karein ya Saamaan tab se chuniye</p>
+                      <button onClick={() => setShowCartDrawer(false)} className="mt-3 h-9 px-4 rounded-xl bg-brand-gradient text-white text-xs font-bold cursor-pointer">Saamaan chuniye</button>
                     </div>
                   ) : (
                     Object.entries(cart).map(([key, item]) => {
@@ -1736,15 +1780,15 @@ export default function PosPage() {
                       return (
                         <div
                           key={key}
-                          className="flex items-center justify-between gap-3 p-3 bg-white rounded-2xl border border-gray-200/80 hover:border-gray-300 transition-all shadow-2xs"
+                          className="flex items-center justify-between gap-3 p-2.5 pr-3 bg-white rounded-2xl ring-1 ring-slate-200/70 hover:ring-brand-200 transition-shadow"
                         >
                           {/* Photo / Thumbnail */}
-                          <div className="w-12 h-12 rounded-xl bg-gray-50 border border-gray-200/80 flex items-center justify-center overflow-hidden shrink-0 p-1">
+                          <div className="w-14 h-14 rounded-xl bg-[radial-gradient(circle_at_50%_40%,#ffffff_0%,#eef1ff_75%)] flex items-center justify-center overflow-hidden shrink-0 p-2">
                             {item.product.image ? (
                               <img
                                 src={item.product.image}
                                 alt={item.product.name}
-                                className="w-full h-full object-contain mix-blend-multiply"
+                                className="w-full h-full object-contain"
                               />
                             ) : (
                               <div className="w-full h-full rounded-lg bg-emerald-50 text-brand-600 font-bold text-xs flex items-center justify-center font-mono">
@@ -1755,10 +1799,10 @@ export default function PosPage() {
 
                           {/* Product Info */}
                           <div className="min-w-0 flex-1">
-                            <h5 className="text-xs font-bold text-gray-900 truncate leading-snug">
+                            <h5 className="text-[13px] lg:text-sm font-bold text-slate-900 truncate leading-snug">
                               {item.product.name}
                             </h5>
-                            <div className="flex items-center gap-1.5 text-[11px] text-gray-500 font-medium mt-0.5">
+                            <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5 tabular-nums">
                               <span>₹{price.toFixed(0)}</span>
                               {item.product.unit && (
                                 <>
@@ -1776,11 +1820,11 @@ export default function PosPage() {
 
                           {/* Stepper & Total Price */}
                           <div className="flex items-center gap-3 shrink-0">
-                            <div className="flex items-center bg-brand-600 text-white rounded-lg h-7 px-1 shadow-xs">
+                            <div className="flex items-center bg-brand-gradient text-white rounded-xl h-9 px-1">
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(key, item.quantity - 1)}
-                                className="w-5 h-5 flex items-center justify-center hover:bg-brand-700 rounded text-white font-bold cursor-pointer transition-colors active:scale-90"
+                                className="w-7 h-7 flex items-center justify-center hover:bg-white/15 rounded-lg text-white cursor-pointer transition-colors"
                               >
                                 <Minus className="w-3 h-3" />
                               </button>
@@ -1790,7 +1834,7 @@ export default function PosPage() {
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(key, item.quantity + 1)}
-                                className="w-5 h-5 flex items-center justify-center hover:bg-brand-700 rounded text-white font-bold cursor-pointer transition-colors active:scale-90"
+                                className="w-7 h-7 flex items-center justify-center hover:bg-white/15 rounded-lg text-white cursor-pointer transition-colors"
                               >
                                 <Plus className="w-3 h-3" />
                               </button>
@@ -1810,7 +1854,7 @@ export default function PosPage() {
 
                 {/* Blinkit Bill Details Breakdown */}
                 {Object.keys(cart).length > 0 && (
-                  <div className="p-4 bg-gray-50 border-t border-gray-200 space-y-3 shrink-0">
+                  <div className="p-4 lg:p-6 bg-gray-50 border-t lg:border-t-0 lg:border-l border-gray-200 space-y-3 shrink-0 lg:col-start-2 lg:row-start-2 lg:row-span-2 lg:overflow-y-auto">
                     <div className="space-y-1.5 text-xs text-gray-600">
                       <div className="flex justify-between">
                         <span>Items Subtotal</span>
@@ -1950,26 +1994,27 @@ export default function PosPage() {
 
           {/* Mobile Sticky Blinkit Floating Cart Pill */}
           {cartTotals.itemCount > 0 && !showCartDrawer && (
-            <div className="lg:hidden fixed bottom-[74px] left-3 right-3 z-[85] animate-in slide-in-from-bottom-3 duration-200">
+            <div className="fixed bottom-[74px] left-3 right-3 md:absolute md:bottom-5 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[min(560px,calc(100%-2rem))] z-[85] animate-in slide-in-from-bottom-3 duration-200">
               <button
                 onClick={() => setShowCartDrawer(true)}
-                className="w-full bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white p-3 sm:p-3.5 rounded-2xl shadow-xl shadow-green-950/30 flex items-center justify-between transition-all cursor-pointer border border-emerald-400/25"
+                className="w-full bg-aurora text-white p-2.5 pl-3 rounded-2xl shadow-[0_20px_44px_-16px_rgba(23,21,74,0.9)] ring-1 ring-white/15 flex items-center justify-between transition-shadow cursor-pointer"
               >
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center font-mono font-black text-xs shrink-0">
                     {cartTotals.itemCount}
                   </div>
                   <div className="text-left">
-                    <span className="text-[11px] font-medium text-emerald-100 block leading-tight">
-                      {cartTotals.itemCount} {cartTotals.itemCount === 1 ? 'item' : 'items'} in Cart
+                    <span className="text-[11px] font-medium text-brand-200/80 block leading-tight">
+                      {cartTotals.itemCount} {cartTotals.itemCount === 1 ? 'item' : 'items'} · {customer ? customer.name : 'Walk-in'}
                     </span>
                     <span className="text-sm sm:text-base font-mono font-black block leading-tight">
                       ₹{cartTotals.finalTotal.toFixed(0)}
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 font-bold text-xs bg-white text-brand-600 px-3.5 py-2 rounded-xl shadow-xs shrink-0">
-                  <span>View Cart</span>
+                <div className="flex items-center gap-1.5 font-bold text-xs bg-white text-night-800 px-3.5 py-2.5 rounded-xl shrink-0">
+                  <span>Bill dekhein</span>
+                  <kbd className="hidden lg:inline font-mono text-[10px] text-slate-400">F12</kbd>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
               </button>
@@ -1978,134 +2023,75 @@ export default function PosPage() {
         </div>
       </div>
 
-      {/* CUSTOMER MODAL */}
-      {showCustomerModal && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs no-print">
-          <div className="bg-white rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl border border-gray-100">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-gray-900 flex items-center gap-2">
-                <User className="w-4 h-4 text-brand-600" /> Customer Details
-              </h3>
-              <button onClick={() => setShowCustomerModal(false)} className="text-gray-400 hover:text-gray-600">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
-                  Mobile Number (10 Digits)
-                </label>
-                <input
-                  ref={customerMobileRef}
-                  type="tel"
-                  maxLength={10}
-                  value={customerMobile}
-                  onChange={handleCustomerMobileChange}
-                  placeholder="9876543210"
-                  className="w-full bg-[#f5f6fb] border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 font-mono font-bold outline-none focus:border-brand-600"
-                  autoFocus
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
-                  Customer Name
-                </label>
-                <input
-                  type="text"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="e.g. Ramesh Kumar"
-                  disabled={customer !== null}
-                  className="w-full bg-[#f5f6fb] border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 font-bold outline-none focus:border-brand-600 disabled:opacity-60"
-                />
-              </div>
-
-              {isNewCustomer && (
-                <button
-                  type="button"
-                  onClick={handleCreateCustomer}
-                  className="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-2.5 rounded-xl text-xs"
-                >
-                  Save & Attach Customer
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  setIsGuest(true);
-                  setCustomer(null);
-                  setCustomerName('');
-                  setCustomerMobile('');
-                  setShowCustomerModal(false);
-                }}
-                className="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2.5 rounded-xl text-xs"
-              >
-                Continue as Walk-in (Guest)
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* CUSTOMER PICKER */}
+      <CustomerPicker
+        open={showCustomerModal}
+        currentId={customer?.id}
+        onClose={() => setShowCustomerModal(false)}
+        onSelect={attachCustomer}
+        onWalkIn={() => { detachCustomer(true); setShowCustomerModal(false); }}
+      />
 
       {/* QUICK ADD MODAL */}
       {showQuickAddModal && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs no-print">
-          <div className="bg-white rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl border border-gray-100">
+        <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-night-900/55 backdrop-blur-sm no-print" onMouseDown={(e) => e.target === e.currentTarget && setShowQuickAddModal(false)} role="dialog" aria-modal="true" aria-labelledby="qa-title">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:max-w-[440px] w-full space-y-4 shadow-[0_30px_80px_-20px_rgba(15,14,51,0.55)]">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-gray-900 flex items-center gap-2">
-                <Plus className="w-4 h-4 text-brand-600" /> Add New Item [F3]
-              </h3>
-              <button onClick={() => setShowQuickAddModal(false)} className="text-gray-400 hover:text-gray-600">
+              <div className="flex items-center gap-3">
+                <span className="h-11 w-11 rounded-2xl bg-brand-50 flex items-center justify-center"><img src="/icons/kirana/basket.png" alt="" className="h-7 w-7" /></span>
+                <div>
+                  <h3 id="qa-title" className="text-[17px] font-extrabold tracking-tight text-slate-900">Naya saamaan jodein</h3>
+                  <p className="text-xs text-slate-500">Save hote hi cart mein bhi jud jayega</p>
+                </div>
+              </div>
+              <button onClick={() => setShowQuickAddModal(false)} aria-label="Close" className="h-9 w-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Barcode (Optional)</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Barcode (Optional)</label>
                 <input
                   type="text"
                   value={quickAddBarcode}
                   onChange={(e) => setQuickAddBarcode(e.target.value)}
                   placeholder="Scan or enter barcode"
-                  className="w-full bg-[#f5f6fb] border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-gray-900 font-mono font-bold outline-none focus:border-brand-600"
+                  className="w-full h-12 bg-white ring-1 ring-slate-200 rounded-2xl px-3.5 text-[15px] text-slate-900 tabular-nums outline-none focus:ring-2 focus:ring-brand-500"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Product Name *</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Product Name *</label>
                 <input
                   type="text"
                   value={quickAddName}
                   onChange={(e) => setQuickAddName(e.target.value)}
                   placeholder="e.g. Amul Butter 500g"
-                  className="w-full bg-[#f5f6fb] border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-gray-900 font-bold outline-none focus:border-brand-600"
+                  className="w-full h-12 bg-white ring-1 ring-slate-200 rounded-2xl px-3.5 text-[15px] text-slate-900 outline-none focus:ring-2 focus:ring-brand-500"
                   autoFocus
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Selling Price (₹) *</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">Selling Price (₹) *</label>
                   <input
                     type="number"
                     value={quickAddPrice}
                     onChange={(e) => setQuickAddPrice(e.target.value)}
                     placeholder="275"
-                    className="w-full bg-[#f5f6fb] border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-gray-900 font-mono font-bold outline-none focus:border-brand-600"
+                    className="w-full h-12 bg-white ring-1 ring-slate-200 rounded-2xl px-3.5 text-[15px] text-slate-900 tabular-nums outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Buy Price (₹)</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">Buy Price (₹)</label>
                   <input
                     type="number"
                     value={quickAddBuyPrice}
                     onChange={(e) => setQuickAddBuyPrice(e.target.value)}
                     placeholder="250"
-                    className="w-full bg-[#f5f6fb] border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-gray-900 font-mono font-bold outline-none focus:border-brand-600"
+                    className="w-full h-12 bg-white ring-1 ring-slate-200 rounded-2xl px-3.5 text-[15px] text-slate-900 tabular-nums outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
               </div>
@@ -2114,9 +2100,9 @@ export default function PosPage() {
                 type="button"
                 onClick={handleQuickAddProduct}
                 disabled={isQuickAdding || !quickAddName || !quickAddPrice}
-                className="w-full bg-brand-600 hover:bg-brand-700 text-white font-black py-3 rounded-xl text-xs transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full h-12 bg-brand-gradient text-white font-extrabold rounded-2xl text-sm shadow-[0_12px_28px_-12px_rgba(74,74,228,0.95)] cursor-pointer disabled:opacity-50 disabled:shadow-none"
               >
-                {isQuickAdding ? 'Adding...' : 'Save & Add to Cart'}
+                {isQuickAdding ? 'Adding...' : 'Save karein & cart mein daalein'}
               </button>
             </div>
           </div>
@@ -2217,59 +2203,18 @@ export default function PosPage() {
         </div>
       )}
 
-      {/* CHECKOUT RECEIPT MODAL */}
-      {showReceipt && lastOrder && (
-        <div className="fixed inset-0 z-[130] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print animate-in fade-in">
-          <div className="bg-white border border-gray-100 p-6 rounded-3xl max-w-sm w-full space-y-4 shadow-2xl text-center">
-            <div className="w-14 h-14 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mx-auto border border-green-200">
-              <CheckCircle className="w-7 h-7" />
-            </div>
-
-            <div>
-              <h3 className="text-base font-black text-gray-900">Order Placed Successfully!</h3>
-              <p className="text-xs font-mono text-gray-400 mt-1">Bill #{lastOrder.billNumber || lastOrder.id.slice(0, 8)}</p>
-            </div>
-
-            <div className="p-3 bg-gray-50 rounded-2xl border border-gray-200 text-xs space-y-1.5 font-mono">
-              <div className="flex justify-between text-gray-600">
-                <span>Total Amount:</span>
-                <span className="text-gray-900 font-bold">₹{Number(lastOrder.totalAmount).toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between text-gray-600">
-                <span>Payment Mode:</span>
-                <span className="text-brand-600 font-bold">{lastOrder.paymentMode}</span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                onClick={triggerPrintReceipt}
-                className="bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5"
-              >
-                <Printer className="w-3.5 h-3.5" /> Print Bill
-              </button>
-              <button
-                onClick={triggerWhatsAppBill}
-                className="bg-[#25D366] hover:bg-[#20b858] text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5"
-              >
-                <Share2 className="w-3.5 h-3.5" /> WhatsApp
-              </button>
-            </div>
-
-            <button
-              onClick={() => {
-                setShowReceipt(false);
-                if (typeof window !== "undefined" && window.innerWidth >= 1024) { 
-                  searchInputRef.current?.focus(); 
-                }
-              }}
-              className="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-2.5 rounded-xl text-xs"
-            >
-              Next Order (New Bill)
-            </button>
-          </div>
-        </div>
-      )}
+      {/* BILL SUCCESS */}
+      <BillSuccess
+        open={showReceipt}
+        order={lastOrder}
+        onPrint={triggerPrintReceipt}
+        onWhatsApp={triggerWhatsAppBill}
+        onNewBill={() => {
+          setShowReceipt(false);
+          setShowCartDrawer(false);
+          if (typeof window !== 'undefined' && window.innerWidth >= 1024) searchInputRef.current?.focus();
+        }}
+      />
 
       {/* Styled Printable Receipt */}
       {lastOrder && (

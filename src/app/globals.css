@@ -136,3 +136,8 @@ input, select, textarea {
     display: block !important;
   }
 }
+
+/* Kirana AI button: on the POS "Bill" tab, keep it clear of the payment column */
+@media (min-width: 1024px) {
+  body[data-pos-view="bill"] .kai-fab { right: 464px; }
+}
