@@ -273,8 +273,8 @@ export default function PublicStorePage({ params }: { params: any }) {
 
   if (loading) {
     return (
-      <div className="flex-1 min-h-screen flex flex-col items-center justify-center bg-[#f4f6f8]">
-        <div className="w-12 h-12 border-4 border-emerald-600/20 border-t-[#0C831F] rounded-full animate-spin mb-3" />
+      <div className="flex-1 min-h-screen flex flex-col items-center justify-center bg-[#f5f6fb]">
+        <div className="w-12 h-12 border-4 border-emerald-600/20 border-t-brand-600 rounded-full animate-spin mb-3" />
         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Loading Storefront...</p>
       </div>
     );
@@ -282,7 +282,7 @@ export default function PublicStorePage({ params }: { params: any }) {
 
   if (error && products.length === 0) {
     return (
-      <div className="flex-1 min-h-screen flex flex-col items-center justify-center bg-[#f4f6f8] px-4 text-center">
+      <div className="flex-1 min-h-screen flex flex-col items-center justify-center bg-[#f5f6fb] px-4 text-center">
         <div className="w-16 h-16 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-500 mb-4 shadow-sm">
           <AlertTriangle className="w-8 h-8" />
         </div>
@@ -290,7 +290,7 @@ export default function PublicStorePage({ params }: { params: any }) {
         <p className="text-xs text-slate-500 mt-1 max-w-sm">{error}</p>
         <button
           onClick={fetchProducts}
-          className="mt-5 bg-[#0C831F] hover:bg-[#0a6d1a] text-white px-6 py-2.5 rounded-xl text-xs font-bold shadow-md transition-all cursor-pointer"
+          className="mt-5 bg-brand-600 hover:bg-brand-700 text-white px-6 py-2.5 rounded-xl text-xs font-bold shadow-md transition-all cursor-pointer"
         >
           Retry Loading
         </button>
@@ -301,15 +301,15 @@ export default function PublicStorePage({ params }: { params: any }) {
   // ─── ORDER SUCCESS CONFIRMATION SCREEN ───
   if (orderSuccess) {
     return (
-      <div className="min-h-screen bg-[#f4f6f8] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#f5f6fb] flex items-center justify-center p-4">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           className="bg-white rounded-3xl shadow-xl border border-slate-200/80 max-w-md w-full overflow-hidden text-center"
         >
           {/* Header */}
-          <div className="bg-gradient-to-br from-[#0C831F] to-emerald-700 p-8 text-white">
-            <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg text-[#0C831F]">
+          <div className="bg-gradient-to-br from-brand-600 to-emerald-700 p-8 text-white">
+            <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg text-brand-600">
               <CheckCircle className="w-9 h-9 stroke-[2.5]" />
             </div>
             <h2 className="text-xl font-black">Order Placed Successfully!</h2>
@@ -321,7 +321,7 @@ export default function PublicStorePage({ params }: { params: any }) {
           {/* Details */}
           <div className="p-6 space-y-4 text-left">
             <div className="p-3.5 bg-emerald-50/80 border border-emerald-100 rounded-2xl flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#0C831F] text-white flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
                 <Bike className="w-5 h-5" />
               </div>
               <div>
@@ -347,7 +347,7 @@ export default function PublicStorePage({ params }: { params: any }) {
               </div>
               <div className="flex justify-between text-slate-900 font-black text-sm pt-2 border-t border-slate-100">
                 <span>Total Amount:</span>
-                <span className="font-mono text-base text-[#0C831F]">
+                <span className="font-mono text-base text-brand-600">
                   ₹{Number(orderSuccess.totalAmount || totals.total).toFixed(0)}
                 </span>
               </div>
@@ -366,13 +366,13 @@ export default function PublicStorePage({ params }: { params: any }) {
   }
 
   return (
-    <div className="flex-1 flex flex-col bg-[#f4f6f8] min-h-screen font-sans selection:bg-[#0C831F] selection:text-white">
+    <div className="flex-1 flex flex-col bg-[#f5f6fb] min-h-screen font-sans selection:bg-brand-600 selection:text-white">
       {/* ─── QUICK COMMERCE TOP HEADER (BLINKIT STYLE) ─── */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-6">
           {/* Left: Store Identity & Delivery Promise */}
           <div className="flex items-center gap-3 shrink-0">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#0C831F] to-emerald-700 text-white flex items-center justify-center font-black text-base shadow-xs shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-600 to-emerald-700 text-white flex items-center justify-center font-black text-base shadow-xs shrink-0">
               <Store className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -385,9 +385,9 @@ export default function PublicStorePage({ params }: { params: any }) {
                 </span>
               </div>
               <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="w-2 h-2 rounded-full bg-[#0C831F] animate-pulse shrink-0" />
+                <span className="w-2 h-2 rounded-full bg-brand-600 animate-pulse shrink-0" />
                 <span className="text-[11px] font-bold text-slate-700 truncate flex items-center gap-1">
-                  <span className="text-[#0C831F] font-black">⚡ 10–15 Mins</span>
+                  <span className="text-brand-600 font-black">⚡ 10–15 Mins</span>
                   <span className="text-slate-300">•</span>
                   <span className="text-slate-500 hidden sm:inline">Instant Home Delivery</span>
                 </span>
@@ -397,7 +397,7 @@ export default function PublicStorePage({ params }: { params: any }) {
 
           {/* Center: Search Omnibox */}
           <div className="flex-1 max-w-xl relative">
-            <div className="relative flex items-center bg-slate-100 hover:bg-slate-200/70 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0C831F]/20 focus-within:border-[#0C831F] rounded-2xl border border-slate-200/80 transition-all">
+            <div className="relative flex items-center bg-slate-100 hover:bg-slate-200/70 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-600/20 focus-within:border-brand-600 rounded-2xl border border-slate-200/80 transition-all">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
               <input
                 type="text"
@@ -421,7 +421,7 @@ export default function PublicStorePage({ params }: { params: any }) {
           <div className="shrink-0">
             <button
               onClick={() => setShowCartModal(true)}
-              className="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-2xl bg-[#0C831F] hover:bg-[#0a6d1a] active:scale-95 text-white font-black text-xs shadow-md shadow-green-950/20 transition-all cursor-pointer select-none"
+              className="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-black text-xs shadow-md shadow-green-950/20 transition-all cursor-pointer select-none"
             >
               <ShoppingCart className="w-4 h-4 stroke-[2.5]" />
               <div className="hidden sm:flex items-center gap-1.5 leading-tight">
@@ -437,7 +437,7 @@ export default function PublicStorePage({ params }: { params: any }) {
       </header>
 
       {/* ─── DELIVERY TRUST & VALUE STRIP ─── */}
-      <div className="bg-gradient-to-r from-emerald-600 via-[#0C831F] to-teal-700 text-white px-4 py-2.5 shadow-xs">
+      <div className="bg-gradient-to-r from-emerald-600 via-brand-600 to-teal-700 text-white px-4 py-2.5 shadow-xs">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 text-xs font-bold overflow-x-auto hide-scrollbar">
           <div className="flex items-center gap-2 shrink-0">
             <Bike className="w-4 h-4 text-amber-300" />
@@ -481,7 +481,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                 onClick={() => setSelectedCategory(catName)}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-[#0C831F] text-white shadow-xs'
+                    ? 'bg-brand-600 text-white shadow-xs'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
@@ -502,7 +502,7 @@ export default function PublicStorePage({ params }: { params: any }) {
             </h2>
             <button
               onClick={() => setSearchQuery('')}
-              className="text-xs text-[#0C831F] font-bold hover:underline"
+              className="text-xs text-brand-600 font-bold hover:underline"
             >
               Clear Search
             </button>
@@ -523,7 +523,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                 setSearchQuery('');
                 setSelectedCategory('all');
               }}
-              className="mt-4 px-4 py-2 bg-[#0C831F] text-white font-bold text-xs rounded-xl shadow-xs"
+              className="mt-4 px-4 py-2 bg-brand-600 text-white font-bold text-xs rounded-xl shadow-xs"
             >
               Browse All Products
             </button>
@@ -559,17 +559,17 @@ export default function PublicStorePage({ params }: { params: any }) {
                       <div
                         key={p.id}
                         onClick={() => addToCart(p)}
-                        className="bg-white rounded-2xl border border-slate-200/80 hover:border-[#0C831F] hover:shadow-lg transition-all duration-200 p-3 flex flex-col justify-between shadow-2xs group relative cursor-pointer select-none active:scale-[0.98]"
+                        className="bg-white rounded-2xl border border-slate-200/80 hover:border-brand-600 hover:shadow-lg transition-all duration-200 p-3 flex flex-col justify-between shadow-2xs group relative cursor-pointer select-none active:scale-[0.98]"
                       >
                         {/* Top Tag Badges */}
                         <div className="flex items-center justify-between gap-1 mb-1">
                           <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded-md border border-emerald-200">
-                            <Clock className="w-2.5 h-2.5 text-[#0C831F]" />
+                            <Clock className="w-2.5 h-2.5 text-brand-600" />
                             <span>10 MINS</span>
                           </span>
 
                           {discount > 0 ? (
-                            <span className="text-[10px] font-black bg-[#0C831F] text-white px-1.5 py-0.5 rounded-md shadow-2xs">
+                            <span className="text-[10px] font-black bg-brand-600 text-white px-1.5 py-0.5 rounded-md shadow-2xs">
                               {discount}% OFF
                             </span>
                           ) : (
@@ -590,7 +590,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                               className="max-h-full max-w-full object-contain mix-blend-multiply group-hover:scale-108 transition-all duration-300 drop-shadow-xs"
                             />
                           ) : (
-                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500/10 to-teal-500/20 text-[#0C831F] font-black text-lg flex items-center justify-center font-mono border border-[#0C831F]/20">
+                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500/10 to-teal-500/20 text-brand-600 font-black text-lg flex items-center justify-center font-mono border border-brand-600/20">
                               {p.name.slice(0, 2).toUpperCase()}
                             </div>
                           )}
@@ -603,7 +603,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                               {p.brand}
                             </span>
                           )}
-                          <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 leading-tight line-clamp-2 min-h-[30px] group-hover:text-[#0C831F] transition-colors">
+                          <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 leading-tight line-clamp-2 min-h-[30px] group-hover:text-brand-600 transition-colors">
                             {p.name}
                           </h4>
                           <div className="mt-1">
@@ -629,14 +629,14 @@ export default function PublicStorePage({ params }: { params: any }) {
                           {/* Quick-Commerce Stepper / ADD Button */}
                           <div onClick={(e) => e.stopPropagation()}>
                             {inCartQty > 0 ? (
-                              <div className="flex items-center bg-[#0C831F] text-white rounded-xl h-7 px-1 shadow-xs">
+                              <div className="flex items-center bg-brand-600 text-white rounded-xl h-7 px-1 shadow-xs">
                                 <button
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     updateQuantity(p.id, inCartQty - 1);
                                   }}
-                                  className="w-5 h-5 flex items-center justify-center hover:bg-[#0a6d1a] rounded text-white font-bold cursor-pointer transition-colors active:scale-90"
+                                  className="w-5 h-5 flex items-center justify-center hover:bg-brand-700 rounded text-white font-bold cursor-pointer transition-colors active:scale-90"
                                 >
                                   <Minus className="w-3 h-3" />
                                 </button>
@@ -649,7 +649,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                                     e.stopPropagation();
                                     updateQuantity(p.id, inCartQty + 1);
                                   }}
-                                  className="w-5 h-5 flex items-center justify-center hover:bg-[#0a6d1a] rounded text-white font-bold cursor-pointer transition-colors active:scale-90"
+                                  className="w-5 h-5 flex items-center justify-center hover:bg-brand-700 rounded text-white font-bold cursor-pointer transition-colors active:scale-90"
                                 >
                                   <Plus className="w-3 h-3" />
                                 </button>
@@ -661,7 +661,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                                   e.stopPropagation();
                                   addToCart(p);
                                 }}
-                                className="px-3.5 py-1 bg-white border-2 border-[#0C831F] hover:bg-[#0C831F] hover:text-white text-[#0C831F] rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-2xs cursor-pointer active:scale-95"
+                                className="px-3.5 py-1 bg-white border-2 border-brand-600 hover:bg-brand-600 hover:text-white text-brand-600 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-2xs cursor-pointer active:scale-95"
                               >
                                 ADD
                               </button>
@@ -689,7 +689,7 @@ export default function PublicStorePage({ params }: { params: any }) {
           >
             <button
               onClick={() => setShowCartModal(true)}
-              className="w-full bg-[#0C831F] hover:bg-[#0a6d1a] active:scale-[0.98] text-white p-3.5 rounded-2xl shadow-2xl shadow-green-950/40 border border-emerald-400/30 flex items-center justify-between transition-all cursor-pointer"
+              className="w-full bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white p-3.5 rounded-2xl shadow-2xl shadow-green-950/40 border border-emerald-400/30 flex items-center justify-between transition-all cursor-pointer"
             >
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center font-mono font-black text-xs shrink-0">
@@ -705,7 +705,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 font-bold text-xs bg-white text-[#0C831F] px-3.5 py-2 rounded-xl shadow-xs shrink-0">
+              <div className="flex items-center gap-1.5 font-bold text-xs bg-white text-brand-600 px-3.5 py-2 rounded-xl shadow-xs shrink-0">
                 <span>View Cart</span>
                 <ChevronRight className="w-4 h-4 stroke-[2.5]" />
               </div>
@@ -762,7 +762,7 @@ export default function PublicStorePage({ params }: { params: any }) {
               <div className="flex-1 overflow-y-auto p-4 space-y-4">
                 {/* Delivery Time Pill */}
                 <div className="p-3 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#0C831F] text-white flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
                     <Bike className="w-5 h-5" />
                   </div>
                   <div>
@@ -793,7 +793,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                               className="w-full h-full object-contain mix-blend-multiply"
                             />
                           ) : (
-                            <span className="font-mono font-bold text-xs text-[#0C831F]">
+                            <span className="font-mono font-bold text-xs text-brand-600">
                               {item.product.name.slice(0, 2).toUpperCase()}
                             </span>
                           )}
@@ -811,11 +811,11 @@ export default function PublicStorePage({ params }: { params: any }) {
 
                         {/* Stepper & Total */}
                         <div className="flex items-center gap-2.5 shrink-0">
-                          <div className="flex items-center bg-[#0C831F] text-white rounded-lg h-7 px-1 shadow-2xs">
+                          <div className="flex items-center bg-brand-600 text-white rounded-lg h-7 px-1 shadow-2xs">
                             <button
                               type="button"
                               onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
-                              className="w-5 h-5 flex items-center justify-center hover:bg-[#0a6d1a] rounded text-white font-bold cursor-pointer"
+                              className="w-5 h-5 flex items-center justify-center hover:bg-brand-700 rounded text-white font-bold cursor-pointer"
                             >
                               <Minus className="w-3 h-3" />
                             </button>
@@ -825,7 +825,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                             <button
                               type="button"
                               onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
-                              className="w-5 h-5 flex items-center justify-center hover:bg-[#0a6d1a] rounded text-white font-bold cursor-pointer"
+                              className="w-5 h-5 flex items-center justify-center hover:bg-brand-700 rounded text-white font-bold cursor-pointer"
                             >
                               <Plus className="w-3 h-3" />
                             </button>
@@ -851,7 +851,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="e.g. Ramesh Kumar"
-                      className="w-full bg-slate-50 border border-slate-200 focus:border-[#0C831F] rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-semibold outline-none transition-colors"
+                      className="w-full bg-slate-50 border border-slate-200 focus:border-brand-600 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-semibold outline-none transition-colors"
                     />
                   </div>
 
@@ -864,7 +864,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                       value={mobile}
                       onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
                       placeholder="9876543210"
-                      className="w-full bg-slate-50 border border-slate-200 focus:border-[#0C831F] rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-mono font-bold outline-none transition-colors"
+                      className="w-full bg-slate-50 border border-slate-200 focus:border-brand-600 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-mono font-bold outline-none transition-colors"
                     />
                   </div>
 
@@ -875,7 +875,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder="Flat / House no, Street, Near landmark"
-                      className="w-full bg-slate-50 border border-slate-200 focus:border-[#0C831F] rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-medium outline-none transition-colors"
+                      className="w-full bg-slate-50 border border-slate-200 focus:border-brand-600 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-medium outline-none transition-colors"
                     />
                   </div>
 
@@ -888,7 +888,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                         onClick={() => setPaymentMode('CASH_ON_PICKUP')}
                         className={`py-2 px-3 rounded-xl font-bold text-xs border transition-all cursor-pointer ${
                           paymentMode === 'CASH_ON_PICKUP'
-                            ? 'border-[#0C831F] bg-emerald-50 text-[#0C831F]'
+                            ? 'border-brand-600 bg-emerald-50 text-brand-600'
                             : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                         }`}
                       >
@@ -899,7 +899,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                         onClick={() => setPaymentMode('UPI')}
                         className={`py-2 px-3 rounded-xl font-bold text-xs border transition-all cursor-pointer ${
                           paymentMode === 'UPI'
-                            ? 'border-[#0C831F] bg-emerald-50 text-[#0C831F]'
+                            ? 'border-brand-600 bg-emerald-50 text-brand-600'
                             : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                         }`}
                       >
@@ -919,18 +919,18 @@ export default function PublicStorePage({ params }: { params: any }) {
                     <span>Delivery Partner Fee</span>
                     <div className="flex items-center gap-1.5">
                       <span className="line-through text-slate-400 font-mono">₹25</span>
-                      <span className="font-bold text-[#0C831F] uppercase">FREE</span>
+                      <span className="font-bold text-brand-600 uppercase">FREE</span>
                     </div>
                   </div>
                   {totals.totalSavings > 0 && (
-                    <div className="flex justify-between text-[#0C831F] font-bold">
+                    <div className="flex justify-between text-brand-600 font-bold">
                       <span>Total Savings</span>
                       <span className="font-mono">₹{totals.totalSavings.toFixed(0)}</span>
                     </div>
                   )}
                   <div className="flex justify-between items-baseline pt-2 border-t border-slate-200 font-black text-sm text-slate-900">
                     <span>To Pay</span>
-                    <span className="font-mono text-base text-[#0C831F]">
+                    <span className="font-mono text-base text-brand-600">
                       ₹{totals.total.toFixed(0)}
                     </span>
                   </div>
@@ -946,7 +946,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                   type="submit"
                   form="checkout-form"
                   disabled={submitting || !mobile || !name || totals.itemCount === 0}
-                  className="w-full bg-[#0C831F] hover:bg-[#0a6d1a] active:bg-[#085a15] disabled:opacity-40 text-white font-black py-3.5 rounded-2xl text-xs sm:text-sm shadow-md shadow-green-950/20 transition-all flex items-center justify-between px-5 cursor-pointer"
+                  className="w-full bg-brand-600 hover:bg-brand-700 active:bg-brand-800 disabled:opacity-40 text-white font-black py-3.5 rounded-2xl text-xs sm:text-sm shadow-md shadow-green-950/20 transition-all flex items-center justify-between px-5 cursor-pointer"
                 >
                   <span className="font-mono">₹{totals.total.toFixed(0)}</span>
                   <span className="flex items-center gap-1 tracking-wide">

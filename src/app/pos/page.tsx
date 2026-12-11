@@ -94,16 +94,16 @@ interface OnlineOrder {
 }
 
 const CATEGORY_ITEMS = [
-  { id: 'ALL', name: 'All Items', icon: '🛒' },
-  { id: 'Dairy, Bread & Eggs', name: 'Dairy & Eggs', icon: '🥛' },
-  { id: 'Atta, Rice & Dal', name: 'Atta, Rice & Dal', icon: '🌾' },
-  { id: 'Oil, Ghee & Masala', name: 'Oil & Masala', icon: '🧈' },
-  { id: 'Snacks & Munchies', name: 'Snacks & Biscuits', icon: '🍿' },
-  { id: 'Cold Drinks & Juices', name: 'Drinks & Juices', icon: '🥤' },
-  { id: 'Instant & Frozen Food', name: 'Instant Food', icon: '🍜' },
-  { id: 'Cleaning Essentials', name: 'Cleaning & Bath', icon: '🧼' },
-  { id: 'Personal Care', name: 'Personal Care', icon: '🧴' },
-  { id: 'Paan Corner', name: 'Paan Corner', icon: '🍃' },
+  { id: 'ALL', name: 'All Items', icon: '/icons/kirana/basket.png', tint: 'bg-brand-50' },
+  { id: 'Dairy, Bread & Eggs', name: 'Dairy & Eggs', icon: '/icons/kirana/milk.png', tint: 'bg-sky-50' },
+  { id: 'Atta, Rice & Dal', name: 'Atta, Rice & Dal', icon: '/icons/kirana/wheat.png', tint: 'bg-amber-50' },
+  { id: 'Oil, Ghee & Masala', name: 'Oil & Masala', icon: '/icons/kirana/oil.png', tint: 'bg-lime-50' },
+  { id: 'Snacks & Munchies', name: 'Snacks & Biscuits', icon: '/icons/kirana/chips.png', tint: 'bg-orange-50' },
+  { id: 'Cold Drinks & Juices', name: 'Drinks & Juices', icon: '/icons/kirana/soda.png', tint: 'bg-rose-50' },
+  { id: 'Instant & Frozen Food', name: 'Instant Food', icon: '/icons/kirana/noodles.png', tint: 'bg-yellow-50' },
+  { id: 'Cleaning Essentials', name: 'Cleaning & Bath', icon: '/icons/kirana/soap.png', tint: 'bg-cyan-50' },
+  { id: 'Personal Care', name: 'Personal Care', icon: '/icons/kirana/lotion.png', tint: 'bg-violet-50' },
+  { id: 'Paan Corner', name: 'Paan Corner', icon: '/icons/kirana/leaf.png', tint: 'bg-green-50' },
 ];
 
 const POPULAR_SEARCH_CHIPS = [
@@ -216,39 +216,39 @@ const ProductGridCard = React.memo(
     return (
       <div
         onClick={() => onTap(p)}
-        className="bg-white rounded-2xl border border-slate-200/80 hover:border-[#0C831F] hover:shadow-lg p-3.5 flex flex-col justify-between shadow-2xs transition-all duration-150 group relative cursor-pointer select-none active:scale-[0.98] transform-gpu"
+        className="bg-white rounded-3xl ring-1 ring-slate-200/70 hover:ring-brand-300 shadow-card hover:shadow-lift p-3 flex flex-col justify-between transition-shadow duration-200 group relative cursor-pointer select-none"
       >
         {/* Top: Stock Status & Discount Pill */}
         <div className="flex items-center justify-between mb-1.5">
           <span
             className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
               isLowStock
-                ? 'bg-amber-50 text-amber-800 border border-amber-200/80 font-black'
-                : 'bg-slate-100 text-slate-600 font-semibold'
+                ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200 font-bold'
+                : 'bg-slate-50 text-slate-500 font-semibold'
             }`}
           >
-            {isLowStock ? `Low (${p.stock})` : `Stock: ${p.stock}`}
+            {isLowStock ? `Only ${Number(p.stock)} left` : `${Number(p.stock)} in stock`}
           </span>
 
           {discountPercent > 0 && (
-            <span className="text-[10px] font-black bg-[#0C831F] text-white px-2 py-0.5 rounded-full shadow-2xs tracking-wide">
+            <span className="text-[10px] font-bold bg-green-50 text-green-700 ring-1 ring-green-200 px-2 py-0.5 rounded-full tracking-wide">
               {discountPercent}% OFF
             </span>
           )}
         </div>
 
         {/* Product Image Stage */}
-        <div className="w-full h-36 my-1.5 flex items-center justify-center bg-gradient-to-b from-slate-50 to-slate-100/60 rounded-2xl overflow-hidden p-3 border border-slate-100/80 group-hover:border-slate-200 transition-colors relative">
+        <div className="w-full h-32 my-1.5 flex items-center justify-center bg-[radial-gradient(circle_at_50%_40%,#ffffff_0%,#eef1ff_70%)] rounded-2xl overflow-hidden p-4 relative">
           {p.image ? (
             <img
               src={p.image}
               alt={p.name}
               loading="lazy"
               decoding="async"
-              className="max-h-full max-w-full object-contain mix-blend-multiply drop-shadow-[0_4px_10px_rgba(0,0,0,0.06)] group-hover:drop-shadow-[0_8px_20px_rgba(0,0,0,0.12)] group-hover:scale-108 transition-all duration-300 ease-out"
+              className="h-20 w-20 object-contain drop-shadow-[0_10px_14px_rgba(39,41,123,0.18)] group-hover:-translate-y-1 transition-transform duration-300 ease-out"
             />
           ) : (
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/10 to-teal-500/20 text-[#0C831F] font-black text-xl flex items-center justify-center font-mono border border-[#0C831F]/20 shadow-xs">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/10 to-teal-500/20 text-brand-600 font-black text-xl flex items-center justify-center font-mono border border-brand-600/20 shadow-xs">
               {p.name.slice(0, 2).toUpperCase()}
             </div>
           )}
@@ -257,29 +257,29 @@ const ProductGridCard = React.memo(
         {/* Product Name & Pack Pill */}
         <div className="flex-1 flex flex-col justify-end mt-1">
           {p.brand && (
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-0.5 truncate">
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-brand-500 block mb-0.5 truncate">
               {p.brand}
             </span>
           )}
-          <h4 className="text-[13px] sm:text-sm font-bold text-slate-900 leading-[1.3] line-clamp-2 min-h-[34px] group-hover:text-[#0C831F] transition-colors tracking-tight">
+          <h4 className="text-[13px] sm:text-sm font-bold text-slate-900 leading-[1.3] line-clamp-2 min-h-[34px] tracking-tight">
             {formatProductName(p.name)}
           </h4>
           <div className="mt-1.5">
-            <span className="inline-flex items-center text-[11px] font-bold text-slate-600 bg-slate-100/90 px-2 py-0.5 rounded-md border border-slate-200/50">
+            <span className="inline-flex items-center text-[11px] font-semibold text-slate-500">
               {p.unit || '1 unit'}
             </span>
           </div>
         </div>
 
         {/* Bottom Price Row & Iconic Blinkit ADD Button */}
-        <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100">
+        <div className="flex items-center justify-between mt-3">
           {/* Price & MRP */}
           <div className="flex flex-col">
-            <span className="text-base font-mono font-black text-slate-900 leading-none">
+            <span className="text-[17px] font-extrabold text-slate-900 leading-none tabular-nums">
               ₹{price.toFixed(0)}
             </span>
             {mrp > price && (
-              <span className="text-[11px] font-mono text-slate-400 line-through mt-0.5 leading-none">
+              <span className="text-[11px] text-slate-400 line-through mt-1 leading-none tabular-nums">
                 ₹{mrp.toFixed(0)}
               </span>
             )}
@@ -288,14 +288,14 @@ const ProductGridCard = React.memo(
           {/* BLINKIT FAMOUS ADD BUTTON / STEPPER */}
           <div onClick={(e) => e.stopPropagation()}>
             {cartQty > 0 ? (
-              <div className="flex items-center bg-[#0C831F] text-white rounded-xl h-8 px-1.5 shadow-sm">
+              <div className="flex items-center bg-brand-gradient text-white rounded-xl h-9 px-1 shadow-[0_8px_18px_-8px_rgba(74,74,228,0.9)]">
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     onUpdateQty(p.barcode || p.id, cartQty - 1);
                   }}
-                  className="w-6 h-6 flex items-center justify-center hover:bg-[#0a6d1a] rounded-lg text-white font-bold cursor-pointer transition-colors active:scale-90"
+                  className="w-6 h-6 flex items-center justify-center hover:bg-brand-700 rounded-lg text-white font-bold cursor-pointer transition-colors active:scale-90"
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
@@ -308,7 +308,7 @@ const ProductGridCard = React.memo(
                     e.stopPropagation();
                     onUpdateQty(p.barcode || p.id, cartQty + 1);
                   }}
-                  className="w-6 h-6 flex items-center justify-center hover:bg-[#0a6d1a] rounded-lg text-white font-bold cursor-pointer transition-colors active:scale-90"
+                  className="w-6 h-6 flex items-center justify-center hover:bg-brand-700 rounded-lg text-white font-bold cursor-pointer transition-colors active:scale-90"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
@@ -320,7 +320,7 @@ const ProductGridCard = React.memo(
                   e.stopPropagation();
                   onTap(p);
                 }}
-                className="px-4 py-1.5 bg-white border-2 border-[#0C831F] hover:bg-[#0C831F] hover:text-white text-[#0C831F] rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-2xs cursor-pointer active:scale-95"
+                className="h-9 px-4 bg-brand-50 hover:bg-brand-600 text-brand-700 hover:text-white ring-1 ring-brand-200 hover:ring-brand-600 rounded-xl text-xs font-extrabold tracking-wider transition-colors cursor-pointer"
               >
                 ADD
               </button>
@@ -566,7 +566,7 @@ export default function PosPage() {
       const upiId = store?.upiId || 'kiranaos@okhdfcbank';
       const storeName = store?.name || 'Kirana Store';
       const upiUrl = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(storeName)}&am=${cartTotals.finalTotal.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Bill Payment')}`;
-      QRCode.toDataURL(upiUrl, { width: 200, margin: 1, color: { dark: '#0C831F', light: '#ffffff' } })
+      QRCode.toDataURL(upiUrl, { width: 200, margin: 1, color: { dark: '#4a4ae4', light: '#ffffff' } })
         .then((url) => setUpiQrDataUrl(url))
         .catch((e) => console.error('QR code generation error', e));
     } else {
@@ -1128,9 +1128,9 @@ export default function PosPage() {
 
   if (authLoading || !user) {
     return (
-      <div className="flex-1 min-h-screen flex items-center justify-center bg-[#F8CB46]">
+      <div className="flex-1 min-h-screen flex items-center justify-center bg-brand-50">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-12 h-12 border-4 border-black/20 border-t-[#0C831F] rounded-full animate-spin" />
+          <div className="w-12 h-12 border-4 border-black/20 border-t-brand-600 rounded-full animate-spin" />
           <span className="text-xs font-black uppercase tracking-wider text-slate-900">Loading Blinkit KiranaOS...</span>
         </div>
       </div>
@@ -1138,7 +1138,7 @@ export default function PosPage() {
   }
 
   return (
-    <div className="flex h-screen bg-[#f4f6f8] text-[#1c1c1c] font-sans antialiased overflow-hidden selection:bg-[#0C831F] selection:text-white">
+    <div className="flex h-screen bg-[#f5f6fb] text-[#1c1c1c] font-sans antialiased overflow-hidden selection:bg-brand-600 selection:text-white">
       {/* Sidebar Navigation */}
       <Sidebar />
 
@@ -1158,20 +1158,19 @@ export default function PosPage() {
         )}
 
         {/* BLINKIT POS TOP BAR */}
-        <header className="bg-white border-b border-gray-200 px-3 sm:px-4 lg:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-4 flex-shrink-0 z-30 no-print shadow-xs">
+        <header className="bg-white/90 backdrop-blur-md border-b border-slate-200/70 px-3 sm:px-4 lg:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4 flex-shrink-0 z-30 no-print">
           {/* Store Status Pill */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <div className="hidden sm:flex items-center gap-2 bg-[#f4f6f8] px-3 py-1.5 rounded-xl border border-gray-200">
-              <span className="w-2 h-2 rounded-full bg-[#0C831F] animate-pulse" />
-              <span className="text-xs font-bold text-gray-900 truncate max-w-[180px]">
+            <div className="hidden sm:flex flex-col">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">POS Billing</span>
+              <span className="flex items-center gap-1.5 text-sm font-bold text-slate-900 truncate max-w-[220px]">
+                <span className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_0_3px_rgba(34,197,94,0.18)]" />
                 {store?.name || 'Counter 01'}
               </span>
-              <span className="text-gray-300">|</span>
-              <span className="text-[11px] font-mono font-bold text-gray-500 uppercase">POS Terminal</span>
             </div>
             {/* Mobile Store Badge */}
             <div className="sm:hidden flex items-center gap-1.5 bg-emerald-50 px-2.5 py-1.5 rounded-xl border border-emerald-200 text-emerald-800 text-xs font-black">
-              <span className="w-2 h-2 rounded-full bg-[#0C831F] animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-brand-600 animate-pulse" />
               <span>POS</span>
             </div>
           </div>
@@ -1180,15 +1179,15 @@ export default function PosPage() {
           <div ref={searchContainerRef} className="flex-1 min-w-0 max-w-2xl relative">
             <div className={`relative flex items-center bg-slate-100/80 hover:bg-slate-100 rounded-2xl border transition-all duration-150 ${
               isSearchFocused 
-                ? 'bg-white border-[#0C831F] ring-3 ring-[#0C831F]/15 shadow-sm' 
+                ? 'bg-white border-brand-600 ring-3 ring-brand-600/15 shadow-sm' 
                 : 'border-slate-200/80 hover:border-slate-300'
             }`}>
               {/* Left Icon: Live Barcode or Search */}
               <div className="pl-3.5 pr-2 flex items-center pointer-events-none shrink-0">
                 {/^\d+$/.test(searchQuery.trim()) ? (
-                  <Barcode className="w-4 h-4 text-[#0C831F] animate-pulse" />
+                  <Barcode className="w-4 h-4 text-brand-600 animate-pulse" />
                 ) : (
-                  <Search className={`w-4 h-4 transition-colors ${isSearchFocused ? 'text-[#0C831F]' : 'text-slate-400'}`} />
+                  <Search className={`w-4 h-4 transition-colors ${isSearchFocused ? 'text-brand-600' : 'text-slate-400'}`} />
                 )}
               </div>
 
@@ -1266,7 +1265,7 @@ export default function PosPage() {
                               setIsSearchFocused(false);
                               setSearchSelectedIndex(-1);
                             }}
-                            className="px-3 py-1.5 bg-slate-50 hover:bg-emerald-50/80 hover:text-[#0C831F] hover:border-emerald-300 text-slate-700 text-xs font-semibold rounded-full border border-slate-200/70 transition-all shadow-2xs cursor-pointer active:scale-95"
+                            className="px-3 py-1.5 bg-slate-50 hover:bg-emerald-50/80 hover:text-brand-600 hover:border-emerald-300 text-slate-700 text-xs font-semibold rounded-full border border-slate-200/70 transition-all shadow-2xs cursor-pointer active:scale-95"
                           >
                             {chip.label}
                           </button>
@@ -1275,7 +1274,7 @@ export default function PosPage() {
 
                       <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400 font-medium">
                         <div className="flex items-center gap-1.5 text-slate-500">
-                          <Barcode className="w-3.5 h-3.5 text-[#0C831F]" />
+                          <Barcode className="w-3.5 h-3.5 text-brand-600" />
                           <span>Barcode scanner ready</span>
                         </div>
                         <button
@@ -1285,7 +1284,7 @@ export default function PosPage() {
                             setQuickAddBarcode('');
                             setShowQuickAddModal(true);
                           }}
-                          className="font-bold text-[#0C831F] hover:text-[#096618] flex items-center gap-1 transition-colors cursor-pointer"
+                          className="font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1 transition-colors cursor-pointer"
                         >
                           <span>+ New Item</span>
                           <kbd className="font-mono text-[10px] text-slate-400 bg-slate-100 border border-slate-200 px-1 py-0.5 rounded">F3</kbd>
@@ -1299,7 +1298,7 @@ export default function PosPage() {
                       {/^\d{6,}$/.test(searchQuery.trim()) && (
                         <div className="px-3.5 py-2 bg-emerald-50/90 border-b border-emerald-100 flex items-center justify-between text-xs">
                           <div className="flex items-center gap-2 text-emerald-900 font-bold">
-                            <Barcode className="w-4 h-4 text-[#0C831F]" />
+                            <Barcode className="w-4 h-4 text-brand-600" />
                             <span>Barcode detected: <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-emerald-200">{searchQuery.trim()}</code></span>
                           </div>
                           <span className="text-[11px] text-emerald-700 font-bold flex items-center gap-1">
@@ -1335,7 +1334,7 @@ export default function PosPage() {
                                   searchInputRef.current?.focus();
                                 }}
                                 className={`flex items-center justify-between px-4 py-3 cursor-pointer transition-colors ${
-                                  isSelected ? 'bg-emerald-50/80 border-l-2 border-[#0C831F]' : 'hover:bg-slate-50'
+                                  isSelected ? 'bg-emerald-50/80 border-l-2 border-brand-600' : 'hover:bg-slate-50'
                                 }`}
                               >
                                 {/* Left: Product Thumbnail & Meta */}
@@ -1381,7 +1380,7 @@ export default function PosPage() {
                                 {/* Right: Price & One-click + ADD Button */}
                                 <div className="flex items-center gap-3 shrink-0">
                                   <div className="text-right">
-                                    <span className="text-sm font-mono font-black text-[#0C831F]">
+                                    <span className="text-sm font-mono font-black text-brand-600">
                                       ₹{Number(product.sellingPrice).toFixed(0)}
                                     </span>
                                     {Number(product.purchasePrice) > Number(product.sellingPrice) && (
@@ -1400,8 +1399,8 @@ export default function PosPage() {
                                     }}
                                     className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                                       inCartQty > 0
-                                        ? 'bg-[#0C831F] text-white shadow-xs hover:bg-[#096618]'
-                                        : 'bg-emerald-50 hover:bg-[#0C831F] text-[#0C831F] hover:text-white border border-emerald-200 hover:border-[#0C831F]'
+                                        ? 'bg-brand-600 text-white shadow-xs hover:bg-brand-700'
+                                        : 'bg-emerald-50 hover:bg-brand-600 text-brand-600 hover:text-white border border-emerald-200 hover:border-brand-600'
                                     }`}
                                   >
                                     <Plus className="w-3.5 h-3.5" />
@@ -1426,7 +1425,7 @@ export default function PosPage() {
                               setShowSearchDropdown(false);
                               setShowQuickAddModal(true);
                             }}
-                            className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0C831F] hover:bg-[#096618] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                            className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             <span>Add "{searchQuery}" to Store [F3]</span>
@@ -1445,7 +1444,7 @@ export default function PosPage() {
                               setShowSearchDropdown(false);
                               setShowQuickAddModal(true);
                             }}
-                            className="text-[#0C831F] hover:underline font-bold text-xs cursor-pointer"
+                            className="text-brand-600 hover:underline font-bold text-xs cursor-pointer"
                           >
                             + Quick Add "{searchQuery}" [F3]
                           </button>
@@ -1465,9 +1464,9 @@ export default function PosPage() {
                 setQuickAddBarcode('');
                 setShowQuickAddModal(true);
               }}
-              className="hidden md:flex items-center gap-1.5 px-3 py-2 bg-[#f4f6f8] hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold border border-gray-200 transition-colors cursor-pointer"
+              className="hidden md:flex items-center gap-1.5 px-3 py-2 bg-[#f5f6fb] hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold border border-gray-200 transition-colors cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5 text-[#0C831F]" />
+              <Plus className="w-3.5 h-3.5 text-brand-600" />
               <span>Add Item [F3]</span>
             </button>
 
@@ -1476,7 +1475,7 @@ export default function PosPage() {
                 fetchOnlineOrders();
                 setShowOnlineDrawer(true);
               }}
-              className="relative p-2 bg-[#f4f6f8] hover:bg-gray-200 text-gray-700 rounded-xl border border-gray-200 transition-colors cursor-pointer"
+              className="relative p-2 bg-[#f5f6fb] hover:bg-gray-200 text-gray-700 rounded-xl border border-gray-200 transition-colors cursor-pointer"
               title="Store Orders"
             >
               <ShoppingBag className="w-4 h-4 text-gray-700" />
@@ -1491,7 +1490,7 @@ export default function PosPage() {
               className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-black transition-all cursor-pointer select-none active:scale-95 ${
                 showCartDrawer
                   ? 'bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200'
-                  : 'bg-[#0C831F] hover:bg-[#0a6d1a] text-white shadow-md'
+                  : 'bg-brand-600 hover:bg-brand-700 text-white shadow-md'
               }`}
             >
               <ShoppingCart className="w-4 h-4 stroke-[2.5]" />
@@ -1514,11 +1513,11 @@ export default function PosPage() {
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs whitespace-nowrap shrink-0 transition-all font-bold ${
                   isActive
-                    ? 'bg-[#0C831F] text-white shadow-xs'
+                    ? 'bg-brand-600 text-white shadow-xs'
                     : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200 active:scale-95'
                 }`}
               >
-                <span className="text-sm">{cat.icon}</span>
+                <img src={cat.icon} alt="" className="w-4 h-4" />
                 <span>{cat.name}</span>
               </button>
             );
@@ -1528,25 +1527,24 @@ export default function PosPage() {
         {/* 2-COLUMN MAIN CONTENT (Categories Rail for Desktop + Product Grid + Slide Cart) */}
         <div className="flex-1 flex overflow-hidden no-print relative">
           {/* 1. LEFT CATEGORY RAIL (Desktop Only) */}
-          <aside className="hidden md:flex w-56 bg-white border-r border-gray-200 overflow-y-auto flex-shrink-0 flex-col py-2 select-none hide-scrollbar">
+          <aside className="hidden md:flex w-60 bg-white border-r border-slate-200/70 overflow-y-auto flex-shrink-0 flex-col gap-1 p-3 select-none hide-scrollbar">
+            <span className="px-2 pt-1 pb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Categories</span>
             {CATEGORY_ITEMS.map((cat) => {
               const isActive = selectedCategory === cat.id;
               return (
                 <button
                   key={cat.id}
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`flex items-center gap-3 px-4 py-3 text-left transition-all relative cursor-pointer ${
+                  className={`flex items-center gap-3 px-2 py-2 rounded-2xl text-left transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-[#e9f7ec] text-[#0C831F] font-black'
-                      : 'text-gray-600 hover:bg-gray-50 font-bold'
+                      ? 'bg-brand-gradient text-white shadow-[0_10px_24px_-12px_rgba(74,74,228,0.9)]'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
-                  {/* Left Active Indicator Bar */}
-                  {isActive && (
-                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#0C831F] rounded-r-md" />
-                  )}
-                  <span className="text-xl flex-shrink-0">{cat.icon}</span>
-                  <span className="text-xs leading-tight truncate">
+                  <span className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl ${isActive ? 'bg-white/95' : cat.tint}`}>
+                    <img src={cat.icon} alt="" className="h-7 w-7" />
+                  </span>
+                  <span className={`text-[13px] leading-tight truncate ${isActive ? 'font-bold' : 'font-semibold'}`}>
                     {cat.name}
                   </span>
                 </button>
@@ -1555,29 +1553,53 @@ export default function PosPage() {
           </aside>
 
           {/* 2. CENTER PRODUCT CATALOG FEED */}
-          <main className="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 bg-[#f4f6f8]">
+          <main className="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 bg-[#f5f6fb]">
             {/* Category Title & Product Count (Clean Header without redundant banners) */}
+            {selectedCategory === 'ALL' && !searchQuery && (
+              <div className="relative mb-5 overflow-hidden rounded-3xl bg-aurora px-6 py-5 text-white shadow-[0_20px_40px_-24px_rgba(23,21,74,0.9)]">
+                <div className="relative z-10 flex items-center justify-between gap-6">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-200/80">Counter live</p>
+                    <h2 className="mt-1 text-xl font-extrabold tracking-tight">Ready to bill, {user?.name?.split(' ')[0] || 'there'}</h2>
+                    <p className="mt-1 text-[13px] text-brand-100/80">Scan a barcode, press F2 to search, or tap a product below.</p>
+                  </div>
+                  <div className="hidden lg:flex items-center gap-3">
+                    {[
+                      { k: 'Products', v: productsList.length },
+                      { k: 'Low stock', v: productsList.filter((p) => Number(p.stock) <= 5).length },
+                      { k: 'In cart', v: cartTotals.itemCount },
+                    ].map((t) => (
+                      <div key={t.k} className="min-w-[92px] rounded-2xl bg-white/10 px-4 py-2.5 ring-1 ring-white/15 backdrop-blur-sm">
+                        <div className="text-[11px] font-medium text-brand-200/80">{t.k}</div>
+                        <div className="text-xl font-extrabold tabular-nums">{t.v}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <img src="/icons/kirana/basket.png" alt="" className="pointer-events-none absolute -right-4 -bottom-6 h-32 w-32 opacity-20 lg:hidden" />
+              </div>
+            )}
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-black text-gray-900 uppercase tracking-wider flex items-center gap-2">
+              <h3 className="text-base font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
                 <span>{CATEGORY_ITEMS.find((c) => c.id === selectedCategory)?.name || 'Products'}</span>
-                <span className="text-xs text-gray-400 font-normal">({filteredProducts.length} items)</span>
+                <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold text-brand-700">{filteredProducts.length} items</span>
               </h3>
             </div>
 
             {/* BLINKIT PRODUCT CARDS GRID */}
             {filteredProducts.length === 0 ? (
-              <div className="h-64 flex flex-col items-center justify-center bg-white rounded-3xl border border-gray-200 p-8 text-center">
-                <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center text-2xl mb-2">
-                  📦
+              <div className="h-72 flex flex-col items-center justify-center bg-white rounded-3xl border border-dashed border-brand-200 p-8 text-center">
+                <div className="w-20 h-20 rounded-3xl bg-brand-50 flex items-center justify-center mb-3">
+                  <img src={CATEGORY_ITEMS.find((c) => c.id === selectedCategory)?.icon || '/icons/kirana/basket.png'} alt="" className="w-12 h-12" />
                 </div>
-                <h4 className="text-sm font-bold text-gray-800">No products in this category</h4>
-                <p className="text-xs text-gray-400 mt-1">Tap below to add items to your store.</p>
+                <h4 className="text-[15px] font-bold text-slate-900">Nothing on this shelf yet</h4>
+                <p className="text-[13px] text-slate-500 mt-1">Add your first product and it will show up here.</p>
                 <button
                   onClick={() => {
                     setQuickAddBarcode('');
                     setShowQuickAddModal(true);
                   }}
-                  className="mt-3 px-4 py-2 bg-[#0C831F] text-white rounded-xl text-xs font-bold shadow-xs"
+                  className="mt-4 px-5 py-2.5 bg-brand-gradient text-white rounded-xl text-xs font-bold shadow-[0_10px_24px_-12px_rgba(74,74,228,0.9)] cursor-pointer"
                 >
                   + Add Product Now
                 </button>
@@ -1604,7 +1626,7 @@ export default function PosPage() {
                     <button
                       type="button"
                       onClick={() => setVisibleCount((prev) => prev + 48)}
-                      className="px-6 py-2.5 rounded-full bg-white hover:bg-slate-50 border border-slate-300 hover:border-[#0C831F] text-slate-800 text-xs font-bold shadow-xs transition-all cursor-pointer select-none active:scale-95"
+                      className="px-6 py-2.5 rounded-full bg-white hover:bg-slate-50 border border-slate-300 hover:border-brand-600 text-slate-800 text-xs font-bold shadow-xs transition-all cursor-pointer select-none active:scale-95"
                     >
                       Load More Items ({filteredProducts.length - visibleCount} remaining)
                     </button>
@@ -1645,7 +1667,7 @@ export default function PosPage() {
                         <ArrowLeft className="w-5 h-5" />
                       </button>
                       <h3 className="text-sm font-black text-gray-900">Cart & Billing</h3>
-                      <span className="text-[11px] font-bold bg-[#e9f7ec] text-[#0C831F] px-2 py-0.5 rounded-full font-mono">
+                      <span className="text-[11px] font-bold bg-brand-50 text-brand-600 px-2 py-0.5 rounded-full font-mono">
                         {cartTotals.itemCount} items
                       </span>
                     </div>
@@ -1682,7 +1704,7 @@ export default function PosPage() {
                   </div>
                   <button
                     onClick={() => setShowCustomerModal(true)}
-                    className="text-xs font-bold text-[#0C831F] hover:underline cursor-pointer"
+                    className="text-xs font-bold text-brand-600 hover:underline cursor-pointer"
                   >
                     {customer ? 'Change' : '+ Grahak [F4]'}
                   </button>
@@ -1725,7 +1747,7 @@ export default function PosPage() {
                                 className="w-full h-full object-contain mix-blend-multiply"
                               />
                             ) : (
-                              <div className="w-full h-full rounded-lg bg-emerald-50 text-[#0C831F] font-bold text-xs flex items-center justify-center font-mono">
+                              <div className="w-full h-full rounded-lg bg-emerald-50 text-brand-600 font-bold text-xs flex items-center justify-center font-mono">
                                 {item.product.name.slice(0, 2).toUpperCase()}
                               </div>
                             )}
@@ -1754,11 +1776,11 @@ export default function PosPage() {
 
                           {/* Stepper & Total Price */}
                           <div className="flex items-center gap-3 shrink-0">
-                            <div className="flex items-center bg-[#0C831F] text-white rounded-lg h-7 px-1 shadow-xs">
+                            <div className="flex items-center bg-brand-600 text-white rounded-lg h-7 px-1 shadow-xs">
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(key, item.quantity - 1)}
-                                className="w-5 h-5 flex items-center justify-center hover:bg-[#0a6d1a] rounded text-white font-bold cursor-pointer transition-colors active:scale-90"
+                                className="w-5 h-5 flex items-center justify-center hover:bg-brand-700 rounded text-white font-bold cursor-pointer transition-colors active:scale-90"
                               >
                                 <Minus className="w-3 h-3" />
                               </button>
@@ -1768,7 +1790,7 @@ export default function PosPage() {
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(key, item.quantity + 1)}
-                                className="w-5 h-5 flex items-center justify-center hover:bg-[#0a6d1a] rounded text-white font-bold cursor-pointer transition-colors active:scale-90"
+                                className="w-5 h-5 flex items-center justify-center hover:bg-brand-700 rounded text-white font-bold cursor-pointer transition-colors active:scale-90"
                               >
                                 <Plus className="w-3 h-3" />
                               </button>
@@ -1799,14 +1821,14 @@ export default function PosPage() {
                         <span className="font-mono">₹{cartTotals.totalTax.toFixed(2)}</span>
                       </div>
                       {discount > 0 && (
-                        <div className="flex justify-between text-[#0C831F] font-bold">
+                        <div className="flex justify-between text-brand-600 font-bold">
                           <span>Discount Applied [F8]</span>
                           <span className="font-mono">-₹{discount.toFixed(2)}</span>
                         </div>
                       )}
                       <div className="flex justify-between items-baseline pt-2 border-t border-gray-200 text-sm font-black text-gray-900">
                         <span>Grand Total</span>
-                        <span className="font-mono text-xl text-[#0C831F]">
+                        <span className="font-mono text-xl text-brand-600">
                           ₹{cartTotals.finalTotal.toFixed(0)}
                         </span>
                       </div>
@@ -1831,7 +1853,7 @@ export default function PosPage() {
                             paymentMode === m.id
                               ? m.id === 'CREDIT'
                                 ? 'bg-rose-600 text-white shadow-xs'
-                                : 'bg-[#0C831F] text-white shadow-xs'
+                                : 'bg-brand-600 text-white shadow-xs'
                               : 'text-gray-600 hover:bg-gray-100'
                           }`}
                         >
@@ -1851,7 +1873,7 @@ export default function PosPage() {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <span className="text-[10px] font-black uppercase text-[#0C831F] block">
+                          <span className="text-[10px] font-black uppercase text-brand-600 block">
                             Scan to Pay with Any UPI App
                           </span>
                           <span className="text-xs font-mono font-black text-gray-900">
@@ -1876,7 +1898,7 @@ export default function PosPage() {
                               onClick={() => setCashTendered(amt)}
                               className={`px-2 py-1 rounded-lg text-xs font-mono font-bold transition-all ${
                                 cashTendered === amt
-                                  ? 'bg-[#0C831F] text-white'
+                                  ? 'bg-brand-600 text-white'
                                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                               }`}
                             >
@@ -1888,7 +1910,7 @@ export default function PosPage() {
                             onClick={() => setCashTendered(cartTotals.finalTotal)}
                             className={`px-2 py-1 rounded-lg text-xs font-mono font-bold transition-all ${
                               cashTendered === cartTotals.finalTotal
-                                ? 'bg-[#0C831F] text-white'
+                                ? 'bg-brand-600 text-white'
                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                             }`}
                           >
@@ -1899,7 +1921,7 @@ export default function PosPage() {
                         {cashTendered !== null && cashTendered > cartTotals.finalTotal && (
                           <div className="p-2 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between text-xs font-bold text-green-900">
                             <span>Return Change:</span>
-                            <span className="font-mono font-black text-[#0C831F]">
+                            <span className="font-mono font-black text-brand-600">
                               ₹{(cashTendered - cartTotals.finalTotal).toFixed(0)}
                             </span>
                           </div>
@@ -1911,7 +1933,7 @@ export default function PosPage() {
                     <button
                       onClick={handleCheckout}
                       disabled={checkingOut || cartTotals.itemCount === 0}
-                      className="w-full bg-[#0C831F] hover:bg-[#0a6d1a] active:bg-[#085a15] disabled:opacity-40 text-white font-black py-3.5 rounded-xl text-sm transition-all flex items-center justify-between px-5 shadow-md shadow-green-900/20 cursor-pointer"
+                      className="w-full bg-brand-600 hover:bg-brand-700 active:bg-brand-800 disabled:opacity-40 text-white font-black py-3.5 rounded-xl text-sm transition-all flex items-center justify-between px-5 shadow-md shadow-green-900/20 cursor-pointer"
                     >
                       <span className="font-mono">₹{cartTotals.finalTotal.toFixed(0)}</span>
                       <span className="flex items-center gap-1 tracking-wide">
@@ -1931,7 +1953,7 @@ export default function PosPage() {
             <div className="lg:hidden fixed bottom-[74px] left-3 right-3 z-[85] animate-in slide-in-from-bottom-3 duration-200">
               <button
                 onClick={() => setShowCartDrawer(true)}
-                className="w-full bg-[#0C831F] hover:bg-[#0a6d1a] active:scale-[0.98] text-white p-3 sm:p-3.5 rounded-2xl shadow-xl shadow-green-950/30 flex items-center justify-between transition-all cursor-pointer border border-emerald-400/25"
+                className="w-full bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white p-3 sm:p-3.5 rounded-2xl shadow-xl shadow-green-950/30 flex items-center justify-between transition-all cursor-pointer border border-emerald-400/25"
               >
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center font-mono font-black text-xs shrink-0">
@@ -1946,7 +1968,7 @@ export default function PosPage() {
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 font-bold text-xs bg-white text-[#0C831F] px-3.5 py-2 rounded-xl shadow-xs shrink-0">
+                <div className="flex items-center gap-1 font-bold text-xs bg-white text-brand-600 px-3.5 py-2 rounded-xl shadow-xs shrink-0">
                   <span>View Cart</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -1962,7 +1984,7 @@ export default function PosPage() {
           <div className="bg-white rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl border border-gray-100">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black text-gray-900 flex items-center gap-2">
-                <User className="w-4 h-4 text-[#0C831F]" /> Customer Details
+                <User className="w-4 h-4 text-brand-600" /> Customer Details
               </h3>
               <button onClick={() => setShowCustomerModal(false)} className="text-gray-400 hover:text-gray-600">
                 <X className="w-4 h-4" />
@@ -1981,7 +2003,7 @@ export default function PosPage() {
                   value={customerMobile}
                   onChange={handleCustomerMobileChange}
                   placeholder="9876543210"
-                  className="w-full bg-[#f4f6f8] border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 font-mono font-bold outline-none focus:border-[#0C831F]"
+                  className="w-full bg-[#f5f6fb] border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 font-mono font-bold outline-none focus:border-brand-600"
                   autoFocus
                 />
               </div>
@@ -1996,7 +2018,7 @@ export default function PosPage() {
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="e.g. Ramesh Kumar"
                   disabled={customer !== null}
-                  className="w-full bg-[#f4f6f8] border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 font-bold outline-none focus:border-[#0C831F] disabled:opacity-60"
+                  className="w-full bg-[#f5f6fb] border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 font-bold outline-none focus:border-brand-600 disabled:opacity-60"
                 />
               </div>
 
@@ -2004,7 +2026,7 @@ export default function PosPage() {
                 <button
                   type="button"
                   onClick={handleCreateCustomer}
-                  className="w-full bg-[#0C831F] hover:bg-[#0a6d1a] text-white font-bold py-2.5 rounded-xl text-xs"
+                  className="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-2.5 rounded-xl text-xs"
                 >
                   Save & Attach Customer
                 </button>
@@ -2034,7 +2056,7 @@ export default function PosPage() {
           <div className="bg-white rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl border border-gray-100">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black text-gray-900 flex items-center gap-2">
-                <Plus className="w-4 h-4 text-[#0C831F]" /> Add New Item [F3]
+                <Plus className="w-4 h-4 text-brand-600" /> Add New Item [F3]
               </h3>
               <button onClick={() => setShowQuickAddModal(false)} className="text-gray-400 hover:text-gray-600">
                 <X className="w-4 h-4" />
@@ -2049,7 +2071,7 @@ export default function PosPage() {
                   value={quickAddBarcode}
                   onChange={(e) => setQuickAddBarcode(e.target.value)}
                   placeholder="Scan or enter barcode"
-                  className="w-full bg-[#f4f6f8] border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-gray-900 font-mono font-bold outline-none focus:border-[#0C831F]"
+                  className="w-full bg-[#f5f6fb] border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-gray-900 font-mono font-bold outline-none focus:border-brand-600"
                 />
               </div>
 
@@ -2060,7 +2082,7 @@ export default function PosPage() {
                   value={quickAddName}
                   onChange={(e) => setQuickAddName(e.target.value)}
                   placeholder="e.g. Amul Butter 500g"
-                  className="w-full bg-[#f4f6f8] border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-gray-900 font-bold outline-none focus:border-[#0C831F]"
+                  className="w-full bg-[#f5f6fb] border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-gray-900 font-bold outline-none focus:border-brand-600"
                   autoFocus
                 />
               </div>
@@ -2073,7 +2095,7 @@ export default function PosPage() {
                     value={quickAddPrice}
                     onChange={(e) => setQuickAddPrice(e.target.value)}
                     placeholder="275"
-                    className="w-full bg-[#f4f6f8] border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-gray-900 font-mono font-bold outline-none focus:border-[#0C831F]"
+                    className="w-full bg-[#f5f6fb] border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-gray-900 font-mono font-bold outline-none focus:border-brand-600"
                   />
                 </div>
                 <div>
@@ -2083,7 +2105,7 @@ export default function PosPage() {
                     value={quickAddBuyPrice}
                     onChange={(e) => setQuickAddBuyPrice(e.target.value)}
                     placeholder="250"
-                    className="w-full bg-[#f4f6f8] border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-gray-900 font-mono font-bold outline-none focus:border-[#0C831F]"
+                    className="w-full bg-[#f5f6fb] border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-gray-900 font-mono font-bold outline-none focus:border-brand-600"
                   />
                 </div>
               </div>
@@ -2092,7 +2114,7 @@ export default function PosPage() {
                 type="button"
                 onClick={handleQuickAddProduct}
                 disabled={isQuickAdding || !quickAddName || !quickAddPrice}
-                className="w-full bg-[#0C831F] hover:bg-[#0a6d1a] text-white font-black py-3 rounded-xl text-xs transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full bg-brand-600 hover:bg-brand-700 text-white font-black py-3 rounded-xl text-xs transition-colors cursor-pointer disabled:opacity-50"
               >
                 {isQuickAdding ? 'Adding...' : 'Save & Add to Cart'}
               </button>
@@ -2107,7 +2129,7 @@ export default function PosPage() {
           <div className="w-full max-w-md bg-white h-full flex flex-col shadow-2xl">
             <div className="flex items-center justify-between p-5 border-b border-gray-100">
               <h3 className="text-sm font-black text-gray-900 flex items-center gap-2">
-                <ShoppingBag className="w-4 h-4 text-[#0C831F]" /> Online Orders & History
+                <ShoppingBag className="w-4 h-4 text-brand-600" /> Online Orders & History
               </h3>
               <button onClick={() => setShowOnlineDrawer(false)} className="text-gray-400 hover:text-gray-600">
                 <X className="w-5 h-5" />
@@ -2118,7 +2140,7 @@ export default function PosPage() {
               <button
                 onClick={() => setActiveOrderTab('online')}
                 className={`flex-1 py-3 text-xs font-bold border-b-2 ${
-                  activeOrderTab === 'online' ? 'border-[#0C831F] text-[#0C831F]' : 'border-transparent text-gray-400'
+                  activeOrderTab === 'online' ? 'border-brand-600 text-brand-600' : 'border-transparent text-gray-400'
                 }`}
               >
                 Online Orders ({onlineOrders.length})
@@ -2126,14 +2148,14 @@ export default function PosPage() {
               <button
                 onClick={() => setActiveOrderTab('recent')}
                 className={`flex-1 py-3 text-xs font-bold border-b-2 ${
-                  activeOrderTab === 'recent' ? 'border-[#0C831F] text-[#0C831F]' : 'border-transparent text-gray-400'
+                  activeOrderTab === 'recent' ? 'border-brand-600 text-brand-600' : 'border-transparent text-gray-400'
                 }`}
               >
                 Recent POS
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f4f6f8]">
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f5f6fb]">
               {activeOrderTab === 'online' ? (
                 onlineOrders.length === 0 ? (
                   <p className="text-xs text-gray-400 text-center py-12">No online orders found.</p>
@@ -2145,18 +2167,18 @@ export default function PosPage() {
                           <p className="text-xs font-bold text-gray-900">{o.customer?.name || 'Online Customer'}</p>
                           <span className="text-[10px] text-gray-400 font-mono">{o.customer?.mobile}</span>
                         </div>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-green-50 text-[#0C831F] border border-green-200">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-green-50 text-brand-600 border border-green-200">
                           {o.status}
                         </span>
                       </div>
-                      <div className="text-xs font-mono font-black text-[#0C831F]">
+                      <div className="text-xs font-mono font-black text-brand-600">
                         ₹{Number(o.totalAmount).toFixed(0)}
                       </div>
                       {o.status === 'PENDING' && (
                         <div className="flex gap-2 pt-1">
                           <button
                             onClick={() => handleUpdateOnlineStatus(o.id, 'APPROVED')}
-                            className="flex-1 bg-[#0C831F] text-white font-bold py-1.5 rounded-lg text-xs"
+                            className="flex-1 bg-brand-600 text-white font-bold py-1.5 rounded-lg text-xs"
                           >
                             Approve
                           </button>
@@ -2183,7 +2205,7 @@ export default function PosPage() {
                           {new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
-                      <span className="font-mono font-black text-[#0C831F]">
+                      <span className="font-mono font-black text-brand-600">
                         ₹{Number(r.totalAmount).toFixed(0)}
                       </span>
                     </div>
@@ -2199,7 +2221,7 @@ export default function PosPage() {
       {showReceipt && lastOrder && (
         <div className="fixed inset-0 z-[130] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print animate-in fade-in">
           <div className="bg-white border border-gray-100 p-6 rounded-3xl max-w-sm w-full space-y-4 shadow-2xl text-center">
-            <div className="w-14 h-14 rounded-full bg-[#e9f7ec] text-[#0C831F] flex items-center justify-center mx-auto border border-green-200">
+            <div className="w-14 h-14 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mx-auto border border-green-200">
               <CheckCircle className="w-7 h-7" />
             </div>
 
@@ -2215,7 +2237,7 @@ export default function PosPage() {
               </div>
               <div className="flex justify-between text-gray-600">
                 <span>Payment Mode:</span>
-                <span className="text-[#0C831F] font-bold">{lastOrder.paymentMode}</span>
+                <span className="text-brand-600 font-bold">{lastOrder.paymentMode}</span>
               </div>
             </div>
 
@@ -2241,7 +2263,7 @@ export default function PosPage() {
                   searchInputRef.current?.focus(); 
                 }
               }}
-              className="w-full bg-[#0C831F] hover:bg-[#0a6d1a] text-white font-bold py-2.5 rounded-xl text-xs"
+              className="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-2.5 rounded-xl text-xs"
             >
               Next Order (New Bill)
             </button>

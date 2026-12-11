@@ -420,7 +420,7 @@ export default function InventoryPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={() => { clearProductForm(); setShowAddProductModal(true); }}
-              className="flex items-center gap-2 bg-[#059669] hover:bg-emerald-700 active:scale-95 text-white font-black text-xs px-4 py-2.5 rounded-xl shadow-xs transition-all"
+              className="flex items-center gap-2 bg-[#4a4ae4] hover:bg-emerald-700 active:scale-95 text-white font-black text-xs px-4 py-2.5 rounded-xl shadow-xs transition-all"
             >
               <Plus className="w-4 h-4" />
               <span>Add New Item</span>
@@ -1031,7 +1031,7 @@ export default function InventoryPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-1 py-3 bg-[#059669] hover:bg-emerald-700 text-white rounded-xl font-black text-xs shadow-sm"
+                  className="flex-1 py-3 bg-[#4a4ae4] hover:bg-emerald-700 text-white rounded-xl font-black text-xs shadow-sm"
                 >
                   {submitting ? 'Saving...' : editingProductId ? 'Update Product' : 'Add to Store'}
                 </button>

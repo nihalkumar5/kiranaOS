@@ -8,8 +8,67 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jakarta), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/*
+ * KiranaOS "Midnight Indigo" design system.
+ * Brand = royal indigo taken from a deep-blue / violet night palette.
+ * The old green primary (emerald) is re-pointed at the brand scale so every
+ * page re-skins from this one place; real "success" states use green-*.
+ */
+@theme {
+  --color-brand-50: #eef1ff;
+  --color-brand-100: #e0e6ff;
+  --color-brand-200: #c7d0ff;
+  --color-brand-300: #a4b1ff;
+  --color-brand-400: #7d89fb;
+  --color-brand-500: #5d64f3;
+  --color-brand-600: #4a4ae4;
+  --color-brand-700: #3c3ac6;
+  --color-brand-800: #30309d;
+  --color-brand-900: #27297b;
+  --color-brand-950: #161647;
+
+  --color-emerald-50: #eef1ff;
+  --color-emerald-100: #e0e6ff;
+  --color-emerald-200: #c7d0ff;
+  --color-emerald-300: #a4b1ff;
+  --color-emerald-400: #7d89fb;
+  --color-emerald-500: #5d64f3;
+  --color-emerald-600: #4a4ae4;
+  --color-emerald-700: #3c3ac6;
+  --color-emerald-800: #30309d;
+  --color-emerald-900: #27297b;
+  --color-emerald-950: #161647;
+
+  --color-teal-500: #7c5cff;
+  --color-teal-600: #6a46f0;
+
+  --color-night-900: #0f0e33;
+  --color-night-800: #17154a;
+  --color-night-700: #221f66;
+
+  --shadow-card: 0 1px 2px rgba(22, 22, 71, 0.04), 0 4px 16px -4px rgba(22, 22, 71, 0.06);
+  --shadow-lift: 0 2px 4px rgba(22, 22, 71, 0.05), 0 16px 32px -12px rgba(74, 74, 228, 0.28);
+}
+
+/* Night sidebar: deep indigo with a soft aurora glow, echoing a night-sky wallpaper */
+.bg-aurora {
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgba(124, 92, 255, 0.35) 0%, transparent 60%),
+    radial-gradient(90% 50% at 100% 100%, rgba(74, 74, 228, 0.45) 0%, transparent 65%),
+    linear-gradient(180deg, #17154a 0%, #0f0e33 100%);
+}
+.bg-brand-gradient {
+  background: linear-gradient(135deg, #5d64f3 0%, #4a4ae4 45%, #6a46f0 100%);
+}
+.text-brand-gradient {
+  background: linear-gradient(90deg, #a4b1ff 0%, #c4b5fd 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,7 +81,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, system-ui, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -36,11 +95,11 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #c7d0ff;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #7d89fb;
 }
 
 /* Dark mode scrollbar */

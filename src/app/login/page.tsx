@@ -43,11 +43,10 @@ export default function LoginPage() {
     <div className="min-h-screen flex bg-white font-sans selection:bg-emerald-200 selection:text-emerald-900">
       
       {/* LEFT SIDE - Brand / Graphic (Hidden on mobile) */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-emerald-900 text-white">
+      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-aurora text-white">
         {/* Abstract Background Elements */}
-        <div className="absolute inset-0 z-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] mix-blend-overlay"></div>
         <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] rounded-full bg-emerald-500 blur-[120px] opacity-40 mix-blend-screen pointer-events-none" />
-        <div className="absolute bottom-[-20%] right-[-10%] w-[600px] h-[600px] rounded-full bg-teal-600 blur-[150px] opacity-50 mix-blend-screen pointer-events-none" />
+        <div className="absolute bottom-[-20%] right-[-10%] w-[600px] h-[600px] rounded-full bg-violet-600 blur-[150px] opacity-40 mix-blend-screen pointer-events-none" />
         
         <div className="relative z-10 flex flex-col justify-between p-16 w-full h-full">
           <div>
@@ -59,7 +58,7 @@ export default function LoginPage() {
               className="mt-12 text-5xl font-black leading-[1.1] tracking-tight"
             >
               The Operating System <br/>
-              <span className="text-emerald-300">for modern retail.</span>
+              <span className="text-brand-gradient">for modern kirana.</span>
             </motion.h1>
             <motion.p 
               initial={{ opacity: 0 }} 
@@ -69,6 +68,14 @@ export default function LoginPage() {
             >
               KiranaOS gives you everything you need to manage your inventory, process bills, and analyze sales from a single, beautifully designed dashboard.
             </motion.p>
+            <div className="mt-10 flex flex-wrap gap-3">
+              {['milk','wheat','oil','chips','soda','noodles','soap','tea'].map((n, i) => (
+                <motion.span key={n} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 + i * 0.05 }}
+                  className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/15 backdrop-blur-sm">
+                  <img src={`/icons/kirana/${n}.png`} alt="" className="h-9 w-9" />
+                </motion.span>
+              ))}
+            </div>
           </div>
 
           <motion.div 

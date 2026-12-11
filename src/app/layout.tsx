@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { AuthProvider } from "@/context/AuthContext";
 import VoicePriceUpdater from "@/components/VoicePriceUpdater";
+
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
+const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
 
 export const metadata: Metadata = {
   title: "KiranaOS - POS and Inventory OS",
@@ -16,7 +20,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className="h-full antialiased text-[15px]"
+      className={`${jakarta.variable} ${jetbrains.variable} h-full antialiased text-[15px]`}
     >
       <body className="min-h-full flex flex-col bg-slate-950 text-slate-100 font-sans">
         <AuthProvider>

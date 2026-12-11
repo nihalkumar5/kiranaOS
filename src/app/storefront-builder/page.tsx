@@ -29,7 +29,7 @@ import { api } from '@/lib/api';
 import QRCode from 'qrcode';
 
 const COLOR_PRESETS = [
-  { name: 'Emerald', hex: '#059669', bg: 'bg-emerald-600' },
+  { name: 'Emerald', hex: '#4a4ae4', bg: 'bg-emerald-600' },
   { name: 'Indigo', hex: '#4f46e5', bg: 'bg-indigo-600' },
   { name: 'Violet', hex: '#7c3aed', bg: 'bg-violet-600' },
   { name: 'Amber', hex: '#d97706', bg: 'bg-amber-600' },
@@ -51,7 +51,7 @@ export default function StorefrontBuilder() {
   const [formData, setFormData] = useState({
     name: '',
     storefrontEnabled: false,
-    themeColor: '#059669',
+    themeColor: '#4a4ae4',
     logoUrl: '',
     bannerUrl: '',
     tagline: '',
@@ -79,7 +79,7 @@ export default function StorefrontBuilder() {
         setFormData({
           name: data.name || '',
           storefrontEnabled: Boolean(data.storefrontEnabled),
-          themeColor: data.themeColor || '#059669',
+          themeColor: data.themeColor || '#4a4ae4',
           logoUrl: data.logoUrl || '',
           bannerUrl: data.bannerUrl || '',
           tagline: data.tagline || '',

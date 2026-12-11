@@ -498,7 +498,7 @@ export default function DashboardPage() {
                             </div>
                             <button
                               onClick={() => router.push('/inventory')}
-                              className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors shrink-0"
+                              className="px-2.5 py-1 bg-brand-gradient hover:brightness-110 text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors shrink-0"
                             >
                               Restock
                             </button>
@@ -591,7 +591,7 @@ export default function DashboardPage() {
                     <div className="space-y-2.5">
                       <button
                         onClick={() => router.push('/pos')}
-                        className="w-full p-3 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-left flex items-center justify-between transition-all group shadow-sm"
+                        className="w-full p-3 bg-brand-gradient hover:brightness-110 text-white rounded-2xl text-left flex items-center justify-between transition-all group shadow-sm"
                       >
                         <div className="flex items-center gap-3">
                           <Zap className="w-4 h-4 text-emerald-400 fill-current" />

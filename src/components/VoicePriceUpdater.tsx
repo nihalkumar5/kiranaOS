@@ -658,7 +658,7 @@ export default function VoicePriceUpdater() {
                 <div>
                   <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
                     Kirana AI Copilot
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#0C831F] animate-pulse" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-brand-600 animate-pulse" />
                   </h3>
                   <p className="text-[11px] text-slate-400 font-medium">Voice & Chat Assistant</p>
                 </div>
@@ -680,7 +680,7 @@ export default function VoicePriceUpdater() {
                   onClick={() => setVoiceOutputEnabled((prev) => !prev)}
                   className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
                     voiceOutputEnabled
-                      ? 'bg-emerald-50 text-[#0C831F] border-emerald-200'
+                      ? 'bg-emerald-50 text-brand-600 border-emerald-200'
                       : 'bg-slate-100 text-slate-400 border-slate-200'
                   }`}
                   title={voiceOutputEnabled ? 'Voice output active' : 'Voice output muted'}
@@ -712,7 +712,7 @@ export default function VoicePriceUpdater() {
             <div className="flex-1 p-4 overflow-y-auto space-y-3.5 bg-slate-50/70">
               {messages.length === 1 && messages[0].id === 'welcome' ? (
                 <div className="py-8 px-3 flex flex-col items-center text-center animate-in fade-in-50 duration-300">
-                  <div className="w-14 h-14 rounded-2xl bg-[#0C831F] text-white flex items-center justify-center shadow-lg shadow-emerald-600/20 mb-3.5">
+                  <div className="w-14 h-14 rounded-2xl bg-brand-600 text-white flex items-center justify-center shadow-lg shadow-emerald-600/20 mb-3.5">
                     <Sparkles className="w-7 h-7 text-white" />
                   </div>
                   <h3 className="text-base font-extrabold text-slate-900 tracking-tight">
@@ -729,11 +729,11 @@ export default function VoicePriceUpdater() {
                       onClick={() => handleSendMessage('Tata salt sell 28 buy 22')}
                       className="p-3.5 bg-white hover:bg-slate-50/90 rounded-2xl border border-slate-200/90 hover:border-emerald-500/80 text-left transition-all shadow-2xs hover:shadow-xs group cursor-pointer flex flex-col justify-between min-h-[92px] active:scale-[0.98]"
                     >
-                      <div className="w-7 h-7 rounded-lg bg-emerald-50 text-[#0C831F] border border-emerald-100/80 flex items-center justify-center">
+                      <div className="w-7 h-7 rounded-lg bg-emerald-50 text-brand-600 border border-emerald-100/80 flex items-center justify-center">
                         <Tag className="w-3.5 h-3.5" />
                       </div>
                       <div className="mt-2.5">
-                        <span className="text-xs font-bold text-slate-800 block group-hover:text-[#0C831F] transition-colors leading-tight">
+                        <span className="text-xs font-bold text-slate-800 block group-hover:text-brand-600 transition-colors leading-tight">
                           Update Price
                         </span>
                         <span className="text-[11px] text-slate-400 line-clamp-1 mt-0.5 font-normal">
@@ -751,7 +751,7 @@ export default function VoicePriceUpdater() {
                         <Boxes className="w-3.5 h-3.5" />
                       </div>
                       <div className="mt-2.5">
-                        <span className="text-xs font-bold text-slate-800 block group-hover:text-[#0C831F] transition-colors leading-tight">
+                        <span className="text-xs font-bold text-slate-800 block group-hover:text-brand-600 transition-colors leading-tight">
                           New Product
                         </span>
                         <span className="text-[11px] text-slate-400 line-clamp-1 mt-0.5 font-normal">
@@ -769,7 +769,7 @@ export default function VoicePriceUpdater() {
                         <BookOpen className="w-3.5 h-3.5" />
                       </div>
                       <div className="mt-2.5">
-                        <span className="text-xs font-bold text-slate-800 block group-hover:text-[#0C831F] transition-colors leading-tight">
+                        <span className="text-xs font-bold text-slate-800 block group-hover:text-brand-600 transition-colors leading-tight">
                           Credit Book
                         </span>
                         <span className="text-[11px] text-slate-400 line-clamp-1 mt-0.5 font-normal">
@@ -787,7 +787,7 @@ export default function VoicePriceUpdater() {
                         <BarChart2 className="w-3.5 h-3.5" />
                       </div>
                       <div className="mt-2.5">
-                        <span className="text-xs font-bold text-slate-800 block group-hover:text-[#0C831F] transition-colors leading-tight">
+                        <span className="text-xs font-bold text-slate-800 block group-hover:text-brand-600 transition-colors leading-tight">
                           Daily Summary
                         </span>
                         <span className="text-[11px] text-slate-400 line-clamp-1 mt-0.5 font-normal">
@@ -816,7 +816,7 @@ export default function VoicePriceUpdater() {
                         </>
                       ) : (
                         <>
-                          <Sparkles className="w-3 h-3 text-[#0C831F]" />
+                          <Sparkles className="w-3 h-3 text-brand-600" />
                           <span>Kirana AI</span>
                           <span>•</span>
                           <span>{msg.timestamp}</span>
@@ -828,7 +828,7 @@ export default function VoicePriceUpdater() {
                     <div
                       className={`max-w-[88%] rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed ${
                         msg.sender === 'user'
-                          ? 'bg-[#0C831F] text-white font-medium rounded-tr-xs shadow-2xs'
+                          ? 'bg-brand-600 text-white font-medium rounded-tr-xs shadow-2xs'
                           : 'bg-white text-slate-800 border border-slate-200/80 rounded-tl-xs shadow-2xs'
                       }`}
                     >
@@ -871,7 +871,7 @@ export default function VoicePriceUpdater() {
                             </div>
                             <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                             <div className="flex items-center gap-1">
-                              <span className="text-[#0C831F] font-bold text-sm">₹</span>
+                              <span className="text-brand-600 font-bold text-sm">₹</span>
                               <input
                                 type="number"
                                 step="any"
@@ -966,7 +966,7 @@ export default function VoicePriceUpdater() {
                           <button
                             onClick={() => handleConfirmCard(msg)}
                             disabled={confirmingMessageId === msg.id}
-                            className="w-full py-2.5 px-3 rounded-xl bg-[#0C831F] hover:bg-[#0a6d1a] active:scale-[0.99] text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                            className="w-full py-2.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
                           >
                             {confirmingMessageId === msg.id ? (
                               <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1018,9 +1018,9 @@ export default function VoicePriceUpdater() {
                       <div className="grid grid-cols-2 gap-2">
                         {/* Selling Price */}
                         <div className="p-2 rounded-xl bg-white border border-slate-200/80">
-                          <span className="text-[10px] font-bold text-[#0C831F] block uppercase">Sell Price</span>
+                          <span className="text-[10px] font-bold text-brand-600 block uppercase">Sell Price</span>
                           <div className="flex items-center gap-1 mt-1">
-                            <span className="text-[#0C831F] font-bold text-sm">₹</span>
+                            <span className="text-brand-600 font-bold text-sm">₹</span>
                             <input
                               type="number"
                               step="any"
@@ -1113,7 +1113,7 @@ export default function VoicePriceUpdater() {
                         <button
                           onClick={() => handleCreateNewProduct(msg)}
                           disabled={confirmingMessageId === msg.id}
-                          className="w-full py-2.5 px-3 rounded-xl bg-[#0C831F] hover:bg-[#0a6d1a] active:scale-[0.99] text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                          className="w-full py-2.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
                         >
                           {confirmingMessageId === msg.id ? (
                             <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1252,7 +1252,7 @@ export default function VoicePriceUpdater() {
                           className={`w-full py-2.5 px-3 rounded-xl font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 text-white ${
                             msg.creditEntry.type === 'GIVE_CREDIT'
                               ? 'bg-rose-600 hover:bg-rose-700'
-                              : 'bg-[#0C831F] hover:bg-[#0a6d1a]'
+                              : 'bg-brand-600 hover:bg-brand-700'
                           }`}
                         >
                           {confirmingMessageId === msg.id ? (
@@ -1354,7 +1354,7 @@ export default function VoicePriceUpdater() {
             {/* AI is thinking indicator */}
             {isLoading && (
               <div className="flex items-center gap-2 text-xs text-slate-600 font-medium bg-white p-2.5 px-3 rounded-2xl border border-slate-200 shadow-2xs w-fit">
-                <div className="w-3 h-3 border-2 border-slate-200 border-t-[#0C831F] rounded-full animate-spin" />
+                <div className="w-3 h-3 border-2 border-slate-200 border-t-brand-600 rounded-full animate-spin" />
                 <span>AI is thinking...</span>
               </div>
             )}
@@ -1423,7 +1423,7 @@ export default function VoicePriceUpdater() {
               <button
                 type="submit"
                 disabled={!inputText.trim() || isLoading}
-                className="w-10 h-10 rounded-full bg-[#0C831F] hover:bg-[#0a6d1a] disabled:bg-slate-200 disabled:opacity-40 text-white flex items-center justify-center transition-all cursor-pointer shrink-0 active:scale-95 shadow-2xs"
+                className="w-10 h-10 rounded-full bg-brand-600 hover:bg-brand-700 disabled:bg-slate-200 disabled:opacity-40 text-white flex items-center justify-center transition-all cursor-pointer shrink-0 active:scale-95 shadow-2xs"
                 title="Send"
               >
                 <Send className="w-4 h-4" />
