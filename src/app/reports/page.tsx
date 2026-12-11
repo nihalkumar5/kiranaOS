@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import Sidebar from '@/components/Sidebar';
+import BasketLab from '@/components/BasketLab';
 import {
   Calendar, Download, DollarSign, FileText, AlertTriangle, Scale, Plus, History,
   TrendingUp, TrendingDown, Activity, Award, Clock, CheckCircle, LayoutDashboard,
@@ -42,7 +43,7 @@ export default function ReportsPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'insights' | 'inventory' | 'cash'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'insights' | 'inventory' | 'cash' | 'basket'>('overview');
   const [timeframe, setTimeframe] = useState<'today' | 'last7days' | 'thisMonth'>('last7days');
   
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
@@ -161,7 +162,8 @@ export default function ReportsPage() {
     { id: 'overview', label: 'Overview & Trends', icon: <TrendingUp className="w-4 h-4" /> },
     { id: 'insights', label: 'Product Insights', icon: <Award className="w-4 h-4" /> },
     { id: 'inventory', label: 'Inventory Health', icon: <Package className="w-4 h-4" /> },
-    { id: 'cash', label: 'Cash Tally (Galla)', icon: <Scale className="w-4 h-4" /> }
+    { id: 'cash', label: 'Cash Tally (Galla)', icon: <Scale className="w-4 h-4" /> },
+    { id: 'basket', label: 'Basket Lab (DVA)', icon: <Sparkles className="w-4 h-4" /> }
   ] as const;
 
   return (
@@ -260,7 +262,11 @@ export default function ReportsPage() {
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto p-6 bg-slate-50/50">
-          {loading ? (
+          {activeTab === 'basket' ? (
+            <div className="max-w-6xl mx-auto pb-20">
+              <BasketLab />
+            </div>
+          ) : loading ? (
             <div className="flex flex-col items-center justify-center h-80 gap-3">
               <div className="w-8 h-8 border-2 border-emerald-500/30 border-t-emerald-600 rounded-full animate-spin" />
               <span className="text-xs font-mono text-slate-400 uppercase tracking-widest">Calculating analytics...</span>
