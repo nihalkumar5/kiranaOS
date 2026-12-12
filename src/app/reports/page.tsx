@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import Sidebar from '@/components/Sidebar';
 import BasketLab from '@/components/BasketLab';
+import Modal, { fieldLabel, fieldInput, btnPrimary, btnSecondary } from '@/components/ui/Modal';
 import {
   Calendar, Download, DollarSign, FileText, AlertTriangle, Scale, Plus, History,
   TrendingUp, TrendingDown, Activity, Award, Clock, CheckCircle, LayoutDashboard,
@@ -58,6 +59,32 @@ export default function ReportsPage() {
   const [actualAmount, setActualAmount] = useState('');
   const [notes, setNotes] = useState('');
   const [submittingTally, setSubmittingTally] = useState(false);
+  const [cashToday, setCashToday] = useState<number | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Deep link: /reports?tab=basket opens the DVA tab directly (handy for the demo)
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('tab');
+    if (t && ['overview', 'insights', 'inventory', 'cash', 'basket'].includes(t)) setActiveTab(t as any);
+  }, []);
+
+  const switchTab = (t: typeof activeTab) => {
+    setActiveTab(t);
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', t);
+    url.hash = '';
+    scrollRef.current?.scrollTo({ top: 0 });
+    window.history.replaceState(null, '', url.toString());
+  };
+
+  const openTally = async () => {
+    setShowTallyModal(true);
+    setCashToday(null);
+    try {
+      const r = await api.get('/dashboard');
+      setCashToday(Number(r.data?.data?.cashSales ?? 0));
+    } catch { setCashToday(null); }
+  };
 
   // Access check
   useEffect(() => {
@@ -90,7 +117,7 @@ export default function ReportsPage() {
       setTallies(tallRes.data.data || []);
     } catch (err) {
       console.error('Failed to load analytics data', err);
-      showToast('Data load nahi ho paya, please retry', 'error');
+      showToast('Could not load reports. Please retry.', 'error');
     } finally {
       setLoading(false);
     }
@@ -117,9 +144,9 @@ export default function ReportsPage() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      showToast('CSV Report download ho gaya! 📄', 'success');
+      showToast('CSV report downloaded', 'success');
     } catch (err) {
-      showToast('CSV Export fail ho gaya', 'error');
+      showToast('CSV export failed', 'error');
     } finally {
       setExporting(false);
     }
@@ -135,13 +162,13 @@ export default function ReportsPage() {
         actualAmount: Number(actualAmount),
         notes: notes || undefined
       });
-      showToast('Galle ka hisaab verify & save ho gaya! 💵', 'success');
+      showToast('Cash count saved', 'success');
       setShowTallyModal(false);
       setActualAmount('');
       setNotes('');
       fetchAnalyticsData();
     } catch (err: any) {
-      showToast(err.response?.data?.message || 'Galle ka hisaab save nahi ho paya', 'error');
+      showToast(err.response?.data?.message || 'Could not save the cash count', 'error');
     } finally {
       setSubmittingTally(false);
     }
@@ -149,615 +176,341 @@ export default function ReportsPage() {
 
   if (authLoading || !user || user.role !== 'ADMIN') {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" />
-          <span className="text-xs font-mono text-slate-400 uppercase tracking-widest">Checking permissions...</span>
-        </div>
+      <div className="min-h-screen bg-[#f7f6f2] flex items-center justify-center">
+        <div className="w-9 h-9 border-2 border-brand-500/30 border-t-brand-600 rounded-full animate-spin" />
       </div>
     );
   }
 
-  const tabs = [
-    { id: 'overview', label: 'Overview & Trends', icon: <TrendingUp className="w-4 h-4" /> },
-    { id: 'insights', label: 'Product Insights', icon: <Award className="w-4 h-4" /> },
-    { id: 'inventory', label: 'Inventory Health', icon: <Package className="w-4 h-4" /> },
-    { id: 'cash', label: 'Cash Tally (Galla)', icon: <Scale className="w-4 h-4" /> },
-    { id: 'basket', label: 'Basket Lab (DVA)', icon: <Sparkles className="w-4 h-4" /> }
+  const inr = (n: number, d = 0) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d })}`;
+  const storeTabs = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'insights', label: 'Products', icon: Award },
+    { id: 'inventory', label: 'Stock health', icon: Package },
+    { id: 'cash', label: 'Cash tally', icon: Scale },
   ] as const;
+  const isBasket = activeTab === 'basket';
+  const tfLabel = { today: 'Today', last7days: 'Last 7 days', thisMonth: 'This month' }[timeframe];
+  const avgBill = analytics && analytics.billsCount > 0 ? analytics.currentRevenue / analytics.billsCount : 0;
+  const unitsSold = analytics ? analytics.topSellers.reduce((s, t) => s + Number(t.quantity || 0), 0) : 0;
+  const topRevenue = analytics ? Math.max(1, ...analytics.topSellers.map((t) => Number(t.revenue || 0))) : 1;
+  const deadCapital = analytics ? analytics.slowMovers.reduce((s, m) => s + Number(m.stock || 0) * Number(m.product?.purchasePrice || 0), 0) : 0;
+  const card = 'rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card';
+  const CAT_COLORS = ['#b87806', '#0f766e', '#475569', '#be123c', '#7c3aed', '#0369a1', '#a16207', '#64748b'];
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] font-sans antialiased text-slate-900 selection:bg-emerald-500 selection:text-white">
-      {/* Toast Notification */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 50, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className={`fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-2xl font-bold shadow-2xl flex items-center gap-3 border ${
-              toast.type === 'success' 
-                ? 'bg-slate-900 text-emerald-400 border-emerald-500/30 shadow-emerald-500/10' 
-                : 'bg-rose-950 text-rose-200 border-rose-500/30 shadow-rose-500/20'
-            }`}
-          >
-            {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <AlertTriangle className="w-4 h-4 text-rose-400" />}
-            <span className="text-xs">{toast.message}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div className="flex min-h-screen bg-[#f7f6f2] font-sans antialiased text-slate-900">
+      {toast && (
+        <div className={`fixed bottom-6 right-6 z-[170] px-4 py-3 rounded-2xl text-sm font-bold shadow-2xl flex items-center gap-2.5 ${toast.type === 'success' ? 'bg-night-900 text-white' : 'bg-rose-600 text-white'}`}>
+          {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-green-400" /> : <AlertTriangle className="w-4 h-4" />} {toast.message}
+        </div>
+      )}
 
       <Sidebar />
 
       <main className="flex-1 flex flex-col h-screen overflow-hidden">
-        {/* Header Bar */}
-        <header className="bg-white border-b border-slate-200/80 px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 sticky top-0 z-20 shadow-xs flex-shrink-0">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-                <BarChart2 className="w-5 h-5 text-emerald-600" />
-                Reports & Business Intelligence
-              </h1>
-              <span className="text-[10px] font-black bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200/60 uppercase">
-                Enterprise
-              </span>
+        {/* Header */}
+        <header className="shrink-0 bg-[#f7f6f2]/90 backdrop-blur-md border-b border-slate-200/70 px-6 lg:px-8 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-extrabold tracking-tight">Reports</h1>
+              <p className="text-sm text-slate-500 mt-0.5">{isBasket ? 'Data & visual analytics on 34 lakh real grocery orders' : 'Sales, products, stock and cash for your store'}</p>
             </div>
-            <p className="text-[11px] font-medium text-slate-500 mt-0.5">
-              Sales Performance, Cash Reconciliation, Velocity Trends & Dead Stock Audit
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {/* Timeframe Pill Selector */}
-            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
-              {[
-                { id: 'today', label: 'Today' },
-                { id: 'last7days', label: '7 Days' },
-                { id: 'thisMonth', label: 'This Month' }
-              ].map((tf) => (
-                <button
-                  key={tf.id}
-                  onClick={() => setTimeframe(tf.id as any)}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    timeframe === tf.id
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  {tf.label}
+            {!isBasket && (
+              <div className="flex items-center gap-2">
+                <div className="grid grid-cols-3 gap-1 rounded-xl bg-white ring-1 ring-slate-200 p-1">
+                  {(['today', 'last7days', 'thisMonth'] as const).map((t) => (
+                    <button key={t} onClick={() => setTimeframe(t)} className={`h-9 px-3 rounded-lg text-xs font-bold cursor-pointer transition-colors ${timeframe === t ? 'bg-night-900 text-white' : 'text-slate-600 hover:text-slate-900'}`}>
+                      {{ today: 'Today', last7days: '7 days', thisMonth: 'Month' }[t]}
+                    </button>
+                  ))}
+                </div>
+                <button onClick={handleExportCSV} disabled={exporting} className="h-11 px-4 rounded-xl bg-white ring-1 ring-slate-200 hover:ring-slate-300 text-sm font-bold flex items-center gap-2 cursor-pointer disabled:opacity-50">
+                  {exporting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 text-brand-700" />} Export CSV
                 </button>
-              ))}
-            </div>
-
-            <button
-              onClick={handleExportCSV}
-              disabled={exporting}
-              className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
-            >
-              <Download className="w-3.5 h-3.5 text-slate-500" />
-              <span>{exporting ? 'Exporting...' : 'Export CSV'}</span>
-            </button>
+              </div>
+            )}
           </div>
-        </header>
 
-        {/* Tab Navigation */}
-        <div className="bg-white border-b border-slate-200/80 px-6 overflow-x-auto hide-scrollbar flex-shrink-0">
-          <div className="flex gap-6 min-w-max">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`flex items-center gap-2 py-3 px-1 text-xs font-black border-b-2 transition-colors cursor-pointer ${
-                  activeTab === tab.id 
-                    ? 'border-emerald-600 text-emerald-700' 
-                    : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
-                }`}
-              >
-                {tab.icon}
-                {tab.label}
+          {/* Tabs */}
+          <nav className="mt-4 flex items-end gap-1 overflow-x-auto hide-scrollbar" aria-label="Report sections">
+            <span className="hidden md:block self-center mr-2 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Your store</span>
+            {storeTabs.map((t) => (
+              <button key={t.id} onClick={() => switchTab(t.id)} className={`h-11 px-4 flex items-center gap-2 text-sm font-bold border-b-2 cursor-pointer transition-colors whitespace-nowrap ${activeTab === t.id ? 'border-brand-600 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
+                <t.icon className={`w-4 h-4 ${activeTab === t.id ? 'text-brand-600' : ''}`} /> {t.label}
               </button>
             ))}
-          </div>
-        </div>
+            <span className="mx-3 mb-3 h-5 w-px bg-slate-300" />
+            <button onClick={() => switchTab('basket')} className={`mb-1.5 h-9 px-4 rounded-xl flex items-center gap-2 text-sm font-extrabold cursor-pointer transition whitespace-nowrap ${isBasket ? 'bg-brand-gradient text-white shadow-[0_10px_24px_-12px_rgba(184,120,6,0.95)]' : 'bg-brand-50 text-brand-800 ring-1 ring-brand-200 hover:bg-brand-100'}`}>
+              <Sparkles className="w-4 h-4" /> Basket Lab · DVA
+            </button>
+          </nav>
+        </header>
 
-        {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-6 bg-slate-50/50">
-          {activeTab === 'basket' ? (
-            <div className="max-w-6xl mx-auto pb-20">
-              <BasketLab />
-            </div>
+        <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 lg:px-8 py-6">
+          {isBasket ? (
+            <div className="max-w-[1320px] mx-auto pb-20"><BasketLab /></div>
           ) : loading ? (
-            <div className="flex flex-col items-center justify-center h-80 gap-3">
-              <div className="w-8 h-8 border-2 border-emerald-500/30 border-t-emerald-600 rounded-full animate-spin" />
-              <span className="text-xs font-mono text-slate-400 uppercase tracking-widest">Calculating analytics...</span>
+            <div className="max-w-[1320px] mx-auto grid grid-cols-1 md:grid-cols-4 gap-5">
+              {[0, 1, 2, 3].map((i) => <div key={i} className="h-36 rounded-3xl bg-white ring-1 ring-slate-200/70 animate-pulse" />)}
+              <div className="md:col-span-4 h-72 rounded-3xl bg-white ring-1 ring-slate-200/70 animate-pulse" />
             </div>
           ) : !analytics ? (
-            <div className="flex flex-col items-center justify-center h-80 bg-white rounded-3xl border border-slate-200 shadow-sm max-w-md mx-auto p-8 text-center">
-              <AlertTriangle className="w-10 h-10 text-amber-500 mb-3" />
-              <h2 className="text-base font-black text-slate-900">Analytics Data Unavailable</h2>
-              <p className="text-xs text-slate-500 mt-1 mb-4">Could not calculate metrics for the selected timeframe.</p>
-              <button 
-                onClick={fetchAnalyticsData} 
-                className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all"
-              >
-                Try Again
-              </button>
+            <div className={`${card} max-w-md mx-auto p-8 text-center`}>
+              <AlertTriangle className="w-10 h-10 text-amber-500 mx-auto" />
+              <h2 className="mt-3 text-lg font-extrabold">Reports could not load</h2>
+              <p className="text-sm text-slate-500 mt-1">Check your connection and try again.</p>
+              <button onClick={fetchAnalyticsData} className={`${btnPrimary} mx-auto mt-5`}><RefreshCw className="w-4 h-4" /> Try again</button>
             </div>
           ) : (
-            <div className="max-w-6xl mx-auto space-y-6 pb-20">
-              
-              {/* TAB: OVERVIEW */}
+            <div className="max-w-[1320px] mx-auto space-y-6 pb-20">
+              {/* OVERVIEW */}
               {activeTab === 'overview' && (
-                <div className="space-y-6">
-                  {/* Top KPI Bento Grid */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {/* Revenue Card */}
-                    <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs relative overflow-hidden">
-                      <div className="flex justify-between items-start mb-3">
-                        <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase flex items-center gap-1.5">
-                          <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
-                          Net Revenue
-                        </span>
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-black font-mono flex items-center gap-0.5 ${
-                          analytics.trendPercent >= 0 
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/60' 
-                            : 'bg-rose-50 text-rose-700 border border-rose-200/60'
-                        }`}>
-                          {analytics.trendPercent >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                          {Math.abs(analytics.trendPercent).toFixed(1)}%
-                        </span>
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
+                    <div className="md:col-span-2 rounded-3xl bg-aurora text-white p-6 shadow-[0_24px_50px_-24px_rgba(13,11,8,0.8)]">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-200/80">Revenue · {tfLabel}</p>
+                        {analytics.prevRevenue > 0 ? <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${analytics.trendPercent >= 0 ? 'bg-green-400/15 text-green-300' : 'bg-rose-400/15 text-rose-300'}`}>
+                          {analytics.trendPercent >= 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}{Math.abs(analytics.trendPercent).toFixed(1)}%
+                        </span> : <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-bold text-brand-200">No earlier sales to compare</span>}
                       </div>
-                      <div className="text-3xl font-black font-mono tracking-tight text-slate-900">
-                        ₹{analytics.currentRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </div>
-                      <p className="text-[11px] font-medium text-slate-400 mt-2 flex items-center gap-1 font-mono">
-                        vs ₹{analytics.prevRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2 })} previous period
-                      </p>
+                      <p className="mt-2 text-5xl font-extrabold tabular-nums tracking-tight">{inr(analytics.currentRevenue)}</p>
+                      <p className="mt-2 text-sm text-brand-100/75">{analytics.prevRevenue > 0 ? `vs ${inr(analytics.prevRevenue)} in the previous period` : 'Previous period had no sales'}</p>
                     </div>
-
-                    {/* Bills Card */}
-                    <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs relative overflow-hidden">
-                      <div className="flex justify-between items-start mb-3">
-                        <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase flex items-center gap-1.5">
-                          <FileText className="w-3.5 h-3.5 text-indigo-600" />
-                          Invoices & Bills
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-indigo-50 text-indigo-700 border border-indigo-200/60">
-                          Completed
-                        </span>
+                    {[
+                      { label: 'Bills', value: String(analytics.billsCount), sub: `Average ${inr(avgBill)} per bill`, icon: FileText, tone: '#b87806' },
+                      { label: 'Units sold', value: unitsSold.toLocaleString('en-IN'), sub: `${analytics.topSellers.length} different products`, icon: ShoppingBag, tone: '#0f766e' },
+                    ].map((k) => (
+                      <div key={k.label} className={`${card} p-6`}>
+                        <span className="h-11 w-11 rounded-2xl flex items-center justify-center" style={{ background: `${k.tone}14`, color: k.tone }}><k.icon className="w-5 h-5" /></span>
+                        <p className="mt-4 text-sm font-semibold text-slate-500">{k.label}</p>
+                        <p className="text-3xl font-extrabold tabular-nums">{k.value}</p>
+                        <p className="text-xs text-slate-500 mt-1">{k.sub}</p>
                       </div>
-                      <div className="text-3xl font-black font-mono tracking-tight text-slate-900">
-                        {analytics.billsCount}
-                      </div>
-                      <p className="text-[11px] font-medium text-slate-400 mt-2 font-mono">
-                        Avg. Ticket: ₹{analytics.billsCount > 0 ? (analytics.currentRevenue / analytics.billsCount).toFixed(0) : '0'} / bill
-                      </p>
-                    </div>
-
-                    {/* Fast Mover Products Count */}
-                    <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs relative overflow-hidden">
-                      <div className="flex justify-between items-start mb-3">
-                        <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase flex items-center gap-1.5">
-                          <Zap className="w-3.5 h-3.5 text-amber-500" />
-                          Active SKUs Sold
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-700 border border-amber-200/60">
-                          Catalog
-                        </span>
-                      </div>
-                      <div className="text-3xl font-black font-mono tracking-tight text-slate-900">
-                        {analytics.topSellers.length}
-                      </div>
-                      <p className="text-[11px] font-medium text-slate-400 mt-2">
-                        Distinct items ordered in selected cycle
-                      </p>
-                    </div>
+                    ))}
                   </div>
 
-                  {/* Category Breakdown */}
-                  <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs">
-                    <div className="flex items-center justify-between mb-5">
-                      <div>
-                        <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                          <PieChart className="w-4 h-4 text-emerald-600" />
-                          Category Revenue Distribution
-                        </h3>
-                        <p className="text-[11px] text-slate-400 font-medium mt-0.5">Which product departments drive the most money</p>
+                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-6">
+                    <section className={`${card} p-6`}>
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <h3 className="text-lg font-extrabold">Revenue by category</h3>
+                          <p className="text-sm text-slate-500">Which shelves bring in the money</p>
+                        </div>
+                        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">{analytics.categoryBreakdown.length} categories</span>
                       </div>
-                      <span className="text-xs font-mono font-bold text-slate-500">
-                        {analytics.categoryBreakdown.length} Categories
-                      </span>
-                    </div>
-
-                    <div className="space-y-4">
                       {analytics.categoryBreakdown.length > 0 ? (
-                        analytics.categoryBreakdown.map((cat, i) => {
-                          const percent = analytics.currentRevenue > 0 ? (cat.amount / analytics.currentRevenue) * 100 : 0;
-                          return (
-                            <div key={i} className="space-y-1.5">
-                              <div className="flex justify-between items-center text-xs font-bold">
-                                <span className="text-slate-800">{cat.name || 'General / Uncategorized'}</span>
-                                <div className="flex items-center gap-2 font-mono">
-                                  <span className="text-slate-900 font-black">₹{cat.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                                  <span className="text-slate-400 text-[11px]">({percent.toFixed(1)}%)</span>
-                                </div>
-                              </div>
-                              <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                                <motion.div 
-                                  initial={{ width: 0 }}
-                                  animate={{ width: `${percent}%` }}
-                                  transition={{ duration: 0.8, ease: "easeOut" }}
-                                  className="bg-emerald-600 h-2 rounded-full"
-                                />
-                              </div>
-                            </div>
-                          );
-                        })
-                      ) : (
-                        <p className="text-xs text-slate-400 font-medium text-center py-8">
-                          No category sales data for this period.
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB: PRODUCT INSIGHTS */}
-              {activeTab === 'insights' && (
-                <div className="space-y-6">
-                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-                    <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-                      <div>
-                        <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                          <Award className="w-4 h-4 text-amber-500" />
-                          Top Selling Products Leaderboard
-                        </h3>
-                        <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-                          Products contributing maximum sales volume and cash inflow
-                        </p>
-                      </div>
-                    </div>
-                    
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse text-xs">
-                        <thead>
-                          <tr className="border-b border-slate-100 text-[10px] uppercase tracking-wider text-slate-400 font-black bg-slate-50/50">
-                            <th className="py-3 px-5">Rank</th>
-                            <th className="py-3 px-5">Product SKU</th>
-                            <th className="py-3 px-5 text-right">Units Sold</th>
-                            <th className="py-3 px-5 text-right">Total Revenue</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {analytics.topSellers.length > 0 ? (
-                            analytics.topSellers.map((item, idx) => (
-                              <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
-                                <td className="py-3.5 px-5">
-                                  <span className={`inline-flex items-center justify-center w-6 h-6 rounded-lg font-mono font-black text-[11px] ${
-                                    idx === 0 
-                                      ? 'bg-amber-100 text-amber-800 border border-amber-300/60' 
-                                      : idx === 1 
-                                      ? 'bg-slate-200 text-slate-800 border border-slate-300' 
-                                      : idx === 2 
-                                      ? 'bg-orange-100 text-orange-800 border border-orange-300/60' 
-                                      : 'bg-slate-100 text-slate-500'
-                                  }`}>
-                                    #{idx + 1}
-                                  </span>
-                                </td>
-                                <td className="py-3.5 px-5">
-                                  <div className="font-bold text-slate-900">{item.product.name}</div>
-                                  <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-                                    Stock left: {item.product.stock} {item.product.unit}
+                        <>
+                          <div className="mt-5 flex h-4 gap-[2px] overflow-hidden rounded-full">
+                            {analytics.categoryBreakdown.map((c, i) => (
+                              <div key={i} title={`${c.name}: ${inr(c.amount)}`} style={{ width: `${(c.amount / Math.max(1, analytics.currentRevenue)) * 100}%`, background: CAT_COLORS[i % CAT_COLORS.length] }} />
+                            ))}
+                          </div>
+                          <ul className="mt-5 space-y-3">
+                            {analytics.categoryBreakdown.map((c, i) => {
+                              const p = (c.amount / Math.max(1, analytics.currentRevenue)) * 100;
+                              return (
+                                <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-2 text-sm font-bold"><span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: CAT_COLORS[i % CAT_COLORS.length] }} /><span className="truncate">{c.name}</span></div>
+                                    <div className="mt-1.5 h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${p}%`, background: CAT_COLORS[i % CAT_COLORS.length] }} /></div>
                                   </div>
-                                </td>
-                                <td className="py-3.5 px-5 text-right font-mono font-black text-slate-800">
-                                  {item.quantity} <span className="text-[10px] text-slate-400 font-medium">{item.product.unit}</span>
-                                </td>
-                                <td className="py-3.5 px-5 text-right font-mono font-black text-emerald-600">
-                                  ₹{item.revenue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                                </td>
-                              </tr>
-                            ))
-                          ) : (
-                            <tr>
-                              <td colSpan={4} className="text-center py-10 text-slate-400 font-medium">
-                                No sales data found for this timeframe.
-                              </td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </table>
+                                  <div className="text-right"><p className="text-sm font-extrabold tabular-nums">{inr(c.amount)}</p><p className="text-xs text-slate-500 tabular-nums">{p.toFixed(1)}%</p></div>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </>
+                      ) : <p className="py-14 text-center text-sm text-slate-500">No sales in this period yet.</p>}
+                    </section>
+
+                    <div className="space-y-6">
+                      <section className={`${card} p-6`}>
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-lg font-extrabold">Top sellers</h3>
+                          <button onClick={() => switchTab('insights')} className="text-sm font-bold text-brand-700 flex items-center gap-1 cursor-pointer">All <ChevronRight className="w-4 h-4" /></button>
+                        </div>
+                        <ul className="mt-4 space-y-3">
+                          {analytics.topSellers.slice(0, 5).map((t, i) => (
+                            <li key={i} className="flex items-center gap-3">
+                              <span className={`h-8 w-8 shrink-0 rounded-xl flex items-center justify-center text-xs font-extrabold ${i === 0 ? 'bg-brand-gradient text-white' : 'bg-slate-100 text-slate-600'}`}>{i + 1}</span>
+                              <span className="flex-1 min-w-0 text-sm font-bold truncate">{t.product?.name}</span>
+                              <span className="text-xs text-slate-500 tabular-nums">{t.quantity} sold</span>
+                              <span className="w-20 text-right text-sm font-extrabold tabular-nums">{inr(t.revenue)}</span>
+                            </li>
+                          ))}
+                          {analytics.topSellers.length === 0 && <li className="py-6 text-center text-sm text-slate-500">No sales yet.</li>}
+                        </ul>
+                      </section>
+                      <button onClick={() => switchTab('basket')} className="w-full text-left rounded-3xl bg-aurora text-white p-6 cursor-pointer group shadow-[0_24px_50px_-24px_rgba(13,11,8,0.8)]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-200"><Sparkles className="w-3.5 h-3.5" /> Basket Lab</span>
+                        <p className="mt-3 text-xl font-extrabold leading-snug">What do 34 lakh grocery orders say about your customers?</p>
+                        <p className="mt-1 text-sm text-brand-100/75">Rush hours, items bought together, customer types and a reorder prediction model.</p>
+                        <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand-300 group-hover:gap-2 transition-all">Open the analysis <ArrowUpRight className="w-4 h-4" /></span>
+                      </button>
                     </div>
                   </div>
-                </div>
+                </>
               )}
 
-              {/* TAB: INVENTORY HEALTH */}
-              {activeTab === 'inventory' && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {/* Must Restock (Fast moving & Low stock) */}
-                  <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs border-t-4 border-t-rose-500">
-                    <div className="mb-4">
-                      <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                        <ShoppingBag className="w-4 h-4 text-rose-500" />
-                        Must Restock (Kya Mangana Hai)
-                      </h3>
-                      <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-                        High-velocity items with critical remaining stock (&lt; 10 units)
-                      </p>
-                    </div>
-                    
-                    <div className="space-y-3">
-                      {analytics.restockNeeded.length > 0 ? (
-                        analytics.restockNeeded.map((item, idx) => (
-                          <div key={idx} className="flex items-center justify-between p-3.5 bg-rose-50/40 rounded-xl border border-rose-100">
-                            <div>
-                              <p className="font-bold text-xs text-slate-900">{item.product.name}</p>
-                              <p className="text-[10px] text-slate-500 font-mono mt-0.5">
-                                Sold {item.qtySold} {item.product.unit} recently
-                              </p>
-                            </div>
-                            <div className="text-right">
-                              <span className="inline-block px-2.5 py-1 bg-rose-100 text-rose-700 font-mono font-black text-[10px] rounded-lg border border-rose-200">
-                                Only {item.stock} left
-                              </span>
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="p-8 text-center border border-dashed border-slate-200 rounded-xl">
-                          <CheckCircle2 className="w-7 h-7 text-emerald-500 mx-auto mb-2" />
-                          <p className="font-bold text-xs text-slate-800">Healthy Stock Levels</p>
-                          <p className="text-[10px] text-slate-400 mt-0.5">No fast-moving items are in danger of stock-out.</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Slow Movers (Dead Capital) */}
-                  <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs border-t-4 border-t-slate-400">
-                    <div className="mb-4">
-                      <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                        <Clock className="w-4 h-4 text-slate-500" />
-                        Slow Movers (Kya Kam Karna Hai)
-                      </h3>
-                      <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-                        High stock items (&gt;20) with stagnant sales tying up your money
-                      </p>
-                    </div>
-                    
-                    <div className="space-y-3">
-                      {analytics.slowMovers.length > 0 ? (
-                        analytics.slowMovers.map((item, idx) => (
-                          <div key={idx} className="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-200/80">
-                            <div>
-                              <p className="font-bold text-xs text-slate-900">{item.product.name}</p>
-                              <p className="text-[10px] text-slate-500 font-mono mt-0.5">
-                                Sold only {item.qtySold} {item.product.unit}
-                              </p>
-                            </div>
-                            <div className="text-right">
-                              <span className="inline-block px-2.5 py-1 bg-slate-200 text-slate-700 font-mono font-bold text-[10px] rounded-lg">
-                                {item.stock} in shelf
-                              </span>
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="p-8 text-center border border-dashed border-slate-200 rounded-xl">
-                          <CheckCircle2 className="w-7 h-7 text-emerald-500 mx-auto mb-2" />
-                          <p className="font-bold text-xs text-slate-800">Optimized Turnover</p>
-                          <p className="text-[10px] text-slate-400 mt-0.5">No stagnant dead inventory identified.</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB: CASH TALLY */}
-              {activeTab === 'cash' && (
-                <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 space-y-6">
-                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              {/* PRODUCTS */}
+              {activeTab === 'insights' && (
+                <section className={`${card} overflow-hidden`}>
+                  <div className="p-6 flex items-start justify-between">
                     <div>
-                      <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                        <Scale className="w-4 h-4 text-emerald-600" />
-                        Galla Cash Reconciliation (Cash Tally Logs)
-                      </h3>
-                      <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-                        Audit physical drawer cash vs KiranaOS calculated billing balance
-                      </p>
+                      <h3 className="text-lg font-extrabold">Best-selling products</h3>
+                      <p className="text-sm text-slate-500">Top 10 by units sold · {tfLabel.toLowerCase()}</p>
                     </div>
-                    <button
-                      onClick={() => setShowTallyModal(true)}
-                      className="bg-slate-900 hover:bg-slate-800 active:bg-black text-white px-4 py-2 rounded-xl text-xs font-black shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      Galla Milayein (Count Cash)
-                    </button>
                   </div>
-
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs whitespace-nowrap">
-                      <thead className="text-[10px] text-slate-400 uppercase bg-slate-50 border-y border-slate-100">
-                        <tr>
-                          <th className="px-4 py-3 font-black">Date & Time</th>
-                          <th className="px-4 py-3 font-black">Operator</th>
-                          <th className="px-4 py-3 font-black text-right">System Expected</th>
-                          <th className="px-4 py-3 font-black text-right">Physical Cash</th>
-                          <th className="px-4 py-3 font-black text-right">Farq (Variance)</th>
-                          <th className="px-4 py-3 font-black">Notes</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {tallies.length > 0 ? (
-                          tallies.map((t) => {
-                            const diff = Number(t.difference);
-                            const isShort = diff < 0;
-                            const isSurplus = diff > 0;
-                            return (
-                              <tr key={t.id} className="hover:bg-slate-50/80 transition-colors">
-                                <td className="px-4 py-3.5 text-slate-600 font-medium">
-                                  {new Date(t.createdAt).toLocaleDateString()}{' '}
-                                  <span className="text-slate-400 font-mono text-[11px]">
-                                    {new Date(t.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                  </span>
-                                </td>
-                                <td className="px-4 py-3.5 font-bold text-slate-900">{t.user?.name || 'Counter Staff'}</td>
-                                <td className="px-4 py-3.5 text-right font-mono font-medium text-slate-600">₹{t.expectedAmount}</td>
-                                <td className="px-4 py-3.5 text-right font-mono font-black text-slate-900">₹{t.actualAmount}</td>
-                                <td className="px-4 py-3.5 text-right">
-                                  {diff === 0 ? (
-                                    <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200/60 px-2 py-0.5 rounded-md text-[10px] font-mono font-black">
-                                      <Check className="w-3 h-3" /> MATCHED
-                                    </span>
-                                  ) : (
-                                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-black border ${
-                                      isShort 
-                                        ? 'bg-rose-50 text-rose-700 border-rose-200/60' 
-                                        : 'bg-indigo-50 text-indigo-700 border-indigo-200/60'
-                                    }`}>
-                                      {isShort ? <TrendingDown className="w-3 h-3" /> : <TrendingUp className="w-3 h-3" />}
-                                      ₹{Math.abs(diff).toFixed(2)} {isShort ? 'SHORT' : 'EXTRA'}
-                                    </span>
-                                  )}
-                                </td>
-                                <td className="px-4 py-3.5 text-slate-500 text-[11px] max-w-[200px] truncate" title={t.notes || ''}>
-                                  {t.notes || '-'}
-                                </td>
-                              </tr>
-                            );
-                          })
-                        ) : (
-                          <tr>
-                            <td colSpan={6} className="text-center py-12">
-                              <Scale className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                              <p className="text-slate-400 font-medium">No cash tally logs recorded yet.</p>
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
+                  <div className="grid grid-cols-[56px_minmax(0,1fr)_120px_minmax(0,220px)_120px] gap-3 px-6 py-3 bg-slate-50 border-y border-slate-100 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+                    <span>Rank</span><span>Product</span><span className="text-right">Units</span><span>Share of top-10 revenue</span><span className="text-right">Revenue</span>
                   </div>
-                </div>
+                  {analytics.topSellers.map((t, i) => (
+                    <div key={i} className="grid grid-cols-[56px_minmax(0,1fr)_120px_minmax(0,220px)_120px] gap-3 items-center px-6 py-3.5 border-b border-slate-100 hover:bg-[#fffbf0]">
+                      <span className={`h-9 w-9 rounded-xl flex items-center justify-center text-sm font-extrabold ${i === 0 ? 'bg-brand-gradient text-white' : i < 3 ? 'bg-brand-100 text-brand-800' : 'bg-slate-100 text-slate-600'}`}>{i + 1}</span>
+                      <div className="min-w-0">
+                        <p className="text-[15px] font-bold truncate">{t.product?.name}</p>
+                        <p className={`text-xs ${Number(t.product?.stock) < 10 ? 'text-rose-600 font-semibold' : 'text-slate-500'}`}>{t.product?.stock} left in stock{t.product?.unit ? ` · ${t.product.unit}` : ''}</p>
+                      </div>
+                      <span className="text-right text-[15px] font-extrabold tabular-nums">{t.quantity}</span>
+                      <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full bg-brand-gradient" style={{ width: `${(Number(t.revenue) / topRevenue) * 100}%` }} /></div>
+                      <span className="text-right text-[15px] font-extrabold tabular-nums">{inr(t.revenue)}</span>
+                    </div>
+                  ))}
+                  {analytics.topSellers.length === 0 && <p className="py-16 text-center text-sm text-slate-500">No sales in this period yet.</p>}
+                </section>
               )}
 
+              {/* STOCK HEALTH */}
+              {activeTab === 'inventory' && (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div className={`${card} p-6`}>
+                      <span className="h-11 w-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center"><ShoppingBag className="w-5 h-5" /></span>
+                      <p className="mt-4 text-sm font-semibold text-slate-500">Need restock now</p>
+                      <p className="text-3xl font-extrabold tabular-nums text-rose-600">{analytics.restockNeeded.length}</p>
+                      <p className="text-xs text-slate-500 mt-1">Selling fast, under 10 left</p>
+                    </div>
+                    <div className={`${card} p-6`}>
+                      <span className="h-11 w-11 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center"><Clock className="w-5 h-5" /></span>
+                      <p className="mt-4 text-sm font-semibold text-slate-500">Slow movers</p>
+                      <p className="text-3xl font-extrabold tabular-nums">{analytics.slowMovers.length}</p>
+                      <p className="text-xs text-slate-500 mt-1">20+ on shelf, 2 or fewer sold</p>
+                    </div>
+                    <div className="rounded-3xl bg-aurora text-white p-6">
+                      <span className="h-11 w-11 rounded-2xl bg-white/10 text-brand-300 flex items-center justify-center"><Coins className="w-5 h-5" /></span>
+                      <p className="mt-4 text-sm font-semibold text-brand-100/80">Money stuck in slow stock</p>
+                      <p className="text-3xl font-extrabold tabular-nums">{inr(deadCapital)}</p>
+                      <p className="text-xs text-brand-100/70 mt-1">At cost price — run an offer to free it up</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {[
+                      { title: 'Restock these first', sub: 'Fast sellers that will run out soon', list: analytics.restockNeeded, tone: 'rose' as const, empty: 'No fast seller is running low.' },
+                      { title: 'Slow movers', sub: 'High stock, almost no sales', list: analytics.slowMovers, tone: 'slate' as const, empty: 'No dead stock found.' },
+                    ].map((g) => (
+                      <section key={g.title} className={`${card} p-6`}>
+                        <h3 className="text-lg font-extrabold">{g.title}</h3>
+                        <p className="text-sm text-slate-500">{g.sub}</p>
+                        <ul className="mt-4 space-y-2">
+                          {g.list.map((m, i) => (
+                            <li key={i} className="flex items-center gap-3 rounded-2xl px-3 py-3 ring-1 ring-slate-100 hover:bg-slate-50">
+                              <span className={`h-10 w-10 rounded-xl flex items-center justify-center ${g.tone === 'rose' ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-500'}`}><Package className="w-[18px] h-[18px]" /></span>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-bold truncate">{m.product?.name}</p>
+                                <p className="text-xs text-slate-500">{m.qtySold} sold · {tfLabel.toLowerCase()}</p>
+                              </div>
+                              <span className={`rounded-lg px-2.5 py-1 text-xs font-bold tabular-nums ${g.tone === 'rose' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-700'}`}>{m.stock} left</span>
+                            </li>
+                          ))}
+                          {g.list.length === 0 && <li className="py-10 text-center"><CheckCircle2 className="w-7 h-7 text-green-500 mx-auto" /><p className="mt-2 text-sm font-semibold text-slate-600">{g.empty}</p></li>}
+                        </ul>
+                      </section>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {/* CASH TALLY */}
+              {activeTab === 'cash' && (
+                <section className={`${card} overflow-hidden`}>
+                  <div className="p-6 flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <h3 className="text-lg font-extrabold">Cash tally</h3>
+                      <p className="text-sm text-slate-500">Count the cash drawer and compare it with today's cash bills.</p>
+                    </div>
+                    <button onClick={openTally} className={btnPrimary}><Plus className="w-4 h-4" /> Count cash</button>
+                  </div>
+                  <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_120px_120px_140px_minmax(0,1fr)] gap-3 px-6 py-3 bg-slate-50 border-y border-slate-100 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+                    <span>Date</span><span>Counted by</span><span className="text-right">Expected</span><span className="text-right">Counted</span><span className="text-right">Difference</span><span>Note</span>
+                  </div>
+                  {tallies.map((t) => {
+                    const diff = Number(t.difference);
+                    return (
+                      <div key={t.id} className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_120px_120px_140px_minmax(0,1fr)] gap-3 items-center px-6 py-3.5 border-b border-slate-100 text-sm">
+                        <span className="font-semibold">{new Date(t.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} <span className="text-slate-500 font-normal">{new Date(t.createdAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</span></span>
+                        <span className="truncate">{t.user?.name || 'Staff'}</span>
+                        <span className="text-right tabular-nums text-slate-600">{inr(Number(t.expectedAmount))}</span>
+                        <span className="text-right tabular-nums font-extrabold">{inr(Number(t.actualAmount))}</span>
+                        <span className="text-right">
+                          <span className={`inline-flex rounded-lg px-2.5 py-1 text-xs font-bold tabular-nums ${diff === 0 ? 'bg-green-50 text-green-700' : diff < 0 ? 'bg-rose-50 text-rose-700' : 'bg-sky-50 text-sky-800'}`}>
+                            {diff === 0 ? 'Matched' : `${diff < 0 ? 'Short' : 'Extra'} ${inr(Math.abs(diff))}`}
+                          </span>
+                        </span>
+                        <span className="truncate text-slate-500" title={t.notes || ''}>{t.notes || '—'}</span>
+                      </div>
+                    );
+                  })}
+                  {tallies.length === 0 && (
+                    <div className="py-16 text-center">
+                      <Scale className="w-9 h-9 text-slate-300 mx-auto" />
+                      <p className="mt-2 font-bold">No cash counts yet</p>
+                      <p className="text-sm text-slate-500">Count your drawer at closing time to catch mistakes early.</p>
+                    </div>
+                  )}
+                </section>
+              )}
             </div>
           )}
         </div>
       </main>
 
-      {/* Cash Tally Modal */}
-      <AnimatePresence>
-        {showTallyModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden border border-slate-200"
-            >
-              <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
-                    <Scale className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-slate-900">Galle Ka Hisaab (Cash Tally)</h3>
-                    <p className="text-[10px] text-slate-400 font-medium">Reconcile counter drawer cash</p>
-                  </div>
-                </div>
-                <button 
-                  onClick={() => setShowTallyModal(false)} 
-                  className="text-slate-400 hover:text-slate-600 rounded-full p-1 transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              
-              <form onSubmit={handleTallySubmit} className="p-5 space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
-                    Galle Mein Physically Kitna Cash Hai?
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-mono font-bold">₹</span>
-                    <input
-                      type="number"
-                      required
-                      step="0.01"
-                      min="0"
-                      value={actualAmount}
-                      onChange={(e) => setActualAmount(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl focus:ring-emerald-500 focus:border-emerald-500 block pl-9 pr-4 py-2.5 text-base font-mono font-black"
-                      placeholder="e.g. 5240"
-                      autoFocus
-                    />
-                  </div>
-                </div>
-
-                {/* Fast Denomination Addition Pills */}
-                <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
-                    Quick Cash Add:
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[100, 200, 500, 1000, 2000].map((denom) => (
-                      <button
-                        key={denom}
-                        type="button"
-                        onClick={() => {
-                          const current = parseFloat(actualAmount) || 0;
-                          setActualAmount((current + denom).toString());
-                        }}
-                        className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono font-bold text-xs rounded-lg transition-colors"
-                      >
-                        +₹{denom}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => setActualAmount('0')}
-                      className="px-2 py-1 bg-rose-50 text-rose-600 font-mono font-bold text-xs rounded-lg hover:bg-rose-100 transition-colors"
-                    >
-                      Clear
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
-                    Notes / Remarks (Optional)
-                  </label>
-                  <textarea
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl focus:ring-emerald-500 focus:border-emerald-500 block p-3 text-xs font-medium resize-none"
-                    placeholder="Koi variance ka reason (e.g. doodh wale ko 200 diye the)..."
-                    rows={2}
-                  />
-                </div>
-
-                <div className="pt-2">
-                  <button
-                    type="submit"
-                    disabled={submittingTally}
-                    className="w-full text-white bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 font-black rounded-xl text-xs px-5 py-3 text-center shadow-md shadow-emerald-600/20 transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    {submittingTally ? (
-                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    ) : (
-                      <>Verify & Save Cash Tally <CheckCircle2 className="w-4 h-4" /></>
-                    )}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
+      <Modal open={showTallyModal} onClose={() => setShowTallyModal(false)} title="Count cash" subtitle="Compare the drawer with today's cash bills" icon={Scale} size="sm"
+        footer={<div className="grid grid-cols-2 gap-3">
+          <button type="button" onClick={() => setShowTallyModal(false)} className={btnSecondary}>Cancel</button>
+          <button type="submit" form="tally-form" disabled={submittingTally || !actualAmount} className={btnPrimary}><Check className="w-4 h-4" /> {submittingTally ? 'Saving…' : 'Save count'}</button>
+        </div>}>
+        <form id="tally-form" onSubmit={handleTallySubmit} className="space-y-5">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl bg-slate-50 ring-1 ring-slate-100 p-4">
+              <p className="text-xs font-semibold text-slate-500">Cash bills today</p>
+              <p className="text-2xl font-extrabold tabular-nums">{cashToday === null ? '…' : inr(cashToday)}</p>
+            </div>
+            <div className={`rounded-2xl p-4 ring-1 ${actualAmount === '' || cashToday === null ? 'bg-slate-50 ring-slate-100' : Number(actualAmount) - cashToday === 0 ? 'bg-green-50 ring-green-100' : Number(actualAmount) < cashToday ? 'bg-rose-50 ring-rose-100' : 'bg-sky-50 ring-sky-100'}`}>
+              <p className="text-xs font-semibold text-slate-500">Difference</p>
+              <p className="text-2xl font-extrabold tabular-nums">{actualAmount === '' || cashToday === null ? '—' : `${Number(actualAmount) - cashToday >= 0 ? '+' : '−'}${inr(Math.abs(Number(actualAmount) - cashToday))}`}</p>
+            </div>
           </div>
-        )}
-      </AnimatePresence>
+          <div>
+            <label className={fieldLabel}>Cash in drawer *</label>
+            <div className="flex items-center h-16 rounded-2xl bg-white ring-2 ring-brand-200 focus-within:ring-brand-500">
+              <span className="pl-5 pr-2 text-2xl font-extrabold text-slate-400">₹</span>
+              <input autoFocus value={actualAmount} onChange={(e) => setActualAmount(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" placeholder="0" className="flex-1 h-full bg-transparent outline-none text-3xl font-extrabold tabular-nums" />
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {[10, 50, 100, 200, 500].map((v) => (
+                <button key={v} type="button" onClick={() => setActualAmount(String((Number(actualAmount) || 0) + v))} className="h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-bold tabular-nums cursor-pointer">+₹{v}</button>
+              ))}
+              <button type="button" onClick={() => setActualAmount('')} className="h-9 px-3.5 rounded-xl text-sm font-bold text-slate-500 hover:bg-slate-100 cursor-pointer">Clear</button>
+            </div>
+          </div>
+          <div>
+            <label className={fieldLabel}>Note</label>
+            <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. ₹50 given as change from wallet" className={fieldInput} />
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

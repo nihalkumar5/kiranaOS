@@ -9,6 +9,7 @@ import { io } from 'socket.io-client';
 import Sidebar from '@/components/Sidebar';
 import CustomerPicker from '@/components/pos/CustomerPicker';
 import BillSuccess from '@/components/pos/BillSuccess';
+import Modal, { fieldLabel, fieldInput, btnPrimary, btnSecondary } from '@/components/ui/Modal';
 import BillCustomerPanel from '@/components/pos/BillCustomerPanel';
 import { motion, AnimatePresence } from 'framer-motion';
 import QRCode from 'qrcode';
@@ -43,7 +44,12 @@ import {
   Tag,
   Phone,
   Barcode,
-  CornerDownLeft
+  CornerDownLeft,
+  Banknote,
+  Smartphone,
+  BookOpen,
+  CreditCard,
+  ScanLine
 } from 'lucide-react';
 
 interface Product {
@@ -292,7 +298,7 @@ const ProductGridCard = React.memo(
           {/* BLINKIT FAMOUS ADD BUTTON / STEPPER */}
           <div onClick={(e) => e.stopPropagation()}>
             {cartQty > 0 ? (
-              <div className="flex items-center bg-brand-gradient text-white rounded-xl h-9 px-1 shadow-[0_8px_18px_-8px_rgba(74,74,228,0.9)]">
+              <div className="flex items-center bg-brand-gradient text-white rounded-xl h-9 px-1 shadow-[0_8px_18px_-8px_rgba(184,120,6,0.9)]">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -580,7 +586,7 @@ export default function PosPage() {
       const upiId = store?.upiId || 'kiranaos@okhdfcbank';
       const storeName = store?.name || 'Kirana Store';
       const upiUrl = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(storeName)}&am=${cartTotals.finalTotal.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Bill Payment')}`;
-      QRCode.toDataURL(upiUrl, { width: 200, margin: 1, color: { dark: '#4a4ae4', light: '#ffffff' } })
+      QRCode.toDataURL(upiUrl, { width: 200, margin: 1, color: { dark: '#b87806', light: '#ffffff' } })
         .then((url) => setUpiQrDataUrl(url))
         .catch((e) => console.error('QR code generation error', e));
     } else {
@@ -776,7 +782,7 @@ export default function PosPage() {
     setCashTendered(null);
     localStorage.removeItem('kos_cart');
     setShowCartDrawer(false);
-    showToast('Cart khaali, saamaan chuniye', 'success');
+    showToast('Cart cleared', 'success');
     if (typeof window !== "undefined" && window.innerWidth >= 1024) { 
       searchInputRef.current?.focus(); 
     }
@@ -820,7 +826,7 @@ export default function PosPage() {
     setIsGuest(false);
     setShowCustomerModal(false);
     setShowCartDrawer(true);
-    showToast(`${c.name} bill se jud gaye`, 'success');
+    showToast(`${c.name} added to bill`, 'success');
   };
 
   const detachCustomer = (silent = false) => {
@@ -829,7 +835,7 @@ export default function PosPage() {
     setCustomerMobile('');
     setIsNewCustomer(false);
     setIsGuest(true);
-    if (!silent) showToast('Grahak hata diya, ab Walk-in bill', 'success');
+    if (!silent) showToast('Customer removed — walk-in bill', 'success');
   };
 
   const handleCreateCustomer = async () => {
@@ -897,7 +903,7 @@ export default function PosPage() {
     }
 
     if (paymentMode === 'CREDIT' && !customer && !customerMobile) {
-      showToast('Udhaar ke liye Customer mobile zaroori hai!', 'error');
+      showToast('Add a customer to bill on credit.', 'error');
       playErrorSound();
       setShowCustomerModal(true);
       return;
@@ -951,7 +957,7 @@ export default function PosPage() {
 
       clearCart();
       detachCustomer(true);
-      showToast('Bill ban gaya', 'success');
+      showToast('Order placed', 'success');
       fetchProducts();
     } catch (err: any) {
       playErrorSound();
@@ -1147,7 +1153,7 @@ export default function PosPage() {
       if (pickIndex < filteredProducts.length) {
         const picked = filteredProducts[pickIndex];
         handleGridProductTap(picked);
-        showToast(`${picked.name} bill mein juda`, 'success');
+        showToast(`${picked.name} added to bill`, 'success');
         setSearchQuery('');
         setSearchSelectedIndex(-1);
         return;
@@ -1369,7 +1375,7 @@ export default function PosPage() {
                                 onMouseEnter={() => setSearchSelectedIndex(index)}
                                 onClick={() => {
                                   handleGridProductTap(product);
-                                  showToast(`${product.name} bill mein juda`, 'success');
+                                  showToast(`${product.name} added to bill`, 'success');
                                   setSearchQuery('');
                                   setSearchSelectedIndex(-1);
                                   searchInputRef.current?.focus();
@@ -1530,14 +1536,14 @@ export default function PosPage() {
               <button
                 role="tab" aria-selected={!showCartDrawer}
                 onClick={() => setShowCartDrawer(false)}
-                className={`h-12 px-5 rounded-xl text-[15px] font-extrabold flex items-center gap-2.5 transition-colors cursor-pointer ${!showCartDrawer ? 'bg-brand-gradient text-white shadow-[0_10px_24px_-10px_rgba(74,74,228,0.9)]' : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'}`}
+                className={`h-12 px-5 rounded-xl text-[15px] font-extrabold flex items-center gap-2.5 transition-colors cursor-pointer ${!showCartDrawer ? 'bg-brand-gradient text-white shadow-[0_10px_24px_-10px_rgba(184,120,6,0.9)]' : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'}`}
               >
-                <LayoutGrid className="w-5 h-5" /> Saamaan
+                <LayoutGrid className="w-5 h-5" /> Products
               </button>
               <button
                 role="tab" aria-selected={showCartDrawer}
                 onClick={() => setShowCartDrawer(true)}
-                className={`h-12 pl-5 pr-3 rounded-xl text-[15px] font-extrabold flex items-center gap-2.5 transition-colors cursor-pointer ${showCartDrawer ? 'bg-brand-gradient text-white shadow-[0_10px_24px_-10px_rgba(74,74,228,0.9)]' : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'}`}
+                className={`h-12 pl-5 pr-3 rounded-xl text-[15px] font-extrabold flex items-center gap-2.5 transition-colors cursor-pointer ${showCartDrawer ? 'bg-brand-gradient text-white shadow-[0_10px_24px_-10px_rgba(184,120,6,0.9)]' : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'}`}
               >
                 <Receipt className="w-5 h-5" /> Bill
                 {cartTotals.itemCount > 0 ? (
@@ -1545,7 +1551,7 @@ export default function PosPage() {
                     {cartTotals.itemCount} · ₹{cartTotals.finalTotal.toFixed(0)}
                   </span>
                 ) : (
-                  <span className={`rounded-lg px-2 py-1 text-xs font-bold ${showCartDrawer ? 'bg-white/20 text-white' : 'bg-white text-slate-400'}`}>khaali</span>
+                  <span className={`rounded-lg px-2 py-1 text-xs font-bold ${showCartDrawer ? 'bg-white/20 text-white' : 'bg-white text-slate-400'}`}>empty</span>
                 )}
                 <kbd className={`hidden xl:inline rounded-md px-1.5 py-0.5 font-mono text-[11px] ${showCartDrawer ? 'bg-white/15 text-white/80' : 'bg-white text-slate-400 ring-1 ring-slate-200'}`}>F12</kbd>
               </button>
@@ -1598,7 +1604,7 @@ export default function PosPage() {
                   onClick={() => setSelectedCategory(cat.id)}
                   className={`flex items-center gap-3 px-2 py-2 rounded-2xl text-left transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-brand-gradient text-white shadow-[0_10px_24px_-12px_rgba(74,74,228,0.9)]'
+                      ? 'bg-brand-gradient text-white shadow-[0_10px_24px_-12px_rgba(184,120,6,0.9)]'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
@@ -1617,7 +1623,7 @@ export default function PosPage() {
           <main className={`flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 bg-[#f5f6fb] ${showCartDrawer ? 'lg:hidden' : ''}`}>
             {/* Category Title & Product Count (Clean Header without redundant banners) */}
             {selectedCategory === 'ALL' && !searchQuery && (
-              <div className="relative mb-5 overflow-hidden rounded-3xl bg-aurora px-6 py-5 text-white shadow-[0_20px_40px_-24px_rgba(23,21,74,0.9)]">
+              <div className="relative mb-5 overflow-hidden rounded-3xl bg-aurora px-6 py-5 text-white shadow-[0_20px_40px_-24px_rgba(26,22,15,0.9)]">
                 <div className="relative z-10 flex items-center justify-between gap-6">
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-200/80">Counter live</p>
@@ -1660,7 +1666,7 @@ export default function PosPage() {
                     setQuickAddBarcode('');
                     setShowQuickAddModal(true);
                   }}
-                  className="mt-4 px-5 py-2.5 bg-brand-gradient text-white rounded-xl text-xs font-bold shadow-[0_10px_24px_-12px_rgba(74,74,228,0.9)] cursor-pointer"
+                  className="mt-4 px-5 py-2.5 bg-brand-gradient text-white rounded-xl text-xs font-bold shadow-[0_10px_24px_-12px_rgba(184,120,6,0.9)] cursor-pointer"
                 >
                   + Add Product Now
                 </button>
@@ -1727,9 +1733,9 @@ export default function PosPage() {
                       >
                         <ArrowLeft className="w-5 h-5" />
                       </button>
-                      <h3 className="text-sm lg:text-base font-extrabold text-slate-900 tracking-tight">Bill</h3>
-                      <span className="text-[11px] font-bold bg-brand-50 text-brand-600 px-2 py-0.5 rounded-full font-mono">
-                        {cartTotals.itemCount} items
+                      <h3 className="text-lg lg:text-2xl font-extrabold text-slate-900 tracking-tight">Current bill</h3>
+                      <span className="text-xs lg:text-sm font-bold bg-brand-50 text-brand-700 ring-1 ring-brand-100 px-2.5 py-1 rounded-full tabular-nums">
+                        {cartTotals.itemCount} {cartTotals.itemCount === 1 ? 'item' : 'items'}
                       </span>
                     </div>
 
@@ -1737,15 +1743,15 @@ export default function PosPage() {
                       <button
                         onClick={clearCart}
                         disabled={cartTotals.itemCount === 0}
-                        className="text-xs font-bold text-red-500 hover:text-red-700 disabled:opacity-30 cursor-pointer px-2 py-1 rounded-lg hover:bg-red-50 transition-colors"
+                        className="h-10 px-3.5 flex items-center gap-1.5 text-sm font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer rounded-xl transition-colors"
                       >
-                        Clear Cart
+                        <Trash2 className="w-4 h-4" /> Clear
                       </button>
                       <button
                         onClick={() => setShowCartDrawer(false)}
-                        className="hidden lg:flex items-center gap-1.5 h-9 px-3 rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-200 hover:bg-brand-100 text-xs font-bold cursor-pointer"
+                        className="hidden lg:flex items-center gap-2 h-10 px-4 rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-200 hover:bg-brand-100 text-sm font-bold cursor-pointer transition-colors"
                       >
-                        <Plus className="w-4 h-4" /> Aur saamaan jodein
+                        <Plus className="w-4 h-4" /> Add more items
                       </button>
                     </div>
                   </div>
@@ -1763,14 +1769,53 @@ export default function PosPage() {
                 {/* Cart Items List */}
                 <div className="flex-1 overflow-y-auto p-4 lg:px-6 space-y-2.5 lg:col-start-1 lg:row-start-3">
                   {Object.keys(cart).length > 0 && (
-                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 px-1 pt-1">Bill ka saamaan · {cartTotals.itemCount}</p>
+                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 px-1 pt-1">Items in this bill · {cartTotals.itemCount}</p>
                   )}
                   {Object.keys(cart).length === 0 ? (
-                    <div className="h-56 flex flex-col items-center justify-center text-center rounded-3xl border border-dashed border-slate-200">
-                      <span className="w-16 h-16 rounded-2xl bg-brand-50 flex items-center justify-center mb-3"><img src="/icons/kirana/basket.png" alt="" className="w-10 h-10" /></span>
-                      <p className="text-sm font-bold text-slate-900">Bill khaali hai</p>
-                      <p className="text-xs text-slate-500 mt-0.5">Barcode scan karein ya Saamaan tab se chuniye</p>
-                      <button onClick={() => setShowCartDrawer(false)} className="mt-3 h-9 px-4 rounded-xl bg-brand-gradient text-white text-xs font-bold cursor-pointer">Saamaan chuniye</button>
+                    <div className="rounded-3xl bg-white ring-1 ring-slate-200/70 p-6 lg:p-8">
+                      <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
+                        <span className="w-20 h-20 shrink-0 rounded-3xl bg-[radial-gradient(circle_at_50%_35%,#ffffff_0%,#e6e9ff_80%)] ring-1 ring-brand-100 flex items-center justify-center"><img src="/icons/kirana/basket.png" alt="" className="w-12 h-12" /></span>
+                        <div className="flex-1">
+                          <p className="text-xl font-extrabold text-slate-900 tracking-tight">This bill is empty</p>
+                          <p className="text-sm text-slate-500 mt-1">Scan a barcode, search with <kbd className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600 ring-1 ring-slate-200">F2</kbd>, or tap a popular item below.</p>
+                        </div>
+                        <button onClick={() => setShowCartDrawer(false)} className="h-12 px-5 rounded-2xl bg-brand-gradient text-white text-sm font-extrabold shadow-[0_12px_28px_-12px_rgba(184,120,6,0.95)] hover:brightness-110 flex items-center gap-2 cursor-pointer transition"><LayoutGrid className="w-4 h-4" /> Browse products</button>
+                      </div>
+
+                      <p className="mt-7 mb-3 text-xs font-bold uppercase tracking-[0.14em] text-slate-500">Quick add · popular items</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3">
+                        {productsList.filter((p) => Number(p.stock) > 0).slice(0, 8).map((p) => (
+                          <button
+                            key={p.id}
+                            onClick={() => handleGridProductTap(p)}
+                            className="group flex items-center gap-3 rounded-2xl bg-slate-50 hover:bg-brand-50 ring-1 ring-slate-100 hover:ring-brand-200 p-2.5 pr-3 text-left cursor-pointer transition-colors"
+                          >
+                            <span className="h-12 w-12 shrink-0 rounded-xl bg-white ring-1 ring-slate-100 flex items-center justify-center">
+                              {p.image ? <img src={p.image} alt="" className="h-8 w-8 object-contain" /> : <ShoppingBag className="w-5 h-5 text-slate-400" />}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-sm font-bold text-slate-900 truncate">{p.name}</span>
+                              <span className="block text-sm font-extrabold text-brand-700 tabular-nums">₹{Number(p.sellingPrice).toFixed(0)}</span>
+                            </span>
+                            <span className="h-8 w-8 shrink-0 rounded-lg bg-white ring-1 ring-slate-200 group-hover:bg-brand-gradient group-hover:ring-0 group-hover:text-white text-brand-700 flex items-center justify-center transition-colors"><Plus className="w-4 h-4" /></span>
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="mt-7 grid grid-cols-2 2xl:grid-cols-4 gap-3">
+                        {[
+                          { k: 'F2', t: 'Search products', i: Search },
+                          { k: 'Scan', t: 'Barcode scanner', i: ScanLine },
+                          { k: 'F4', t: 'Add customer', i: User },
+                          { k: 'F12', t: 'Place order', i: Receipt },
+                        ].map(({ k, t, i: Icon }) => (
+                          <div key={k} className="flex items-center gap-3 rounded-2xl ring-1 ring-dashed ring-slate-200 px-3.5 py-3">
+                            <Icon className="w-5 h-5 text-brand-600 shrink-0" />
+                            <span className="min-w-0 flex-1 text-sm font-semibold text-slate-700 truncate">{t}</span>
+                            <kbd className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-600 ring-1 ring-slate-200">{k}</kbd>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   ) : (
                     Object.entries(cart).map(([key, item]) => {
@@ -1852,141 +1897,108 @@ export default function PosPage() {
                   )}
                 </div>
 
-                {/* Blinkit Bill Details Breakdown */}
-                {Object.keys(cart).length > 0 && (
-                  <div className="p-4 lg:p-6 bg-gray-50 border-t lg:border-t-0 lg:border-l border-gray-200 space-y-3 shrink-0 lg:col-start-2 lg:row-start-2 lg:row-span-2 lg:overflow-y-auto">
-                    <div className="space-y-1.5 text-xs text-gray-600">
-                      <div className="flex justify-between">
-                        <span>Items Subtotal</span>
-                        <span className="font-mono">₹{cartTotals.subtotal.toFixed(2)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>GST (Included)</span>
-                        <span className="font-mono">₹{cartTotals.totalTax.toFixed(2)}</span>
-                      </div>
-                      {discount > 0 && (
-                        <div className="flex justify-between text-brand-600 font-bold">
-                          <span>Discount Applied [F8]</span>
-                          <span className="font-mono">-₹{discount.toFixed(2)}</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between items-baseline pt-2 border-t border-gray-200 text-sm font-black text-gray-900">
-                        <span>Grand Total</span>
-                        <span className="font-mono text-xl text-brand-600">
-                          ₹{cartTotals.finalTotal.toFixed(0)}
-                        </span>
+                {/* Payment panel */}
+                {(Object.keys(cart).length > 0 || isDesktop) && (() => {
+                  const empty = Object.keys(cart).length === 0;
+                  const modes = [
+                    { id: 'CASH', label: 'Cash', key: 'F9', icon: Banknote },
+                    { id: 'UPI', label: 'UPI', key: 'F10', icon: Smartphone },
+                    { id: 'CREDIT', label: 'Credit', key: '', icon: BookOpen },
+                    { id: 'CARD', label: 'Card', key: '', icon: CreditCard },
+                  ];
+                  return (
+                  <div className="p-4 lg:p-6 bg-slate-50/80 border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col gap-4 shrink-0 lg:col-start-2 lg:row-start-2 lg:row-span-2 lg:overflow-y-auto">
+                    {/* Total card */}
+                    <div className="rounded-3xl bg-aurora text-white p-5 shadow-[0_20px_44px_-20px_rgba(26,22,15,0.9)]">
+                      <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-200/80">Amount to pay</p>
+                      <p className="mt-1 text-5xl font-extrabold tabular-nums tracking-tight">₹{cartTotals.finalTotal.toFixed(0)}</p>
+                      <div className="mt-4 space-y-1.5 text-sm text-brand-100/85">
+                        <div className="flex justify-between"><span>Subtotal</span><span className="tabular-nums">₹{cartTotals.subtotal.toFixed(2)}</span></div>
+                        <div className="flex justify-between"><span>GST (included)</span><span className="tabular-nums">₹{cartTotals.totalTax.toFixed(2)}</span></div>
+                        {discount > 0 && <div className="flex justify-between text-green-300 font-bold"><span>Discount [F8]</span><span className="tabular-nums">-₹{discount.toFixed(2)}</span></div>}
                       </div>
                     </div>
 
-                    {/* Payment Mode Buttons */}
-                    <div className="grid grid-cols-4 gap-1 p-1 bg-white rounded-xl border border-gray-200">
-                      {[
-                        { id: 'CASH', label: 'Cash [F9]' },
-                        { id: 'UPI', label: 'UPI QR [F10]' },
-                        { id: 'CREDIT', label: 'Udhaar' },
-                        { id: 'CARD', label: 'Card' }
-                      ].map((m) => (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => {
-                            setPaymentMode(m.id as any);
-                            setCashTendered(null);
-                          }}
-                          className={`py-1.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${
-                            paymentMode === m.id
-                              ? m.id === 'CREDIT'
-                                ? 'bg-rose-600 text-white shadow-xs'
-                                : 'bg-brand-600 text-white shadow-xs'
-                              : 'text-gray-600 hover:bg-gray-100'
-                          }`}
-                        >
-                          {m.label}
-                        </button>
-                      ))}
+                    {/* Payment modes */}
+                    <div>
+                      <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-slate-500">Payment method</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {modes.map((m) => {
+                          const on = paymentMode === m.id;
+                          const credit = m.id === 'CREDIT';
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              disabled={empty}
+                              onClick={() => { setPaymentMode(m.id as any); setCashTendered(null); }}
+                              className={`h-14 px-3.5 rounded-2xl flex items-center gap-2.5 text-[15px] font-bold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                                on
+                                  ? credit ? 'bg-rose-600 text-white shadow-[0_10px_22px_-10px_rgba(225,29,72,0.8)]' : 'bg-brand-gradient text-white shadow-[0_10px_22px_-10px_rgba(184,120,6,0.9)]'
+                                  : 'bg-white ring-1 ring-slate-200 text-slate-700 hover:ring-brand-300 hover:text-slate-900'
+                              }`}
+                            >
+                              <m.icon className="w-5 h-5" />
+                              <span className="flex-1 text-left">{m.label}</span>
+                              {m.key && <kbd className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] ${on ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}`}>{m.key}</kbd>}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
-                    {/* UPI QR Display */}
-                    {paymentMode === 'UPI' && (
-                      <div className="p-3 bg-white rounded-xl border border-green-200 flex items-center gap-3 shadow-2xs">
-                        <div className="bg-white p-1 rounded-lg shrink-0 border border-gray-100">
-                          {upiQrDataUrl ? (
-                            <img src={upiQrDataUrl} alt="UPI QR" className="w-16 h-16 object-contain" />
-                          ) : (
-                            <QrCodeIcon className="w-16 h-16 text-gray-800" />
-                          )}
+                    {!empty && paymentMode === 'UPI' && (
+                      <div className="p-4 bg-white rounded-2xl ring-1 ring-green-200 flex items-center gap-4">
+                        <div className="bg-white p-1.5 rounded-xl shrink-0 ring-1 ring-slate-100">
+                          {upiQrDataUrl ? <img src={upiQrDataUrl} alt="UPI QR" className="w-24 h-24 object-contain" /> : <QrCodeIcon className="w-24 h-24 text-slate-800" />}
                         </div>
                         <div className="min-w-0">
-                          <span className="text-[10px] font-black uppercase text-brand-600 block">
-                            Scan to Pay with Any UPI App
-                          </span>
-                          <span className="text-xs font-mono font-black text-gray-900">
-                            ₹{cartTotals.finalTotal.toFixed(0)}
-                          </span>
-                          <p className="text-[10px] text-gray-500 truncate mt-0.5">
-                            {store?.upiId || 'kiranaos@okhdfcbank'}
-                          </p>
+                          <p className="text-xs font-bold uppercase tracking-wide text-green-700">Scan with any UPI app</p>
+                          <p className="mt-1 text-2xl font-extrabold text-slate-900 tabular-nums">₹{cartTotals.finalTotal.toFixed(0)}</p>
+                          <p className="text-sm text-slate-500 truncate">{store?.upiId || 'kiranaos@okhdfcbank'}</p>
                         </div>
                       </div>
                     )}
 
-                    {/* Cash Denominations */}
-                    {paymentMode === 'CASH' && (
-                      <div className="p-2.5 bg-white rounded-xl border border-gray-200 space-y-2 shadow-2xs">
-                        <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
-                          <span className="text-[10px] font-bold text-gray-400 uppercase mr-1">Tender:</span>
+                    {!empty && paymentMode === 'CASH' && (
+                      <div className="p-4 bg-white rounded-2xl ring-1 ring-slate-200 space-y-3">
+                        <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">Cash received</p>
+                        <div className="grid grid-cols-4 gap-2">
                           {[100, 200, 500].map((amt) => (
-                            <button
-                              key={amt}
-                              type="button"
-                              onClick={() => setCashTendered(amt)}
-                              className={`px-2 py-1 rounded-lg text-xs font-mono font-bold transition-all ${
-                                cashTendered === amt
-                                  ? 'bg-brand-600 text-white'
-                                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                              }`}
-                            >
-                              ₹{amt}
-                            </button>
+                            <button key={amt} type="button" onClick={() => setCashTendered(amt)}
+                              className={`h-11 rounded-xl text-sm font-bold tabular-nums transition-colors cursor-pointer ${cashTendered === amt ? 'bg-night-800 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>₹{amt}</button>
                           ))}
-                          <button
-                            type="button"
-                            onClick={() => setCashTendered(cartTotals.finalTotal)}
-                            className={`px-2 py-1 rounded-lg text-xs font-mono font-bold transition-all ${
-                              cashTendered === cartTotals.finalTotal
-                                ? 'bg-brand-600 text-white'
-                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                            }`}
-                          >
-                            Exact
-                          </button>
+                          <button type="button" onClick={() => setCashTendered(cartTotals.finalTotal)}
+                            className={`h-11 rounded-xl text-sm font-bold transition-colors cursor-pointer ${cashTendered === cartTotals.finalTotal ? 'bg-night-800 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>Exact</button>
                         </div>
-
                         {cashTendered !== null && cashTendered > cartTotals.finalTotal && (
-                          <div className="p-2 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between text-xs font-bold text-green-900">
-                            <span>Return Change:</span>
-                            <span className="font-mono font-black text-brand-600">
-                              ₹{(cashTendered - cartTotals.finalTotal).toFixed(0)}
-                            </span>
+                          <div className="px-4 py-3 bg-green-50 ring-1 ring-green-200 rounded-xl flex items-center justify-between">
+                            <span className="text-sm font-bold text-green-900">Return change</span>
+                            <span className="text-xl font-extrabold text-green-700 tabular-nums">₹{(cashTendered - cartTotals.finalTotal).toFixed(0)}</span>
                           </div>
                         )}
                       </div>
                     )}
 
-                    {/* BIG BLINKIT GREEN CHECKOUT BUTTON */}
+                    {!empty && paymentMode === 'CREDIT' && !customer && (
+                      <div className="px-4 py-3 rounded-2xl bg-amber-50 ring-1 ring-amber-200 text-sm font-semibold text-amber-900">Add a customer to put this bill on credit.</div>
+                    )}
+
                     <button
                       onClick={handleCheckout}
-                      disabled={checkingOut || cartTotals.itemCount === 0}
-                      className="w-full bg-brand-600 hover:bg-brand-700 active:bg-brand-800 disabled:opacity-40 text-white font-black py-3.5 rounded-xl text-sm transition-all flex items-center justify-between px-5 shadow-md shadow-green-900/20 cursor-pointer"
+                      disabled={checkingOut || empty}
+                      className="mt-auto w-full h-16 rounded-2xl bg-brand-gradient hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100 disabled:cursor-not-allowed text-white text-lg font-extrabold flex items-center justify-between px-6 shadow-[0_18px_40px_-16px_rgba(184,120,6,0.95)] cursor-pointer transition"
                     >
-                      <span className="font-mono">₹{cartTotals.finalTotal.toFixed(0)}</span>
-                      <span className="flex items-center gap-1 tracking-wide">
-                        {checkingOut ? 'Placing Order...' : 'Place Order [F12]'}
-                        <ArrowRight className="w-4 h-4" />
+                      <span className="tabular-nums">₹{cartTotals.finalTotal.toFixed(0)}</span>
+                      <span className="flex items-center gap-2">
+                        {checkingOut ? 'Placing order…' : empty ? 'Add items to bill' : 'Place order'}
+                        {!empty && !checkingOut && <kbd className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-xs">F12</kbd>}
+                        <ArrowRight className="w-5 h-5" />
                       </span>
                     </button>
                   </div>
-                )}
+                  );
+                })()}
               </motion.aside>
               </>
             )}
@@ -1997,7 +2009,7 @@ export default function PosPage() {
             <div className="fixed bottom-[74px] left-3 right-3 md:absolute md:bottom-5 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[min(560px,calc(100%-2rem))] z-[85] animate-in slide-in-from-bottom-3 duration-200">
               <button
                 onClick={() => setShowCartDrawer(true)}
-                className="w-full bg-aurora text-white p-2.5 pl-3 rounded-2xl shadow-[0_20px_44px_-16px_rgba(23,21,74,0.9)] ring-1 ring-white/15 flex items-center justify-between transition-shadow cursor-pointer"
+                className="w-full bg-aurora text-white p-2.5 pl-3 rounded-2xl shadow-[0_20px_44px_-16px_rgba(26,22,15,0.9)] ring-1 ring-white/15 flex items-center justify-between transition-shadow cursor-pointer"
               >
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center font-mono font-black text-xs shrink-0">
@@ -2013,7 +2025,7 @@ export default function PosPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 font-bold text-xs bg-white text-night-800 px-3.5 py-2.5 rounded-xl shrink-0">
-                  <span>Bill dekhein</span>
+                  <span>View bill</span>
                   <kbd className="hidden lg:inline font-mono text-[10px] text-slate-400">F12</kbd>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -2033,93 +2045,45 @@ export default function PosPage() {
       />
 
       {/* QUICK ADD MODAL */}
-      {showQuickAddModal && (
-        <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-night-900/55 backdrop-blur-sm no-print" onMouseDown={(e) => e.target === e.currentTarget && setShowQuickAddModal(false)} role="dialog" aria-modal="true" aria-labelledby="qa-title">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:max-w-[440px] w-full space-y-4 shadow-[0_30px_80px_-20px_rgba(15,14,51,0.55)]">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <span className="h-11 w-11 rounded-2xl bg-brand-50 flex items-center justify-center"><img src="/icons/kirana/basket.png" alt="" className="h-7 w-7" /></span>
-                <div>
-                  <h3 id="qa-title" className="text-[17px] font-extrabold tracking-tight text-slate-900">Naya saamaan jodein</h3>
-                  <p className="text-xs text-slate-500">Save hote hi cart mein bhi jud jayega</p>
-                </div>
-              </div>
-              <button onClick={() => setShowQuickAddModal(false)} aria-label="Close" className="h-9 w-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
+      <Modal open={showQuickAddModal} onClose={() => setShowQuickAddModal(false)} title="Add new product" subtitle="It will be added to the cart once saved" icon={Plus}
+        footer={<div className="grid grid-cols-2 gap-3">
+          <button type="button" onClick={() => setShowQuickAddModal(false)} className={btnSecondary}>Cancel</button>
+          <button type="button" onClick={handleQuickAddProduct} disabled={isQuickAdding || !quickAddName || !quickAddPrice} className={btnPrimary}><Check className="w-4 h-4" /> {isQuickAdding ? 'Adding…' : 'Save & add to cart'}</button>
+        </div>}>
+        <form onSubmit={(e) => { e.preventDefault(); if (quickAddName && quickAddPrice) handleQuickAddProduct(); }} className="space-y-4">
+          <div>
+            <label className={fieldLabel}>Product name *</label>
+            <input value={quickAddName} onChange={(e) => setQuickAddName(e.target.value)} placeholder="e.g. Amul Butter 500g" className={fieldInput} autoFocus />
+          </div>
+          <div>
+            <label className={fieldLabel}>Barcode <span className="font-normal text-slate-400">(optional)</span></label>
+            <input value={quickAddBarcode} onChange={(e) => setQuickAddBarcode(e.target.value)} placeholder="Scan or type" className={`${fieldInput} font-mono`} />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={fieldLabel}>Selling price *</label>
+              <div className="flex items-center h-12 rounded-2xl bg-white ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-brand-500"><span className="pl-4 pr-1.5 font-bold text-slate-400">₹</span><input type="number" min="0" value={quickAddPrice} onChange={(e) => setQuickAddPrice(e.target.value)} placeholder="275" className="flex-1 h-full bg-transparent outline-none text-[15px] tabular-nums" /></div>
             </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Barcode (Optional)</label>
-                <input
-                  type="text"
-                  value={quickAddBarcode}
-                  onChange={(e) => setQuickAddBarcode(e.target.value)}
-                  placeholder="Scan or enter barcode"
-                  className="w-full h-12 bg-white ring-1 ring-slate-200 rounded-2xl px-3.5 text-[15px] text-slate-900 tabular-nums outline-none focus:ring-2 focus:ring-brand-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Product Name *</label>
-                <input
-                  type="text"
-                  value={quickAddName}
-                  onChange={(e) => setQuickAddName(e.target.value)}
-                  placeholder="e.g. Amul Butter 500g"
-                  className="w-full h-12 bg-white ring-1 ring-slate-200 rounded-2xl px-3.5 text-[15px] text-slate-900 outline-none focus:ring-2 focus:ring-brand-500"
-                  autoFocus
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">Selling Price (₹) *</label>
-                  <input
-                    type="number"
-                    value={quickAddPrice}
-                    onChange={(e) => setQuickAddPrice(e.target.value)}
-                    placeholder="275"
-                    className="w-full h-12 bg-white ring-1 ring-slate-200 rounded-2xl px-3.5 text-[15px] text-slate-900 tabular-nums outline-none focus:ring-2 focus:ring-brand-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">Buy Price (₹)</label>
-                  <input
-                    type="number"
-                    value={quickAddBuyPrice}
-                    onChange={(e) => setQuickAddBuyPrice(e.target.value)}
-                    placeholder="250"
-                    className="w-full h-12 bg-white ring-1 ring-slate-200 rounded-2xl px-3.5 text-[15px] text-slate-900 tabular-nums outline-none focus:ring-2 focus:ring-brand-500"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleQuickAddProduct}
-                disabled={isQuickAdding || !quickAddName || !quickAddPrice}
-                className="w-full h-12 bg-brand-gradient text-white font-extrabold rounded-2xl text-sm shadow-[0_12px_28px_-12px_rgba(74,74,228,0.95)] cursor-pointer disabled:opacity-50 disabled:shadow-none"
-              >
-                {isQuickAdding ? 'Adding...' : 'Save karein & cart mein daalein'}
-              </button>
+            <div>
+              <label className={fieldLabel}>Cost price</label>
+              <div className="flex items-center h-12 rounded-2xl bg-white ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-brand-500"><span className="pl-4 pr-1.5 font-bold text-slate-400">₹</span><input type="number" min="0" value={quickAddBuyPrice} onChange={(e) => setQuickAddBuyPrice(e.target.value)} placeholder="250" className="flex-1 h-full bg-transparent outline-none text-[15px] tabular-nums" /></div>
             </div>
           </div>
-        </div>
-      )}
+          <button type="submit" className="hidden" />
+        </form>
+      </Modal>
 
       {/* ONLINE ORDERS DRAWER */}
       {showOnlineDrawer && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-end no-print">
-          <div className="w-full max-w-md bg-white h-full flex flex-col shadow-2xl">
-            <div className="flex items-center justify-between p-5 border-b border-gray-100">
-              <h3 className="text-sm font-black text-gray-900 flex items-center gap-2">
-                <ShoppingBag className="w-4 h-4 text-brand-600" /> Online Orders & History
-              </h3>
-              <button onClick={() => setShowOnlineDrawer(false)} className="text-gray-400 hover:text-gray-600">
-                <X className="w-5 h-5" />
-              </button>
+        <div className="fixed inset-0 z-[140] bg-night-900/65 backdrop-blur-md flex justify-end no-print" onMouseDown={(e) => e.target === e.currentTarget && setShowOnlineDrawer(false)}>
+          <div className="w-full max-w-lg bg-white h-full flex flex-col shadow-2xl sm:rounded-l-[28px] overflow-hidden">
+            <div className="bg-aurora px-6 py-5 text-white flex items-center gap-4">
+              <span className="h-12 w-12 rounded-2xl bg-brand-gradient flex items-center justify-center"><ShoppingBag className="w-6 h-6" /></span>
+              <div className="flex-1">
+                <h3 className="text-xl font-extrabold tracking-tight">Store orders</h3>
+                <p className="text-sm text-brand-100/75">Online orders and recent bills</p>
+              </div>
+              <button onClick={() => setShowOnlineDrawer(false)} aria-label="Close" className="h-10 w-10 rounded-xl bg-white/10 hover:bg-white/15 flex items-center justify-center cursor-pointer"><X className="w-5 h-5" /></button>
             </div>
 
             <div className="flex border-b border-gray-100">

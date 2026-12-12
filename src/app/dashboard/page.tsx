@@ -26,7 +26,11 @@ import {
   Package,
   Layers,
   BarChart3,
-  ExternalLink
+  ExternalLink,
+  TrendingDown,
+  Banknote,
+  Smartphone,
+  Users
 } from 'lucide-react';
 import Sidebar from '@/components/Sidebar';
 
@@ -56,6 +60,10 @@ interface DashboardStats {
   cashSales: number;
   upiSales: number;
   cardSales: number;
+  creditSales?: number;
+  yesterdaySales?: number;
+  last7Days?: { date: string; label: string; value: number; bills: number }[];
+  recentOrders?: { id: string; billNumber: string; createdAt: string; customer: string | null; amount: number; paymentMode: string; items: number }[];
   totalCreditDue?: number;
   bestSellers: BestSeller[];
   categorySales: CategorySales[];
@@ -140,19 +148,49 @@ export default function DashboardPage() {
   }
 
   const todaySales = stats?.todaySales || 0;
-  const cashSales = stats?.cashSales || 0;
-  const upiSales = stats?.upiSales || 0;
-  const cardSales = stats?.cardSales || 0;
+  const billsCount = stats?.billsCount || 0;
   const totalCreditDue = stats?.totalCreditDue || 0;
+  const yesterday = stats?.yesterdaySales || 0;
+  const avgBill = billsCount > 0 ? Math.round(todaySales / billsCount) : 0;
+  const delta = yesterday > 0 ? Math.round(((todaySales - yesterday) / yesterday) * 100) : null;
+  const week = stats?.last7Days || [];
+  const weekMax = Math.max(1, ...week.map((d) => d.value));
+  const weekTotal = week.reduce((a, d) => a + d.value, 0);
 
-  const cashPct = todaySales > 0 ? Math.round((cashSales / todaySales) * 100) : 0;
-  const upiPct = todaySales > 0 ? Math.round((upiSales / todaySales) * 100) : 0;
-  const avgBillValue = (stats?.billsCount && stats.billsCount > 0) ? Math.round(todaySales / stats.billsCount) : 0;
+  const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 
+  const split = [
+    { key: 'Cash', value: stats?.cashSales || 0, color: '#b87806', icon: Banknote },
+    { key: 'UPI', value: stats?.upiSales || 0, color: '#0f766e', icon: Smartphone },
+    { key: 'Card', value: stats?.cardSales || 0, color: '#475569', icon: CreditCard },
+    { key: 'Credit', value: stats?.creditSales || 0, color: '#e11d48', icon: BookOpen },
+  ];
   const maxCategorySales = stats?.categorySales.reduce((max, cat) => Math.max(max, cat.value), 1) || 1;
+  const modeStyle: Record<string, string> = {
+    CASH: 'bg-brand-50 text-brand-800 ring-brand-200',
+    UPI: 'bg-teal-50 text-teal-800 ring-teal-200',
+    CARD: 'bg-slate-100 text-slate-700 ring-slate-200',
+    CREDIT: 'bg-rose-50 text-rose-700 ring-rose-200',
+  };
+
+  const Card = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => (
+    <section className={`rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card ${className}`}>{children}</section>
+  );
+  const CardHead = ({ title, sub, action }: { title: string; sub?: string; action?: React.ReactNode }) => (
+    <div className="flex items-start justify-between gap-3 px-6 pt-5">
+      <div>
+        <h2 className="text-base font-extrabold tracking-tight text-slate-900">{title}</h2>
+        {sub && <p className="mt-0.5 text-sm text-slate-500">{sub}</p>}
+      </div>
+      {action}
+    </div>
+  );
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] font-sans antialiased text-slate-900">
+    <div className="flex min-h-screen bg-[#f7f6f2] font-sans antialiased text-slate-900">
       {/* Live Order Push Toast */}
       <AnimatePresence>
         {orderAlert && (
@@ -184,466 +222,247 @@ export default function DashboardPage() {
 
       <Sidebar />
 
-      {/* Main Surface */}
       <div className="flex-1 flex flex-col h-screen overflow-y-auto pb-24 md:pb-12">
-        {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-white/80 backdrop-blur-md border-b border-slate-200/80 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black shadow-xs">
-              <Store className="w-5 h-5 text-emerald-400" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-black text-slate-900 m-0 tracking-tight">
-                  {store?.name || 'KiranaOS Supermart'}
-                </h1>
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Live Counter
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 font-medium m-0 mt-0.5">
-                Real-time sales, payment split, udhaar overview & inventory health.
-              </p>
-            </div>
+        {/* Header */}
+        <header className="sticky top-0 z-20 bg-[#f7f6f2]/85 backdrop-blur-md border-b border-slate-200/70 px-6 lg:px-10 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-slate-500">{today}</p>
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+              {greeting}, {user?.name?.split(' ')[0] || 'there'}
+            </h1>
           </div>
-
-          {/* Top Actions */}
           <div className="flex items-center gap-2.5">
-            <button
-              onClick={() => router.push('/credit')}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 font-bold text-xs transition-colors shadow-2xs"
-            >
-              <BookOpen className="w-3.5 h-3.5 text-amber-600" />
-              <span>Udhaar Khata</span>
+            <span className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-white ring-1 ring-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600">
+              <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse" /> {store?.name || 'Store'} · Live
+            </span>
+            <button onClick={() => router.push('/credit')} className="h-11 px-4 rounded-xl bg-white ring-1 ring-slate-200 hover:ring-slate-300 text-sm font-bold text-slate-800 flex items-center gap-2 cursor-pointer transition">
+              <BookOpen className="w-4 h-4 text-brand-700" /> Credit ledger
             </button>
-
-            <button
-              onClick={() => router.push('/pos')}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-white font-black text-xs shadow-sm transition-all group"
-            >
-              <Zap className="w-3.5 h-3.5 text-emerald-400 fill-current" />
-              <span>Open POS [F2]</span>
-              <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+            <button onClick={() => router.push('/pos')} className="h-11 px-5 rounded-xl bg-brand-gradient text-white text-sm font-extrabold shadow-[0_12px_28px_-12px_rgba(184,120,6,0.95)] hover:brightness-110 flex items-center gap-2 cursor-pointer transition">
+              <Zap className="w-4 h-4" /> Open POS <kbd className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[10px]">F2</kbd>
             </button>
           </div>
         </header>
 
-        {/* Content Container */}
-        <div className="px-6 py-6 max-w-7xl w-full mx-auto space-y-6">
-          {loading ? (
-            <div className="flex flex-col items-center justify-center h-[350px] gap-3">
-              <div className="w-10 h-10 border-3 border-emerald-500/20 border-t-emerald-600 rounded-full animate-spin" />
-              <p className="text-xs font-bold text-slate-400">Loading live business telemetry...</p>
+        <main className="px-6 lg:px-10 py-8 max-w-[1440px] w-full mx-auto space-y-6">
+          {loading && !stats ? (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-48 rounded-3xl bg-white ring-1 ring-slate-200/70 animate-pulse" />)}
             </div>
-          ) : stats ? (
+          ) : (
             <>
-              {/* ─── 1. TOP KPI ROW (POLAR / STRIPE BENTO CARDS) ─── */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* 1. Today Revenue */}
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-sm transition-shadow relative overflow-hidden">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
-                      Today&apos;s Revenue
-                    </span>
-                    <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center">
-                      <TrendingUp className="w-4 h-4" />
+              {/* Row 1: hero + side stats */}
+              <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                <section className="xl:col-span-2 rounded-3xl bg-aurora text-white p-7 shadow-[0_30px_60px_-30px_rgba(13,11,8,0.8)] grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-8">
+                  <div className="flex flex-col">
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-200/80">Today's revenue</p>
+                    <p className="mt-2 text-6xl font-extrabold tabular-nums tracking-tight">{inr(todaySales)}</p>
+                    <div className="mt-3 flex items-center gap-2 text-sm">
+                      {delta === null ? (
+                        <span className="text-brand-100/70">No sales yesterday to compare</span>
+                      ) : (
+                        <>
+                          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${delta >= 0 ? 'bg-green-400/15 text-green-300' : 'bg-rose-400/15 text-rose-300'}`}>
+                            {delta >= 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />} {delta >= 0 ? '+' : ''}{delta}%
+                          </span>
+                          <span className="text-brand-100/70">vs yesterday ({inr(yesterday)})</span>
+                        </>
+                      )}
                     </div>
-                  </div>
-                  <div className="mt-3">
-                    <p className="text-3xl font-black text-slate-900 tracking-tight tabular-nums m-0">
-                      ₹{todaySales.toLocaleString('en-IN')}
-                    </p>
-                    <div className="flex items-center gap-2 mt-2">
-                      <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md border border-emerald-200/60">
-                        {stats.billsCount} Bills Today
-                      </span>
-                      <span className="text-xs text-slate-400 font-medium">
-                        Avg: ₹{avgBillValue}/bill
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 2. Cash In Counter */}
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-sm transition-shadow">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
-                      Cash In Counter
-                    </span>
-                    <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center">
-                      <Coins className="w-4 h-4" />
-                    </div>
-                  </div>
-                  <div className="mt-3">
-                    <p className="text-3xl font-black text-slate-900 tracking-tight tabular-nums m-0">
-                      ₹{cashSales.toLocaleString('en-IN')}
-                    </p>
-                    <div className="flex items-center gap-2 mt-2">
-                      <div className="flex-1 bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                        <div
-                          className="bg-slate-800 h-full rounded-full transition-all duration-500"
-                          style={{ width: `${cashPct}%` }}
-                        />
+                    <div className="mt-auto pt-8 grid grid-cols-2 gap-3">
+                      <div className="rounded-2xl bg-white/[0.06] ring-1 ring-white/10 p-4">
+                        <p className="text-xs text-brand-100/70">Bills today</p>
+                        <p className="mt-1 text-2xl font-extrabold tabular-nums">{billsCount}</p>
                       </div>
-                      <span className="text-xs font-mono font-bold text-slate-600 shrink-0">
-                        {cashPct}%
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3. UPI & Digital Payments */}
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-sm transition-shadow">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
-                      UPI & Digital
-                    </span>
-                    <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center">
-                      <CreditCard className="w-4 h-4" />
-                    </div>
-                  </div>
-                  <div className="mt-3">
-                    <p className="text-3xl font-black text-slate-900 tracking-tight tabular-nums m-0">
-                      ₹{upiSales.toLocaleString('en-IN')}
-                    </p>
-                    <div className="flex items-center gap-2 mt-2">
-                      <div className="flex-1 bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                        <div
-                          className="bg-blue-600 h-full rounded-full transition-all duration-500"
-                          style={{ width: `${upiPct}%` }}
-                        />
+                      <div className="rounded-2xl bg-white/[0.06] ring-1 ring-white/10 p-4">
+                        <p className="text-xs text-brand-100/70">Average bill</p>
+                        <p className="mt-1 text-2xl font-extrabold tabular-nums">{inr(avgBill)}</p>
                       </div>
-                      <span className="text-xs font-mono font-bold text-blue-600 shrink-0">
-                        {upiPct}%
-                      </span>
                     </div>
                   </div>
-                </div>
 
-                {/* 4. Market Udhaar / Dues */}
-                <div
-                  onClick={() => router.push('/credit')}
-                  className="bg-gradient-to-br from-amber-50/70 to-white rounded-2xl border border-amber-200/80 p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-md transition-all cursor-pointer group"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-amber-800">
-                      Market Udhaar (Pending)
-                    </span>
-                    <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 flex items-center justify-center group-hover:scale-105 transition-transform">
-                      <BookOpen className="w-4 h-4" />
+                  {/* 7-day bars */}
+                  <div className="flex flex-col">
+                    <div className="flex items-baseline justify-between">
+                      <p className="text-sm font-bold text-white">Last 7 days</p>
+                      <p className="text-sm text-brand-100/70 tabular-nums">{inr(weekTotal)} total</p>
+                    </div>
+                    <div className="mt-4 flex-1 min-h-[180px] flex items-end gap-2" role="img" aria-label="Revenue for the last 7 days">
+                      {week.map((d, i) => {
+                        const isToday = i === week.length - 1;
+                        const h = Math.max(4, Math.round((d.value / weekMax) * 100));
+                        return (
+                          <div key={d.date} className="group relative flex-1 h-full flex flex-col items-center justify-end gap-2">
+                            <div className="pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                              {inr(d.value)} · {d.bills} bills
+                            </div>
+                            <div className="w-full flex-1 flex items-end">
+                              <div
+                                className={`w-full rounded-t-[4px] transition-colors ${isToday ? 'bg-[linear-gradient(180deg,#fbc94a,#dc980c)]' : 'bg-white/15 group-hover:bg-white/30'}`}
+                                style={{ height: `${h}%` }}
+                              />
+                            </div>
+                            <span className={`text-xs font-semibold ${isToday ? 'text-brand-300' : 'text-brand-100/60'}`}>{isToday ? 'Today' : d.label}</span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                  <div className="mt-3">
-                    <p className="text-3xl font-black text-amber-950 tracking-tight tabular-nums m-0">
-                      ₹{totalCreditDue.toLocaleString('en-IN')}
-                    </p>
-                    <div className="flex items-center justify-between mt-2 text-xs font-bold text-amber-800">
-                      <span>Khata Dekhein</span>
-                      <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                </section>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-6">
+                  <button onClick={() => router.push('/credit')} className="text-left rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card p-6 hover:ring-brand-300 transition cursor-pointer group">
+                    <div className="flex items-center justify-between">
+                      <span className="h-11 w-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center"><BookOpen className="w-5 h-5" /></span>
+                      <ArrowUpRight className="w-5 h-5 text-slate-300 group-hover:text-brand-600 transition-colors" />
                     </div>
-                  </div>
+                    <p className="mt-5 text-sm font-semibold text-slate-500">Credit outstanding</p>
+                    <p className="mt-1 text-4xl font-extrabold tabular-nums tracking-tight text-slate-900">{inr(totalCreditDue)}</p>
+                    <p className="mt-1 text-sm text-slate-500">Money customers owe you</p>
+                  </button>
+                  <button onClick={() => router.push('/inventory')} className="text-left rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card p-6 hover:ring-brand-300 transition cursor-pointer group">
+                    <div className="flex items-center justify-between">
+                      <span className="h-11 w-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center"><AlertTriangle className="w-5 h-5" /></span>
+                      <ArrowUpRight className="w-5 h-5 text-slate-300 group-hover:text-brand-600 transition-colors" />
+                    </div>
+                    <p className="mt-5 text-sm font-semibold text-slate-500">Low stock</p>
+                    <p className="mt-1 text-4xl font-extrabold tabular-nums tracking-tight text-slate-900">{stats?.lowStock.count || 0} <span className="text-lg font-bold text-slate-400">items</span></p>
+                    <p className="mt-1 text-sm text-slate-500">5 or fewer units left</p>
+                  </button>
                 </div>
               </div>
 
-              {/* ─── 2. MIDDLE BENTO ROW ─── */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                {/* Left 7 Columns: Collections Breakdown & Category Sales */}
-                <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h2 className="text-sm font-black text-slate-900 m-0 flex items-center gap-2">
-                        <BarChart3 className="w-4 h-4 text-emerald-600" />
-                        Today&apos;s Payment Collections Split
-                      </h2>
-                      <p className="text-xs text-slate-500 font-medium m-0 mt-0.5">
-                        Cash vs UPI vs Cards distribution for counter reconciliation.
-                      </p>
-                    </div>
-                    <span className="text-xs font-mono font-black text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg">
-                      ₹{todaySales.toLocaleString('en-IN')} Total
-                    </span>
-                  </div>
-
-                  {/* Multi-segment Progress Bar */}
-                  <div className="h-3.5 bg-slate-100 rounded-full overflow-hidden flex p-0.5 gap-1">
-                    <div
-                      title={`Cash: ₹${cashSales}`}
-                      className="bg-slate-900 h-full rounded-full transition-all duration-700"
-                      style={{ width: `${todaySales > 0 ? (cashSales / todaySales) * 100 : 50}%` }}
-                    />
-                    <div
-                      title={`UPI: ₹${upiSales}`}
-                      className="bg-blue-600 h-full rounded-full transition-all duration-700"
-                      style={{ width: `${todaySales > 0 ? (upiSales / todaySales) * 100 : 50}%` }}
-                    />
-                    {cardSales > 0 && (
-                      <div
-                        title={`Cards: ₹${cardSales}`}
-                        className="bg-violet-600 h-full rounded-full transition-all duration-700"
-                        style={{ width: `${(cardSales / todaySales) * 100}%` }}
-                      />
-                    )}
-                  </div>
-
-                  {/* Legend Cards */}
-                  <div className="grid grid-cols-3 gap-3 pt-1">
-                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <span className="w-2.5 h-2.5 rounded-full bg-slate-900" />
-                        <span className="text-[11px] font-bold text-slate-600 uppercase">Cash</span>
-                      </div>
-                      <p className="text-lg font-black text-slate-900 font-mono m-0">
-                        ₹{cashSales.toLocaleString('en-IN')}
-                      </p>
-                      <span className="text-[11px] font-semibold text-slate-500">{cashPct}% share</span>
-                    </div>
-
-                    <div className="p-3.5 rounded-2xl bg-blue-50/50 border border-blue-100/80">
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
-                        <span className="text-[11px] font-bold text-blue-900 uppercase">UPI / QR</span>
-                      </div>
-                      <p className="text-lg font-black text-blue-950 font-mono m-0">
-                        ₹{upiSales.toLocaleString('en-IN')}
-                      </p>
-                      <span className="text-[11px] font-semibold text-blue-600">{upiPct}% share</span>
-                    </div>
-
-                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <span className="w-2.5 h-2.5 rounded-full bg-violet-600" />
-                        <span className="text-[11px] font-bold text-slate-600 uppercase">Cards/Other</span>
-                      </div>
-                      <p className="text-lg font-black text-slate-900 font-mono m-0">
-                        ₹{cardSales.toLocaleString('en-IN')}
-                      </p>
-                      <span className="text-[11px] font-semibold text-slate-500">
-                        {todaySales > 0 ? ((cardSales / todaySales) * 100).toFixed(0) : 0}% share
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Category Breakdown Horizontal Bars */}
-                  {stats.categorySales && stats.categorySales.length > 0 && (
-                    <div className="pt-4 border-t border-slate-100">
-                      <h3 className="text-xs font-black uppercase tracking-wider text-slate-600 mb-3">
-                        Top Categories by Sales
-                      </h3>
-                      <div className="space-y-2.5">
-                        {stats.categorySales.slice(0, 4).map((cat) => {
-                          const pct = Math.round((cat.value / maxCategorySales) * 100);
-                          return (
-                            <div key={cat.name} className="space-y-1">
-                              <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-                                <span>{cat.name}</span>
-                                <span className="font-mono text-slate-900">₹{cat.value.toFixed(0)}</span>
-                              </div>
-                              <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                                <div
-                                  className="h-full bg-emerald-500 rounded-full transition-all duration-500"
-                                  style={{ width: `${pct}%` }}
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Right 5 Columns: Low Stock Alert Card */}
-                <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center">
-                          <AlertTriangle className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <h2 className="text-sm font-black text-slate-900 m-0">
-                            Low Stock Warnings
-                          </h2>
-                          <p className="text-[11px] text-slate-500 font-medium m-0">
-                            Items with 5 or fewer units left.
-                          </p>
-                        </div>
-                      </div>
-                      <span className="text-xs font-black text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">
-                        {stats.lowStock.count} Alert{stats.lowStock.count !== 1 ? 's' : ''}
-                      </span>
-                    </div>
-
-                    {stats.lowStock.items.length === 0 ? (
-                      <div className="text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                        <Boxes className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
-                        <p className="text-xs font-bold text-slate-700 m-0">Stock Levels Healthy</p>
-                        <p className="text-[11px] text-slate-400 mt-0.5">Koi bhi item khatam nahi hone wala.</p>
-                      </div>
-                    ) : (
-                      <div className="divide-y divide-slate-100 border border-slate-100 rounded-2xl overflow-hidden">
-                        {stats.lowStock.items.slice(0, 5).map((item) => (
-                          <div
-                            key={item.id}
-                            className="p-3 flex items-center justify-between hover:bg-slate-50/80 transition-colors"
-                          >
-                            <div className="min-w-0 flex-1 pr-3">
-                              <p className="text-xs font-bold text-slate-900 truncate m-0">
-                                {item.name}
-                              </p>
-                              <span className="text-[10px] text-rose-600 font-semibold font-mono">
-                                Only {item.stock} {item.unit} remaining
-                              </span>
-                            </div>
-                            <button
-                              onClick={() => router.push('/inventory')}
-                              className="px-2.5 py-1 bg-brand-gradient hover:brightness-110 text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors shrink-0"
-                            >
-                              Restock
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-xs text-slate-500 font-medium">Manage all SKUs</span>
-                    <button
-                      onClick={() => router.push('/inventory')}
-                      className="text-xs font-black text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
-                    >
-                      <span>Go to Inventory</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* ─── 3. BOTTOM BENTO ROW: TOP PRODUCTS & QUICK LAUNCHPAD ─── */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                {/* Left 8 Cols: Best Selling Items */}
-                <div className="lg:col-span-8 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <h2 className="text-sm font-black text-slate-900 m-0 flex items-center gap-2">
-                        <ShoppingBag className="w-4 h-4 text-emerald-600" />
-                        Today&apos;s Best Selling Products
-                      </h2>
-                      <p className="text-xs text-slate-500 font-medium m-0 mt-0.5">
-                        High velocity items ordered across all counter bills today.
-                      </p>
-                    </div>
-                  </div>
-
-                  {stats.bestSellers.length === 0 ? (
-                    <div className="text-center py-12 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                      <Receipt className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                      <p className="text-xs font-bold text-slate-600 m-0">No Sales Recorded Today Yet</p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
-                        Open the POS terminal to start billing customer orders.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-slate-100 border border-slate-100 rounded-2xl overflow-hidden">
-                      {stats.bestSellers.map((item, index) => (
-                        <div
-                          key={item.name}
-                          className="p-3.5 flex items-center justify-between hover:bg-slate-50/70 transition-colors"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-xs font-black shrink-0">
-                              #{index + 1}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-xs font-black text-slate-900 truncate m-0">
-                                {item.name}
-                              </p>
-                              <span className="text-[10px] text-slate-500 font-medium">
-                                ₹{item.price} per {item.unit}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="text-right shrink-0">
-                            <span className="text-xs font-black font-mono text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2 py-0.5 rounded-lg">
-                              {item.quantitySold} {item.unit} sold
-                            </span>
-                          </div>
-                        </div>
+              {/* Row 2: payment split · categories · low stock */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <Card>
+                  <CardHead title="Payment split" sub="How customers paid today" />
+                  <div className="px-6 pb-6 pt-5">
+                    <div className="flex h-3 w-full gap-[2px] overflow-hidden rounded-full bg-slate-100" role="img" aria-label="Payment split bar">
+                      {split.filter((x) => x.value > 0).map((x) => (
+                        <div key={x.key} style={{ width: `${(x.value / Math.max(todaySales, 1)) * 100}%`, background: x.color }} title={`${x.key}: ${inr(x.value)}`} />
                       ))}
                     </div>
-                  )}
-                </div>
-
-                {/* Right 4 Cols: Quick Actions Launchpad */}
-                <div className="lg:col-span-4 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col justify-between">
-                  <div>
-                    <h2 className="text-sm font-black text-slate-900 m-0 flex items-center gap-2 mb-1">
-                      <Sparkles className="w-4 h-4 text-emerald-600" />
-                      Quick Launchpad
-                    </h2>
-                    <p className="text-xs text-slate-500 font-medium mb-4">
-                      Instant shortcuts for rapid counter workflows.
-                    </p>
-
-                    <div className="space-y-2.5">
-                      <button
-                        onClick={() => router.push('/pos')}
-                        className="w-full p-3 bg-brand-gradient hover:brightness-110 text-white rounded-2xl text-left flex items-center justify-between transition-all group shadow-sm"
-                      >
-                        <div className="flex items-center gap-3">
-                          <Zap className="w-4 h-4 text-emerald-400 fill-current" />
-                          <div>
-                            <p className="text-xs font-black m-0 leading-tight">New POS Bill</p>
-                            <span className="text-[10px] text-slate-400">Barcode scanner & quick cash</span>
-                          </div>
-                        </div>
-                        <kbd className="px-2 py-0.5 bg-slate-800 text-[10px] font-mono font-bold text-slate-300 rounded-md">
-                          F2
-                        </kbd>
-                      </button>
-
-                      <button
-                        onClick={() => router.push('/credit')}
-                        className="w-full p-3 bg-amber-50/70 hover:bg-amber-100/70 text-amber-950 rounded-2xl text-left flex items-center justify-between border border-amber-200/60 transition-all group"
-                      >
-                        <div className="flex items-center gap-3">
-                          <BookOpen className="w-4 h-4 text-amber-700" />
-                          <div>
-                            <p className="text-xs font-black m-0 leading-tight">Udhaar Khata</p>
-                            <span className="text-[10px] text-amber-800/80">WhatsApp reminders & passbook</span>
-                          </div>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-amber-700 opacity-60 group-hover:translate-x-0.5 transition-transform" />
-                      </button>
-
-                      <button
-                        onClick={() => router.push('/reports')}
-                        className="w-full p-3 bg-slate-50 hover:bg-slate-100 text-slate-900 rounded-2xl text-left flex items-center justify-between border border-slate-200/80 transition-all group"
-                      >
-                        <div className="flex items-center gap-3">
-                          <BarChart3 className="w-4 h-4 text-slate-700" />
-                          <div>
-                            <p className="text-xs font-black m-0 leading-tight">Daily Cash Tally</p>
-                            <span className="text-[10px] text-slate-500">Day close & register audit</span>
-                          </div>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-                      </button>
-                    </div>
+                    <ul className="mt-5 space-y-3">
+                      {split.map((x) => {
+                        const pct = todaySales > 0 ? Math.round((x.value / todaySales) * 100) : 0;
+                        return (
+                          <li key={x.key} className="flex items-center gap-3">
+                            <span className="h-10 w-10 rounded-xl flex items-center justify-center" style={{ background: `${x.color}14`, color: x.color }}><x.icon className="w-[18px] h-[18px]" /></span>
+                            <span className="flex-1 text-[15px] font-semibold text-slate-800">{x.key}</span>
+                            <span className="text-sm text-slate-500 tabular-nums w-10 text-right">{pct}%</span>
+                            <span className="text-[15px] font-extrabold text-slate-900 tabular-nums w-20 text-right">{inr(x.value)}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </div>
+                </Card>
 
-                  <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-slate-400">KiranaOS v2.4 Enterprise</span>
-                    <span className="text-[11px] font-mono text-emerald-600 font-bold">● System OK</span>
+                <Card>
+                  <CardHead title="Top categories" sub="Revenue by category today" />
+                  <div className="px-6 pb-6 pt-5 space-y-4">
+                    {(stats?.categorySales || []).length === 0 && <p className="py-10 text-center text-sm text-slate-500">No sales yet today.</p>}
+                    {(stats?.categorySales || []).slice(0, 5).map((c) => (
+                      <div key={c.name}>
+                        <div className="flex items-baseline justify-between text-sm">
+                          <span className="font-semibold text-slate-800 truncate pr-3">{c.name}</span>
+                          <span className="font-extrabold text-slate-900 tabular-nums">{inr(c.value)}</span>
+                        </div>
+                        <div className="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden">
+                          <div className="h-full rounded-full bg-brand-gradient" style={{ width: `${(c.value / maxCategorySales) * 100}%` }} />
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                </div>
+                </Card>
+
+                <Card className="flex flex-col">
+                  <CardHead
+                    title="Restock soon"
+                    sub="Items running low"
+                    action={<span className="rounded-full bg-rose-50 text-rose-700 ring-1 ring-rose-200 px-2.5 py-1 text-xs font-bold">{stats?.lowStock.count || 0} alerts</span>}
+                  />
+                  <ul className="px-3 pt-3 flex-1">
+                    {(stats?.lowStock.items || []).length === 0 && <li className="py-10 text-center text-sm text-slate-500">All items are well stocked.</li>}
+                    {(stats?.lowStock.items || []).slice(0, 5).map((it) => (
+                      <li key={it.id} className="flex items-center gap-3 rounded-2xl px-3 py-2.5 hover:bg-slate-50">
+                        <span className="h-10 w-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><Package className="w-[18px] h-[18px]" /></span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[15px] font-semibold text-slate-900 truncate">{it.name}</span>
+                          <span className="block text-sm text-rose-600 font-medium">{Number(it.stock)} left</span>
+                        </span>
+                        <button onClick={() => router.push('/inventory')} className="h-9 px-3.5 rounded-xl bg-brand-50 text-brand-800 ring-1 ring-brand-200 hover:bg-brand-100 text-sm font-bold cursor-pointer transition-colors">Restock</button>
+                      </li>
+                    ))}
+                  </ul>
+                  <button onClick={() => router.push('/inventory')} className="mx-6 mb-5 mt-2 pt-4 border-t border-slate-100 flex items-center justify-between text-sm font-bold text-brand-700 hover:text-brand-800 cursor-pointer">
+                    Go to inventory <ArrowRight className="w-4 h-4" />
+                  </button>
+                </Card>
+              </div>
+
+              {/* Row 3: best sellers · recent bills */}
+              <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+                <Card className="lg:col-span-2">
+                  <CardHead title="Best sellers" sub="Most sold items today" />
+                  <ul className="px-3 pt-3 pb-4">
+                    {(stats?.bestSellers || []).length === 0 && <li className="py-10 text-center text-sm text-slate-500">No sales yet today.</li>}
+                    {(stats?.bestSellers || []).map((p, i) => (
+                      <li key={p.name} className="flex items-center gap-3 rounded-2xl px-3 py-2.5 hover:bg-slate-50">
+                        <span className={`h-9 w-9 rounded-xl flex items-center justify-center text-sm font-extrabold ${i === 0 ? 'bg-brand-gradient text-white' : 'bg-slate-100 text-slate-600'}`}>{i + 1}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[15px] font-semibold text-slate-900 truncate">{p.name}</span>
+                          <span className="block text-sm text-slate-500">{inr(Number(p.price))} · {p.unit}</span>
+                        </span>
+                        <span className="text-sm font-extrabold text-slate-900 tabular-nums">{p.quantitySold} sold</span>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+
+                <Card className="lg:col-span-3 overflow-hidden">
+                  <CardHead
+                    title="Recent bills"
+                    sub="Latest orders from the counter"
+                    action={<button onClick={() => router.push('/reports')} className="text-sm font-bold text-brand-700 hover:text-brand-800 flex items-center gap-1 cursor-pointer">All reports <ArrowRight className="w-4 h-4" /></button>}
+                  />
+                  <div className="mt-4 overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-left text-xs uppercase tracking-[0.12em] text-slate-500 border-y border-slate-100 bg-slate-50/70">
+                          <th className="px-6 py-3 font-bold">Bill</th>
+                          <th className="px-3 py-3 font-bold">Customer</th>
+                          <th className="px-3 py-3 font-bold">Payment</th>
+                          <th className="px-3 py-3 font-bold">Time</th>
+                          <th className="px-6 py-3 font-bold text-right">Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(stats?.recentOrders || []).length === 0 && (
+                          <tr><td colSpan={5} className="px-6 py-10 text-center text-slate-500">No bills yet today.</td></tr>
+                        )}
+                        {(stats?.recentOrders || []).map((o) => (
+                          <tr key={o.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/70">
+                            <td className="px-6 py-3.5 font-mono text-[13px] font-semibold text-slate-700">#{o.billNumber}</td>
+                            <td className="px-3 py-3.5">
+                              <span className="flex items-center gap-2 font-semibold text-slate-800">
+                                <span className="h-7 w-7 rounded-full bg-slate-100 flex items-center justify-center text-[11px] font-bold text-slate-500">{o.customer ? o.customer.split(' ').map((w) => w[0]).join('').slice(0, 2) : <Users className="w-3.5 h-3.5" />}</span>
+                                {o.customer || 'Walk-in'}
+                              </span>
+                            </td>
+                            <td className="px-3 py-3.5"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${modeStyle[o.paymentMode] || modeStyle.CARD}`}>{o.paymentMode === 'CREDIT' ? 'Credit' : o.paymentMode === 'CASH' ? 'Cash' : o.paymentMode === 'CARD' ? 'Card' : 'UPI'}</span></td>
+                            <td className="px-3 py-3.5 text-slate-500 tabular-nums">{new Date(o.createdAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</td>
+                            <td className="px-6 py-3.5 text-right font-extrabold text-slate-900 tabular-nums">{inr(o.amount)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
               </div>
             </>
-          ) : null}
-        </div>
+          )}
+        </main>
       </div>
     </div>
   );

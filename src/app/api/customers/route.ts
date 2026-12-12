@@ -73,7 +73,8 @@ export async function POST(req: NextRequest) {
     if (!user) return unauthorizedResponse();
 
     const body = await req.json();
-    const { name, mobile } = body;
+    const { name, mobile, creditLimit } = body;
+    const limit = creditLimit !== undefined && !isNaN(Number(creditLimit)) && Number(creditLimit) >= 0 ? Number(creditLimit) : undefined;
 
     if (!mobile || !name) {
       return NextResponse.json(
@@ -89,11 +90,12 @@ export async function POST(req: NextRequest) {
           storeId: user.storeId,
         },
       },
-      update: { name: name.trim() },
+      update: { name: name.trim(), ...(limit !== undefined && { creditLimit: limit }) },
       create: {
         name: name.trim(),
         mobile: mobile.trim(),
         storeId: user.storeId,
+        ...(limit !== undefined && { creditLimit: limit }),
       },
     });
 

@@ -21,8 +21,12 @@ export async function GET(req: NextRequest) {
         status: 'COMPLETED',
       },
       select: {
+        id: true,
+        billNumber: true,
+        createdAt: true,
         totalAmount: true,
         paymentMode: true,
+        customer: { select: { name: true } },
         items: {
           select: {
             price: true,
@@ -44,6 +48,7 @@ export async function GET(req: NextRequest) {
     let cashSales = 0;
     let upiSales = 0;
     let cardSales = 0;
+    let creditSales = 0;
     const billsCount = todayOrders.length;
 
     const itemMap: Record<string, { name: string; brand: string; unit: string; price: number; quantitySold: number }> = {};
@@ -54,6 +59,7 @@ export async function GET(req: NextRequest) {
       todaySales += amount;
       if (order.paymentMode === 'CASH') cashSales += amount;
       else if (order.paymentMode === 'UPI') upiSales += amount;
+      else if (order.paymentMode === 'CREDIT') creditSales += amount;
       else cardSales += amount;
 
       for (const item of order.items) {
@@ -80,6 +86,39 @@ export async function GET(req: NextRequest) {
     const categorySales = Object.keys(categoryMap)
       .map(name => ({ name, value: categoryMap[name] }))
       .sort((a, b) => b.value - a.value);
+
+    // Last 7 days revenue (including today) for the trend chart
+    const weekStart = new Date(todayStart);
+    weekStart.setDate(weekStart.getDate() - 6);
+    const weekOrders = await prisma.order.findMany({
+      where: { storeId: user.storeId, createdAt: { gte: weekStart, lte: todayEnd }, status: 'COMPLETED' },
+      select: { totalAmount: true, createdAt: true },
+    });
+    const last7Days = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(weekStart);
+      d.setDate(d.getDate() + i);
+      return { date: d.toISOString().slice(0, 10), label: d.toLocaleDateString('en-IN', { weekday: 'short' }), value: 0, bills: 0 };
+    });
+    for (const o of weekOrders) {
+      const d = new Date(o.createdAt);
+      d.setHours(0, 0, 0, 0);
+      const idx = Math.round((d.getTime() - weekStart.getTime()) / 86400000);
+      if (last7Days[idx]) { last7Days[idx].value += Number(o.totalAmount); last7Days[idx].bills += 1; }
+    }
+    const yesterdaySales = last7Days[5]?.value || 0;
+
+    const recentOrders = [...todayOrders]
+      .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
+      .slice(0, 6)
+      .map((o) => ({
+        id: o.id,
+        billNumber: o.billNumber,
+        createdAt: o.createdAt,
+        customer: o.customer?.name || null,
+        amount: Number(o.totalAmount),
+        paymentMode: o.paymentMode,
+        items: o.items.length,
+      }));
 
     // Low stock
     const lowStockProducts = await prisma.product.findMany({
@@ -112,6 +151,10 @@ export async function GET(req: NextRequest) {
         cashSales,
         upiSales,
         cardSales,
+        creditSales,
+        yesterdaySales,
+        last7Days,
+        recentOrders,
         totalCreditDue,
         bestSellers,
         categorySales,

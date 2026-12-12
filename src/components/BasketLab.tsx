@@ -108,19 +108,32 @@ function useTip() {
 
 function Panel({ n, title: t, takeaway, children, right, wide }: { n: number; title: string; takeaway?: React.ReactNode; children: React.ReactNode; right?: React.ReactNode; wide?: boolean }) {
   return (
-    <section className={`rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs ${wide ? 'lg:col-span-2' : ''}`}>
-      <div className="mb-3 flex items-start justify-between gap-3">
+    <section id={`q${n}`} className={`scroll-mt-6 rounded-3xl bg-white p-6 ring-1 ring-slate-200/70 shadow-card ${wide ? 'lg:col-span-2' : ''}`}>
+      <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-black text-slate-900">
-            <span className="flex h-5 w-5 items-center justify-center rounded-md bg-slate-100 text-[10px] font-black text-slate-500">{n}</span>
+          <h3 className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-slate-900">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-gradient text-sm font-extrabold text-white">{n}</span>
             {t}
           </h3>
-          {takeaway ? <p className="mt-1 text-[12px] font-medium text-slate-500">{takeaway}</p> : null}
+          {takeaway ? <p className="mt-2 text-sm leading-relaxed text-slate-600">{takeaway}</p> : null}
         </div>
         {right}
       </div>
       {children}
     </section>
+  );
+}
+
+function Act({ n, title: t, question, method }: { n: number; title: string; question: string; method: string }) {
+  return (
+    <div id={`act${n}`} className="scroll-mt-6 lg:col-span-2 mt-4 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-700">Part {n}</p>
+        <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">{t}</h2>
+        <p className="text-sm text-slate-500">{question}</p>
+      </div>
+      <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-600 ring-1 ring-slate-200">{method}</span>
+    </div>
   );
 }
 
@@ -167,7 +180,7 @@ export default function BasketLab() {
   if (!data)
     return (
       <div className="flex h-80 flex-col items-center justify-center gap-3">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-500/30 border-t-emerald-600" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-500/30 border-t-brand-600" />
         <span className="font-mono text-xs uppercase tracking-widest text-slate-400">Loading basket insights…</span>
       </div>
     );
@@ -182,19 +195,23 @@ export default function BasketLab() {
   return (
     <div className="space-y-5">
       <Intro data={data} dept={dept} setDept={setDept} deptOrder={deptOrder} deptColor={deptColor} />
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Act n={1} title="When & what do people buy?" question="Rush hours and the department mix inside them" method="Aggregation · linked brushing" />
         <Heatmap data={data} cells={cells} setCells={setCells} />
         <DeptMix data={data} cells={cells} dept={dept} setDept={setDept} />
+        <Act n={2} title="Who comes back, and for what?" question="Visit gaps, daily-need shelves and staple products" method="Distributions · hierarchy · log scale" />
         <DaysBetween data={data} />
         <Sunburst data={data} dept={dept} setDept={setDept} />
         <Quadrant data={data} dept={dept} />
         <CartOrder data={data} />
+        <Act n={3} title="What goes in the basket together?" question="Product pairs, communities and if-then rules" method="Apriori rules · network communities" />
         <Network data={data} dept={dept} />
         <Rules data={data} dept={dept} />
+        <Act n={4} title="Can we predict the customer?" question="Customer segments and a reorder model you can explain" method="K-means + PCA · LightGBM + SHAP" />
         <Segments data={data} />
         <Shap data={data} />
       </div>
-      <p className="text-[10px] text-slate-400">
+      <p className="text-xs text-slate-500">
         Source: {data.source}. Day-of-week codes are read as 0 = Sunday. Days between orders is capped at 30 in the data.
       </p>
     </div>
@@ -213,31 +230,59 @@ function Intro({ data, dept, setDept, deptOrder, deptColor }: { data: Insights; 
     { label: 'Items bought again', value: pct(k.reorderRate) },
   ];
   return (
-    <div className="space-y-4">
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-        <h2 className="text-base font-black text-slate-900">KiranaLens · Basket Lab</h2>
-        <p className="mt-1 max-w-3xl text-[12px] text-slate-500">
-          What 34 lakh real grocery orders say about when people shop, what they buy together, who keeps coming back,
-          and which item they will buy again — the questions every kirana owner answers by gut feel today.
-        </p>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="space-y-5">
+      <div className="rounded-3xl bg-aurora p-7 text-white shadow-[0_24px_50px_-24px_rgba(13,11,8,0.8)]">
+        <div className="flex flex-wrap items-start justify-between gap-6">
+          <div className="max-w-3xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-200">KiranaLens · DVA project</span>
+            <h2 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight">A kirana owner runs the shop on gut feel. What would the data tell them?</h2>
+            <p className="mt-3 text-[15px] leading-relaxed text-brand-100/80">
+              Small grocery stores decide stock, timing and offers by memory, and have no tool to see patterns in their own sales.
+              We analysed {fmt(k.orders)} real grocery orders to answer four questions a store owner faces every day, and built the answers into the POS they already use.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2 text-sm">
+            {[['Data', 'Instacart 2017 · Kaggle'], ['Clean & join', 'pandas · 6 CSVs'], ['Mine', 'Apriori · NetworkX'], ['Model', 'K-means · LightGBM · SHAP']].map(([a, b], i) => (
+              <div key={a} className="rounded-2xl bg-white/[0.06] px-3.5 py-2.5 ring-1 ring-white/10">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-brand-300">{i + 1}. {a}</p>
+                <p className="text-white/85">{b}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {tiles.map(t => (
-            <div key={t.label} className="rounded-xl bg-slate-50 px-3 py-2.5">
-              <div className="text-[11px] font-medium text-slate-500">{t.label}</div>
-              <div className="mt-0.5 text-xl font-black text-slate-900">{t.value}</div>
+            <div key={t.label} className="rounded-2xl bg-white/[0.06] px-4 py-3 ring-1 ring-white/10">
+              <div className="text-xs font-medium text-brand-100/70">{t.label}</div>
+              <div className="mt-0.5 text-2xl font-extrabold tabular-nums">{t.value}</div>
             </div>
           ))}
         </div>
       </div>
+
+      <nav className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Story">
+        {[
+          ['When & what do people buy?', 'Charts 1–2'],
+          ['Who comes back, and for what?', 'Charts 3–6'],
+          ['What goes in the basket together?', 'Charts 7–8'],
+          ['Can we predict the customer?', 'Charts 9–10'],
+        ].map(([q, c], i) => (
+          <a key={q} href={`#act${i + 1}`} className="group rounded-2xl bg-white p-4 ring-1 ring-slate-200/70 shadow-card hover:ring-brand-300 transition">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-700">Part {i + 1} · {c}</p>
+            <p className="mt-1 text-[15px] font-extrabold text-slate-900 group-hover:text-brand-800">{q}</p>
+          </a>
+        ))}
+      </nav>
+
       <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Highlight a department">
-        <span className="mr-1 text-[11px] font-bold text-slate-500">Highlight department</span>
-        <button onClick={() => setDept(null)} className={`rounded-full px-3 py-1 text-[11px] font-bold ${dept === null ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}>All</button>
+        <span className="mr-1 text-sm font-bold text-slate-600">Highlight a department across all charts</span>
+        <button onClick={() => setDept(null)} className={`rounded-full px-3.5 py-1.5 text-xs font-bold cursor-pointer ${dept === null ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}>All</button>
         {deptOrder.slice(0, 10).map(d => (
           <button
             key={d}
             onClick={() => setDept(dept === d ? null : d)}
             aria-pressed={dept === d}
-            className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${dept === d ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}
+            className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold cursor-pointer ${dept === d ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}
           >
             <span className="h-2 w-2 rounded-full" style={{ background: deptColor(d) }} />
             {title(d)}

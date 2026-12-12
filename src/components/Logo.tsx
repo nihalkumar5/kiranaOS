@@ -33,7 +33,7 @@ export default function Logo({ suffix, size = 'md', dark = false }: LogoProps) {
         fontSize: s.main,
         fontWeight: 900,
         letterSpacing: '-0.03em',
-        color: dark ? '#a4b1ff' : '#4a4ae4',
+        color: dark ? '#fbc94a' : '#b87806',
         fontFamily: 'Inter, system-ui, sans-serif',
       }}>
         OS

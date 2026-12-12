@@ -14,11 +14,11 @@ import {
   Sparkles,
   Command,
   Store,
-  ChevronRight,
   LogOut,
   X,
   Keyboard
 } from 'lucide-react';
+import Modal from '@/components/ui/Modal';
 import Logo from '@/components/Logo';
 
 export default function Sidebar() {
@@ -30,7 +30,7 @@ export default function Sidebar() {
   const menuItems = [
     { icon: <LayoutDashboard className="w-[18px] h-[18px]" />, label: 'Dashboard', path: '/dashboard' },
     { icon: <Zap className="w-[18px] h-[18px]" />, label: 'POS Billing', path: '/pos', badge: 'FAST' },
-    { icon: <BookOpen className="w-[18px] h-[18px]" />, label: 'Udhaar Khata', path: '/credit', badgeColor: 'bg-amber-100 text-amber-800' },
+    { icon: <BookOpen className="w-[18px] h-[18px]" />, label: 'Credit Ledger', path: '/credit', badgeColor: 'bg-amber-100 text-amber-800' },
     { icon: <Boxes className="w-[18px] h-[18px]" />, label: 'Inventory', path: '/inventory' },
     { icon: <BarChart2 className="w-[18px] h-[18px]" />, label: 'Reports', path: '/reports' },
     { icon: <Globe className="w-[18px] h-[18px]" />, label: 'Online Store', path: '/storefront-builder' },
@@ -38,13 +38,15 @@ export default function Sidebar() {
   ];
 
   const shortcuts = [
-    { key: 'F2', desc: 'Barcode / Item Search Focus' },
-    { key: 'F4', desc: 'Customer Mobile Lookup' },
-    { key: 'F8', desc: 'Hold / Park Active Cart' },
-    { key: 'F9', desc: 'Quick Pay (Cash)' },
-    { key: 'F10', desc: 'Quick Pay (UPI QR)' },
-    { key: 'Esc', desc: 'Clear Current Cart' },
-    { key: 'Space', desc: 'Hold to Speak (Voice AI)' },
+    { key: 'F2', desc: 'Search products' },
+    { key: 'F3', desc: 'Add a new product' },
+    { key: 'F4', desc: 'Select customer' },
+    { key: 'F9', desc: 'Pay by cash' },
+    { key: 'F10', desc: 'Pay by UPI' },
+    { key: 'F12', desc: 'Open bill / place order' },
+    { key: 'Enter', desc: 'Add highlighted search result' },
+    { key: 'V', desc: 'Open Kirana AI' },
+    { key: 'Esc', desc: 'Close popup' },
   ];
 
   return (
@@ -89,7 +91,7 @@ export default function Sidebar() {
                   onClick={() => router.push(item.path)}
                   className={`relative flex items-center justify-between px-3 py-2.5 rounded-xl text-[13.5px] font-semibold transition-colors duration-150 text-left cursor-pointer ${
                     isActive
-                      ? 'bg-white text-night-800 shadow-[0_8px_24px_-8px_rgba(124,92,255,0.65)]'
+                      ? 'bg-white text-night-800 shadow-[0_8px_24px_-8px_rgba(220,152,12,0.65)]'
                       : 'text-brand-100/75 hover:bg-white/[0.08] hover:text-white'
                   }`}
                 >
@@ -112,18 +114,22 @@ export default function Sidebar() {
 
         {/* Bottom: Voice Assistant Banner, Shortcuts & User Card */}
         <div className="flex flex-col gap-2.5 pt-3 border-t border-white/10">
-          {/* Quick Voice Prompt Trigger */}
+          {/* Kirana AI copilot */}
           <button
-            onClick={() => {
-              window.dispatchEvent(new CustomEvent('kirana_toggle_voice'));
-            }}
-            className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-brand-gradient text-white text-xs font-bold shadow-[0_10px_24px_-10px_rgba(124,92,255,0.9)] ring-1 ring-white/20 hover:brightness-110 transition-all group cursor-pointer"
+            onClick={() => window.dispatchEvent(new CustomEvent('kirana_toggle_voice'))}
+            aria-label="Open Kirana AI"
+            title="Kirana AI (V)"
+            className="group w-full flex items-center gap-3 p-2 pr-2.5 rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] ring-1 ring-white/15 shadow-[0_14px_30px_-16px_rgba(220,152,12,0.9)] transition-colors cursor-pointer text-left"
           >
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-              <span>Bol Kar Kaam Karein</span>
-            </div>
-            <ChevronRight className="w-3.5 h-3.5 opacity-70 group-hover:translate-x-0.5 transition-transform" />
+            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-gradient ring-1 ring-white/25">
+              <Sparkles className="w-[18px] h-[18px] text-white" />
+              <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-green-400 ring-2 ring-night-800" />
+            </span>
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block text-[13px] font-bold text-white">Kirana AI</span>
+              <span className="block text-[11px] text-brand-200/80">Ask or speak</span>
+            </span>
+            <kbd className="rounded-md bg-white/10 ring-1 ring-white/15 px-1.5 py-0.5 text-[10px] font-mono text-brand-100">V</kbd>
           </button>
 
           {/* Shortcuts Trigger */}
@@ -183,7 +189,7 @@ export default function Sidebar() {
                 })}
               </div>
               <span className={`text-[10px] tracking-tight ${isActive ? 'font-black' : 'font-semibold'}`}>
-                {item.label.replace('Online Store', 'Store').replace('POS Billing', 'POS').replace('Udhaar Khata', 'Khata')}
+                {item.label.replace('Online Store', 'Store').replace('POS Billing', 'POS').replace('Credit Ledger', 'Credit')}
               </span>
             </button>
           );
@@ -191,39 +197,16 @@ export default function Sidebar() {
       </nav>
 
       {/* Keyboard Shortcuts Modal */}
-      {showShortcuts && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2">
-                <Command className="w-4 h-4 text-emerald-600" />
-                <h3 className="font-black text-sm text-slate-900 m-0">POS Keyboard Shortcuts</h3>
-              </div>
-              <button
-                onClick={() => setShowShortcuts(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-4 divide-y divide-slate-100">
-              {shortcuts.map((sc) => (
-                <div key={sc.key} className="py-2.5 flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-700">{sc.desc}</span>
-                  <kbd className="px-2.5 py-1 bg-slate-100 border border-slate-300 rounded-lg font-mono font-black text-slate-900 shadow-2xs">
-                    {sc.key}
-                  </kbd>
-                </div>
-              ))}
-            </div>
-            <div className="p-3 bg-slate-50 border-t border-slate-100 text-center">
-              <p className="text-[11px] text-slate-500 font-medium m-0">
-                Press any function key anytime in POS for instant lightning speed.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+      <Modal open={showShortcuts} onClose={() => setShowShortcuts(false)} title="Keyboard shortcuts" subtitle="Bill faster without the mouse" icon={Command} size="sm">
+        <ul className="space-y-1">
+          {shortcuts.map((sc) => (
+            <li key={sc.key} className="flex items-center justify-between rounded-2xl px-3 py-2.5 hover:bg-slate-50">
+              <span className="text-[15px] font-semibold text-slate-800">{sc.desc}</span>
+              <kbd className="min-w-[44px] text-center rounded-lg bg-slate-100 ring-1 ring-slate-200 px-2.5 py-1 font-mono text-sm font-bold text-slate-900 shadow-[0_2px_0_#cbd5e1]">{sc.key}</kbd>
+            </li>
+          ))}
+        </ul>
+      </Modal>
     </>
   );
 }

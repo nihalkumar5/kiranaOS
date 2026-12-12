@@ -512,7 +512,7 @@ export default function VoicePriceUpdater() {
           ),
         );
       } else {
-        setErrorMsg(res.data.message || 'Product add nahi ho paya.');
+        setErrorMsg(res.data.message || 'Could not add the product.');
         playErrorSound();
       }
     } catch (err: any) {
@@ -614,12 +614,12 @@ export default function VoicePriceUpdater() {
     <>
       {/* ─── FLOATING ACTION BUTTON ─── */}
       {!isOpen && (
-        <div className="kai-fab fixed bottom-20 right-3.5 sm:bottom-6 sm:right-6 z-[80]">
+        <div className="kai-fab md:hidden fixed bottom-20 right-3.5 z-[80]">
           <button
             onClick={() => setIsOpen(true)}
             aria-label="Open Kirana AI Copilot"
             title="Kirana AI Copilot (V)"
-            className="group relative flex items-center gap-3 bg-aurora text-white p-2 sm:pr-4 rounded-full ring-1 ring-white/15 shadow-[0_18px_40px_-14px_rgba(23,21,74,0.85)] hover:shadow-[0_22px_48px_-14px_rgba(124,92,255,0.8)] transition-shadow cursor-pointer select-none"
+            className="group relative flex items-center gap-3 bg-aurora text-white p-2 sm:pr-4 rounded-full ring-1 ring-white/15 shadow-[0_18px_40px_-14px_rgba(26,22,15,0.85)] hover:shadow-[0_22px_48px_-14px_rgba(220,152,12,0.8)] transition-shadow cursor-pointer select-none"
           >
             <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-brand-gradient ring-1 ring-white/25">
               <Sparkles className="w-[18px] h-[18px] text-white" />
@@ -627,7 +627,7 @@ export default function VoicePriceUpdater() {
             </span>
             <span className="hidden sm:flex flex-col text-left leading-tight">
               <span className="text-[13px] font-bold">Kirana AI</span>
-              <span className="text-[11px] text-brand-200/80">Bolo ya likho</span>
+              <span className="text-[11px] text-brand-200/80">Ask or speak</span>
             </span>
             <kbd className="hidden sm:inline rounded-md bg-white/10 ring-1 ring-white/15 px-1.5 py-0.5 text-[10px] font-mono text-brand-100">V</kbd>
           </button>
@@ -643,25 +643,25 @@ export default function VoicePriceUpdater() {
             onClick={() => setIsOpen(false)}
           />
 
-          <div role="dialog" aria-modal="true" aria-label="Kirana AI Copilot" className="fixed inset-y-0 right-0 z-[100] w-full sm:w-[440px] bg-white shadow-[-30px_0_80px_-30px_rgba(15,14,51,0.55)] flex flex-col text-slate-900 animate-in slide-in-from-right duration-200 sm:rounded-l-[28px] overflow-hidden">
+          <div role="dialog" aria-modal="true" aria-label="Kirana AI Copilot" className="fixed inset-y-0 right-0 z-[100] w-full sm:w-[440px] bg-white shadow-[-30px_0_80px_-30px_rgba(13,11,8,0.55)] flex flex-col text-slate-900 animate-in slide-in-from-right duration-200 sm:rounded-l-[28px] overflow-hidden">
             
             {/* Header */}
             <div className="relative bg-aurora text-white px-5 pt-5 pb-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="relative w-11 h-11 rounded-2xl bg-brand-gradient ring-1 ring-white/25 flex items-center justify-center shadow-[0_10px_24px_-10px_rgba(124,92,255,0.9)]">
+                  <div className="relative w-11 h-11 rounded-2xl bg-brand-gradient ring-1 ring-white/25 flex items-center justify-center shadow-[0_10px_24px_-10px_rgba(220,152,12,0.9)]">
                     <Sparkles className="w-5 h-5 text-white" />
                     <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-green-400 ring-2 ring-night-800" />
                   </div>
                   <div>
                     <h3 className="font-extrabold text-[15px] tracking-tight">Kirana AI Copilot</h3>
-                    <p className="text-[11px] text-brand-200/80">Daam, naya saamaan, udhaar — bolo ya likho</p>
+                    <p className="text-[11px] text-brand-200/80">Prices, new products, credit — type or speak</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
                   <button type="button" onClick={() => setVoiceOutputEnabled((prev) => !prev)}
                     aria-label={voiceOutputEnabled ? 'Mute voice replies' : 'Turn on voice replies'}
-                    title={voiceOutputEnabled ? 'Awaaz mein jawab: ON' : 'Awaaz mein jawab: OFF'}
+                    title={voiceOutputEnabled ? 'Voice replies: ON' : 'Voice replies: OFF'}
                     className={`h-9 w-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${voiceOutputEnabled ? 'bg-white/15 text-white' : 'text-brand-200/60 hover:bg-white/10'}`}>
                     {voiceOutputEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
                   </button>
@@ -669,7 +669,7 @@ export default function VoicePriceUpdater() {
                     className="h-9 w-9 rounded-xl flex items-center justify-center text-brand-200/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">
                     <Trash2 className="w-4 h-4" />
                   </button>
-                  <button type="button" onClick={() => setIsOpen(false)} aria-label="Close" title="Band karein (Esc)"
+                  <button type="button" onClick={() => setIsOpen(false)} aria-label="Close" title="Close (Esc)"
                     className="h-9 w-9 rounded-xl flex items-center justify-center text-brand-200/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">
                     <X className="w-4 h-4" />
                   </button>
@@ -690,15 +690,15 @@ export default function VoicePriceUpdater() {
             <div className="flex-1 p-4 overflow-y-auto space-y-3.5 bg-[#f7f7fc]">
               {messages.length === 1 && messages[0].id === 'welcome' ? (
                 <div className="pt-2 pb-4 animate-in fade-in-50 duration-300">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 px-1">Shuru karein</p>
-                  <h3 className="mt-1 px-1 text-lg font-extrabold text-slate-900 tracking-tight">Aaj kya madad karun?</h3>
-                  <p className="px-1 text-xs text-slate-500 mt-0.5">Neeche se ek chuniye, ya mic dabake bol dijiye.</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 px-1">Get started</p>
+                  <h3 className="mt-1 px-1 text-lg font-extrabold text-slate-900 tracking-tight">How can I help today?</h3>
+                  <p className="px-1 text-xs text-slate-500 mt-0.5">Pick one below, or tap the mic and speak.</p>
                   <div className="grid grid-cols-2 gap-2.5 w-full mt-4">
                     {[
                       { icon: 'salt', title: 'Daam badlein', ex: '"Tata salt ₹28"', q: 'Tata salt sell 28 buy 22', tint: 'bg-sky-50' },
-                      { icon: 'chips', title: 'Naya saamaan', ex: '"Kurkure 20 packet"', q: 'Add Kurkure 20 packets to inventory', tint: 'bg-orange-50' },
-                      { icon: 'paneer', title: 'Udhaar likhein', ex: '"Ramesh ko ₹200"', q: 'Give 200 rupees credit to Ramesh', tint: 'bg-amber-50' },
-                      { icon: 'basket', title: 'Aaj ki bikri', ex: '"Total sales batao"', q: 'What are today total sales?', tint: 'bg-brand-50' },
+                      { icon: 'chips', title: 'New product', ex: '"Kurkure 20 packet"', q: 'Add Kurkure 20 packets to inventory', tint: 'bg-orange-50' },
+                      { icon: 'paneer', title: 'Record credit', ex: '"Ramesh ko ₹200"', q: 'Give 200 rupees credit to Ramesh', tint: 'bg-amber-50' },
+                      { icon: 'basket', title: 'Today’s sales', ex: '"Total sales batao"', q: 'What are today total sales?', tint: 'bg-brand-50' },
                     ].map((c) => (
                       <button key={c.title} type="button" onClick={() => handleSendMessage(c.q)}
                         className="p-3 bg-white rounded-2xl ring-1 ring-slate-200/80 hover:ring-brand-300 shadow-card hover:shadow-lift text-left transition-shadow cursor-pointer flex flex-col gap-3 min-h-[112px]">
@@ -714,7 +714,7 @@ export default function VoicePriceUpdater() {
                   </div>
                   <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-brand-50/70 ring-1 ring-brand-100 p-3">
                     <Mic className="w-4 h-4 text-brand-600 mt-0.5 shrink-0" />
-                    <p className="text-[12px] text-slate-600 leading-relaxed">Har badlaav se pehle AI ek card dikhata hai. Aap number theek karke <b className="text-slate-900">Confirm</b> dabate hain, tabhi save hota hai.</p>
+                    <p className="text-[12px] text-slate-600 leading-relaxed">Before any change, the AI shows a card. Nothing is saved until you check the numbers and press <b className="text-slate-900">Confirm</b>.</p>
                   </div>
                 </div>
               ) : (
@@ -748,7 +748,7 @@ export default function VoicePriceUpdater() {
                     <div
                       className={`max-w-[88%] rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed ${
                         msg.sender === 'user'
-                          ? 'bg-brand-gradient text-white font-medium rounded-tr-md shadow-[0_8px_20px_-10px_rgba(74,74,228,0.8)]'
+                          ? 'bg-brand-gradient text-white font-medium rounded-tr-md shadow-[0_8px_20px_-10px_rgba(184,120,6,0.8)]'
                           : 'bg-white text-slate-800 ring-1 ring-slate-200/80 rounded-tl-md shadow-card'
                       }`}
                     >
@@ -1279,7 +1279,7 @@ export default function VoicePriceUpdater() {
                   <span className="h-1.5 w-1.5 rounded-full bg-brand-500 animate-bounce [animation-delay:-0.15s]" />
                   <span className="h-1.5 w-1.5 rounded-full bg-brand-500 animate-bounce" />
                 </span>
-                <span>Soch raha hoon…</span>
+                <span>Thinking…</span>
               </div>
             )}
 
@@ -1292,7 +1292,7 @@ export default function VoicePriceUpdater() {
               <div className="flex items-center gap-2 overflow-hidden">
                 <div className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping" />
                 <span className="flex items-end gap-0.5 h-4 shrink-0" aria-hidden>{[0,1,2,3].map((i) => <span key={i} className="w-1 rounded-full bg-brand-300 animate-pulse" style={{ height: `${6 + (i % 2) * 8}px`, animationDelay: `${i * 0.12}s` }} />)}</span>
-                <span className="text-xs font-bold shrink-0">Sun raha hoon</span>
+                <span className="text-xs font-bold shrink-0">Listening</span>
                 <span className="text-xs text-brand-100/90 italic truncate">
                   "{transcript || 'Speak now...'}"
                 </span>
@@ -1324,7 +1324,7 @@ export default function VoicePriceUpdater() {
                 className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                   isListening
                     ? 'bg-rose-500 text-white shadow-[0_0_0_6px_rgba(244,63,94,0.15)]'
-                    : 'bg-brand-gradient text-white shadow-[0_10px_22px_-10px_rgba(74,74,228,0.9)]'
+                    : 'bg-brand-gradient text-white shadow-[0_10px_22px_-10px_rgba(184,120,6,0.9)]'
                 }`}
                 title={isListening ? 'Stop Mic' : 'Click to Speak'}
               >
@@ -1357,7 +1357,7 @@ export default function VoicePriceUpdater() {
             </form>
 
             <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2 px-2 font-medium">
-              <span>Daam · Naya saamaan · Udhaar</span>
+              <span>Prices · New products · Credit</span>
               <span><kbd className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-500">V</kbd> kholein · <kbd className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-500">Enter</kbd> bhejein</span>
             </div>
           </div>

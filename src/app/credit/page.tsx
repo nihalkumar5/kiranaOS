@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import Sidebar from '@/components/Sidebar';
+import Modal, { fieldLabel, fieldInput, btnPrimary, btnSecondary } from '@/components/ui/Modal';
 import { playChimeSound, playErrorSound, speakHindi } from '@/lib/sounds';
 import QRCode from 'qrcode';
 import {
@@ -36,7 +37,14 @@ import {
   Sliders,
   DollarSign,
   Send,
-  HelpCircle
+  HelpCircle,
+  Wallet,
+  Users,
+  TrendingUp,
+  Loader2,
+  Banknote,
+  Smartphone,
+  Landmark
 } from 'lucide-react';
 
 interface CustomerSummary {
@@ -117,6 +125,8 @@ export default function CreditKhataPage() {
   const [selectedReminderTone, setSelectedReminderTone] = useState<'gentle' | 'firm' | 'detailed'>('gentle');
   const [customReminderText, setCustomReminderText] = useState('');
   const [copiedReminder, setCopiedReminder] = useState(false);
+  const [reminderLang, setReminderLang] = useState<'hi' | 'en'>('hi');
+  const [savingCustomer, setSavingCustomer] = useState(false);
 
   // Customer Edit Limit Modal
   const [showEditCustomerModal, setShowEditCustomerModal] = useState(false);
@@ -153,7 +163,7 @@ export default function CreditKhataPage() {
       }
     } catch (err: any) {
       console.error('Fetch Khata Error:', err);
-      showToast('Khata data load nahi ho paya', 'error');
+      showToast('Could not load the credit ledger', 'error');
     } finally {
       setLoading(false);
     }
@@ -182,7 +192,7 @@ export default function CreditKhataPage() {
       }
     } catch (err: any) {
       console.error('Customer details error:', err);
-      showToast('Customer history load nahi ho paya', 'error');
+      showToast('Could not load customer history', 'error');
     } finally {
       setLoadingDetails(false);
     }
@@ -213,11 +223,15 @@ export default function CreditKhataPage() {
   // Generate UPI QR Code
   const handleOpenQrModal = async (balance: number, name: string) => {
     if (balance <= 0) {
-      showToast('Is grahak ka hisaab barabar hai! QR ki zaroorat nahi.', 'success');
+      showToast('This customer has no dues.', 'success');
       return;
     }
 
-    const upiId = storeInfo?.upiId || 'ramprasadkirana@upi';
+    if (!storeInfo?.upiId) {
+      showToast('Add your UPI ID in Online Store to show a payment QR', 'error');
+      return;
+    }
+    const upiId = storeInfo.upiId;
     const storeName = storeInfo?.name || 'Kirana Store';
     const cleanAmt = Math.round(balance);
     const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(storeName)}&am=${cleanAmt}&cu=INR&tn=${encodeURIComponent('Khata payment by ' + name)}`;
@@ -235,47 +249,32 @@ export default function CreditKhataPage() {
       setShowQrModal(true);
     } catch (err) {
       console.error('QR code generation error:', err);
-      showToast('QR code generate nahi ho paya', 'error');
+      showToast('Could not generate the QR code', 'error');
     }
   };
 
-  // Open Reminder Sheet Modal with customized tones
-  const handleOpenReminderModal = (customer: any) => {
-    const storeName = storeInfo?.name || 'Hamari Kirana Dukaan';
-    const upiText = storeInfo?.upiId ? `\n📲 UPI ID: ${storeInfo.upiId}` : '';
-    const balance = Math.round(customer.balance);
-
-    let text = '';
-    if (selectedReminderTone === 'gentle') {
-      text = `🙏 नमस्ते ${customer.name} जी!\n\nआशा है आप सकुशल हैं। ${storeName} से आपका कुल बकाया हिसाब ₹${balance} है।\nकृपया सुविधानुसार भुगतान कर दें।${upiText}\n\nधन्यवाद! 🙏`;
-    } else if (selectedReminderTone === 'firm') {
-      text = `⚠️ नमस्ते ${customer.name} जी!\n\nकृपया ध्यान दें: ${storeName} पर आपका ₹${balance} का उधार हिसाब काफी समय से बकाया है।\nकृपया आज ही ऑनलाइन UPI या दुकान पर आकर हिसाब चुकता करें।${upiText}\n\nधन्यवाद! 🙏`;
-    } else {
-      text = `🧾 नमस्ते ${customer.name} जी!\n\n${storeName} खाता ब्योरा:\n• ग्राहक: ${customer.name}\n• कुल बकाया: ₹${balance}\n• भुगतान मोड: Cash / PhonePe / GPay${upiText}\n\nकृपया समय पर भुगतान करके सेवा का लाभ लें। धन्यवाद! 🙏`;
+  const buildReminder = (c: any, tone: 'gentle' | 'firm' | 'detailed', lang: 'hi' | 'en') => {
+    const storeName = storeInfo?.name || 'our store';
+    const upiText = storeInfo?.upiId ? `\n📲 UPI: ${storeInfo.upiId}` : '';
+    const balance = Math.round(c.balance);
+    if (lang === 'en') {
+      if (tone === 'gentle') return `🙏 Hello ${c.name}!\n\nHope you're doing well. Your pending balance at ${storeName} is ₹${balance}.\nPlease pay whenever convenient.${upiText}\n\nThank you! 🙏`;
+      if (tone === 'firm') return `⚠️ Hello ${c.name},\n\nYour balance of ₹${balance} at ${storeName} has been pending for a while.\nPlease clear it today by UPI or at the store.${upiText}\n\nThank you.`;
+      return `🧾 Hello ${c.name}!\n\n${storeName} — account statement\n• Customer: ${c.name}\n• Balance due: ₹${balance}\n• Pay by: Cash / PhonePe / GPay${upiText}\n\nThank you for shopping with us! 🙏`;
     }
+    if (tone === 'gentle') return `🙏 नमस्ते ${c.name} जी!\n\nआशा है आप सकुशल हैं। ${storeName} से आपका कुल बकाया हिसाब ₹${balance} है।\nकृपया सुविधानुसार भुगतान कर दें।${upiText}\n\nधन्यवाद! 🙏`;
+    if (tone === 'firm') return `⚠️ नमस्ते ${c.name} जी!\n\nकृपया ध्यान दें: ${storeName} पर आपका ₹${balance} का उधार हिसाब काफी समय से बकाया है।\nकृपया आज ही ऑनलाइन UPI या दुकान पर आकर हिसाब चुकता करें।${upiText}\n\nधन्यवाद! 🙏`;
+    return `🧾 नमस्ते ${c.name} जी!\n\n${storeName} खाता ब्योरा:\n• ग्राहक: ${c.name}\n• कुल बकाया: ₹${balance}\n• भुगतान मोड: Cash / PhonePe / GPay${upiText}\n\nकृपया समय पर भुगतान करके सेवा का लाभ लें। धन्यवाद! 🙏`;
+  };
 
-    setCustomReminderText(text);
+  const handleOpenReminderModal = (customer: any) => {
+    setCustomReminderText(buildReminder(customer, selectedReminderTone, reminderLang));
     setShowReminderModal(true);
   };
 
-  // Update text when tone changes
   useEffect(() => {
-    if (showReminderModal && customerDetails) {
-      const storeName = storeInfo?.name || 'Hamari Kirana Dukaan';
-      const upiText = storeInfo?.upiId ? `\n📲 UPI ID: ${storeInfo.upiId}` : '';
-      const balance = Math.round(customerDetails.balance);
-
-      let text = '';
-      if (selectedReminderTone === 'gentle') {
-        text = `🙏 नमस्ते ${customerDetails.name} जी!\n\nआशा है आप सकुशल हैं। ${storeName} से आपका कुल बकाया हिसाब ₹${balance} है।\nकृपया सुविधानुसार भुगतान कर दें।${upiText}\n\nधन्यवाद! 🙏`;
-      } else if (selectedReminderTone === 'firm') {
-        text = `⚠️ नमस्ते ${customerDetails.name} जी!\n\nकृपया ध्यान दें: ${storeName} पर आपका ₹${balance} का उधार हिसाब काफी समय से बकाया है।\nकृपया आज ही ऑनलाइन UPI या दुकान पर आकर हिसाब चुकता करें।${upiText}\n\nधन्यवाद! 🙏`;
-      } else {
-        text = `🧾 नमस्ते ${customerDetails.name} जी!\n\n${storeName} खाता ब्योरा:\n• ग्राहक: ${customerDetails.name}\n• कुल बकाया: ₹${balance}\n• भुगतान मोड: Cash / PhonePe / GPay${upiText}\n\nकृपया समय पर भुगतान करके सेवा का लाभ लें। धन्यवाद! 🙏`;
-      }
-      setCustomReminderText(text);
-    }
-  }, [selectedReminderTone]);
+    if (showReminderModal && customerDetails) setCustomReminderText(buildReminder(customerDetails, selectedReminderTone, reminderLang));
+  }, [selectedReminderTone, reminderLang]);
 
   // Send WhatsApp
   const handleLaunchWhatsApp = () => {
@@ -284,7 +283,7 @@ export default function CreditKhataPage() {
     const url = `https://wa.me/91${cleanMobile}?text=${encodeURIComponent(customReminderText)}`;
     window.open(url, '_blank');
     setShowReminderModal(false);
-    showToast('WhatsApp reminder open ho gaya! 🚀', 'success');
+    showToast('WhatsApp opened with your reminder', 'success');
   };
 
   // Copy reminder text
@@ -292,7 +291,7 @@ export default function CreditKhataPage() {
     navigator.clipboard.writeText(customReminderText);
     setCopiedReminder(true);
     setTimeout(() => setCopiedReminder(false), 2000);
-    showToast('Reminder text copy ho gaya!', 'success');
+    showToast('Reminder copied', 'success');
   };
 
   // Print Statement / Passbook
@@ -320,7 +319,7 @@ export default function CreditKhataPage() {
       setCustomerMobileInput('');
     }
     setAmountInput('');
-    setNotesInput(type === 'GIVE_CREDIT' ? 'राशन / सामान' : 'नगद जमा');
+    setNotesInput(type === 'GIVE_CREDIT' ? 'Groceries' : 'Payment received');
     setDueDateInput('');
     setPaymentMethodInput('CASH');
     setShowAddModal(true);
@@ -331,13 +330,13 @@ export default function CreditKhataPage() {
     e.preventDefault();
     const amt = parseFloat(amountInput);
     if (isNaN(amt) || amt <= 0) {
-      showToast('Kripya sahi raashi dalein', 'error');
+      showToast('Enter a valid amount', 'error');
       playErrorSound();
       return;
     }
 
     if (!targetCustomerId && (!customerMobileInput || customerMobileInput.trim().length < 10)) {
-      showToast('10-digit mobile number zaroori hai', 'error');
+      showToast('A 10-digit mobile number is required', 'error');
       playErrorSound();
       return;
     }
@@ -351,7 +350,7 @@ export default function CreditKhataPage() {
         customerMobile: customerMobileInput.trim() || undefined,
         type: modalType,
         amount: amt,
-        description: (notesInput.trim() || (modalType === 'GIVE_CREDIT' ? 'उधार सामान' : 'जमा राशि')) + descSuffix,
+        description: (notesInput.trim() || (modalType === 'GIVE_CREDIT' ? 'Groceries on credit' : 'Payment received')) + descSuffix,
         dueDate: dueDateInput ? new Date(dueDateInput).toISOString() : undefined,
       };
 
@@ -363,8 +362,8 @@ export default function CreditKhataPage() {
 
         showToast(
           modalType === 'GIVE_CREDIT'
-            ? `₹${amt} Udhaar darj ho gaya! ✍️`
-            : `₹${amt} Jama darj ho gaya! 💰`,
+            ? `₹${amt} credit recorded`
+            : `₹${amt} payment recorded`,
           'success'
         );
         setShowAddModal(false);
@@ -382,7 +381,7 @@ export default function CreditKhataPage() {
         }
       }
     } catch (err: any) {
-      showToast(err.response?.data?.message || 'Transaction save nahi ho paya', 'error');
+      showToast(err.response?.data?.message || 'Could not save the entry', 'error');
       playErrorSound();
     } finally {
       setSubmitting(false);
@@ -392,17 +391,17 @@ export default function CreditKhataPage() {
   // Delete single transaction
   const handleDeleteTransaction = async (txId: string) => {
     if (!selectedCustomerId) return;
-    if (!confirm('Kya aap is entry ko delete karna chahte hain? Isse balance dobara adjust ho jayega.')) return;
+    if (!confirm('Delete this entry? The balance will be recalculated.')) return;
 
     try {
       const res = await api.delete(`/credit/${selectedCustomerId}?transactionId=${txId}`);
       if (res.data.success) {
-        showToast('Entry delete ho gayi aur hisaab adjust ho gaya', 'success');
+        showToast('Entry deleted and balance updated', 'success');
         fetchCustomerDetails(selectedCustomerId);
         fetchKhataData();
       }
     } catch (err: any) {
-      showToast('Delete nahi ho paya', 'error');
+      showToast('Could not delete the entry', 'error');
     }
   };
 
@@ -426,1020 +425,407 @@ export default function CreditKhataPage() {
     return Math.round(pct);
   }, [customerDetails]);
 
+  const inr = (n: number) => `₹${Math.round(Math.abs(n)).toLocaleString('en-IN')}`;
+  const initials = (n: string) => n.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
+  const ago = (iso?: string | null) => {
+    if (!iso) return '';
+    const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+    return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : `${d} days ago`;
+  };
+  const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  const tabs: { id: typeof activeTab; label: string }[] = [
+    { id: 'dues', label: 'With dues' }, { id: 'overdue', label: 'Overdue' }, { id: 'settled', label: 'Settled' }, { id: 'all', label: 'All' },
+  ];
+  const isGive = modalType === 'GIVE_CREDIT';
+  // Running balance, oldest → newest, then shown newest first
+  const withRunning = (() => {
+    const asc = [...transactions].sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt));
+    let bal = 0;
+    const rows = asc.map((t) => { bal += t.type === 'GIVE_CREDIT' ? Number(t.amount) : -Number(t.amount); return { ...t, running: bal }; });
+    return rows.reverse();
+  })();
+
+  const saveCustomer = async () => {
+    if (!customerDetails) return;
+    if (editNameInput.trim().length < 2) { showToast('Name must be at least 2 characters', 'error'); return; }
+    const lim = Number(editLimitInput);
+    if (editLimitInput !== '' && (isNaN(lim) || lim < 0)) { showToast('Enter a valid credit limit', 'error'); return; }
+    setSavingCustomer(true);
+    try {
+      await api.post('/customers', { mobile: customerDetails.mobile, name: editNameInput.trim(), ...(editLimitInput !== '' && { creditLimit: lim }) });
+      showToast('Customer updated', 'success');
+      setShowEditCustomerModal(false);
+      fetchCustomerDetails(customerDetails.id);
+      fetchKhataData();
+    } catch {
+      showToast('Could not update the customer', 'error');
+    } finally {
+      setSavingCustomer(false);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] font-sans antialiased selection:bg-emerald-500 selection:text-white">
-      {/* Toast Notification */}
+    <div className="flex min-h-screen bg-[#f7f6f2] font-sans antialiased text-slate-900">
       {toast && (
-        <div
-          className={`fixed bottom-6 right-6 z-[150] px-5 py-3 rounded-2xl border text-xs font-black shadow-2xl flex items-center gap-2.5 transition-all transform animate-in fade-in slide-in-from-bottom-5 ${
-            toast.type === 'success'
-              ? 'bg-slate-900 text-emerald-400 border-emerald-500/30 shadow-emerald-500/10'
-              : 'bg-rose-950 text-rose-200 border-rose-500/40 shadow-rose-500/20'
-          }`}
-        >
-          {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <AlertCircle className="w-4 h-4 text-rose-400" />}
-          <span>{toast.message}</span>
+        <div className={`fixed bottom-6 right-6 z-[170] px-4 py-3 rounded-2xl text-sm font-bold shadow-2xl flex items-center gap-2.5 no-print ${toast.type === 'success' ? 'bg-night-900 text-white' : 'bg-rose-600 text-white'}`}>
+          {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-green-400" /> : <AlertCircle className="w-4 h-4" />} {toast.message}
         </div>
       )}
 
-      {/* Sidebar Navigation */}
       <Sidebar />
 
-      {/* Main Container */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
-        {/* Top Header */}
-        <header className="bg-white border-b border-slate-200/80 px-6 py-4 flex flex-wrap items-center justify-between gap-4 flex-shrink-0 z-10 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white flex items-center justify-center shadow-md shadow-slate-900/10">
-              <BookOpen className="w-5 h-5 text-emerald-400" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-black text-slate-900 tracking-tight">
-                  Kirana Udhaar Khata (Credit Book)
-                </h1>
-                <span className="text-[10px] font-black bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-200/60 uppercase">
-                  Enterprise
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 font-medium">
-                Customer Ledger, Auto WhatsApp Reminders & Instant UPI QR Payments
-              </p>
-            </div>
+        {/* Header */}
+        <header className="shrink-0 bg-[#f7f6f2]/90 backdrop-blur-md border-b border-slate-200/70 px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4 no-print">
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight">Credit ledger</h1>
+            <p className="text-sm text-slate-500 mt-0.5">Track who owes you, record payments and send reminders.</p>
           </div>
-
-          <div className="flex items-center gap-2.5">
-            <button
-              onClick={() => handleOpenAddModal('GIVE_CREDIT')}
-              className="flex items-center gap-2 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-sm transition-all cursor-pointer shadow-rose-600/20 hover:shadow-md"
-            >
-              <Plus className="w-4 h-4 stroke-[3px]" />
-              <span>- Udhaar Diya (Gave)</span>
+          <div className="flex items-center gap-2">
+            <button onClick={() => handleOpenAddModal('PAYMENT_RECEIVED', null)} className="h-11 px-4 rounded-xl bg-white ring-1 ring-slate-200 hover:ring-green-300 text-sm font-bold text-green-700 flex items-center gap-2 cursor-pointer transition">
+              <ArrowDownLeft className="w-4 h-4" /> Payment received
             </button>
-            <button
-              onClick={() => handleOpenAddModal('PAYMENT_RECEIVED')}
-              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-sm transition-all cursor-pointer shadow-emerald-600/20 hover:shadow-md"
-            >
-              <Plus className="w-4 h-4 stroke-[3px]" />
-              <span>+ Jama Mila (Got)</span>
+            <button onClick={() => handleOpenAddModal('GIVE_CREDIT', null)} className="h-11 px-5 rounded-xl bg-brand-gradient text-white text-sm font-extrabold shadow-[0_12px_28px_-12px_rgba(184,120,6,0.95)] hover:brightness-110 flex items-center gap-2 cursor-pointer transition">
+              <Plus className="w-4 h-4" /> Give credit
             </button>
           </div>
         </header>
 
-        {/* Top Metric Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 px-6 py-4 bg-slate-50/80 border-b border-slate-200/80 flex-shrink-0">
-          {/* Card 1: Total Market Due */}
-          <div className="bg-white p-4 rounded-2xl border border-rose-200/70 shadow-sm flex items-center justify-between relative overflow-hidden group hover:border-rose-300 transition-all">
-            <div className="space-y-0.5">
-              <span className="text-[11px] font-bold tracking-wider text-rose-600 uppercase flex items-center gap-1">
-                Kul Udhaar Baaki (Market Outstanding)
-              </span>
-              <div className="text-2xl font-black text-rose-700 tracking-tight">
-                ₹{summary.totalMarketDue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+        <div className="flex-1 overflow-hidden flex flex-col px-6 lg:px-8 py-6 gap-6">
+          {/* KPIs */}
+          <div className="shrink-0 grid grid-cols-1 md:grid-cols-4 gap-5 no-print">
+            <div className="md:col-span-2 rounded-3xl bg-aurora text-white p-6 shadow-[0_24px_50px_-24px_rgba(13,11,8,0.8)] flex items-center justify-between gap-6">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-200/80">Total outstanding</p>
+                <p className="mt-1 text-5xl font-extrabold tabular-nums tracking-tight">{inr(summary.totalMarketDue)}</p>
+                <p className="mt-2 text-sm text-brand-100/75">{summary.customersWithDueCount} customers owe you money</p>
               </div>
-              <p className="text-[11px] text-slate-500 font-semibold">
-                {summary.customersWithDueCount} grahakon se vasoolna baaki hai
-              </p>
+              <span className="hidden sm:flex h-16 w-16 rounded-3xl bg-white/[0.08] ring-1 ring-white/15 items-center justify-center"><Wallet className="w-8 h-8 text-brand-300" /></span>
             </div>
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold border border-rose-100/80">
-              <ArrowUpRight className="w-6 h-6 stroke-[2.5]" />
+            <div className="rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card p-6">
+              <span className="h-11 w-11 rounded-2xl bg-green-50 text-green-600 flex items-center justify-center"><TrendingUp className="w-5 h-5" /></span>
+              <p className="mt-4 text-sm font-semibold text-slate-500">Collected today</p>
+              <p className="text-3xl font-extrabold tabular-nums text-green-700">{inr(summary.collectedToday)}</p>
+            </div>
+            <div className="rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card p-6">
+              <span className="h-11 w-11 rounded-2xl bg-brand-50 text-brand-700 flex items-center justify-center"><Users className="w-5 h-5" /></span>
+              <p className="mt-4 text-sm font-semibold text-slate-500">Customers</p>
+              <p className="text-3xl font-extrabold tabular-nums">{summary.totalCustomers}</p>
             </div>
           </div>
 
-          {/* Card 2: Collected Today */}
-          <div className="bg-white p-4 rounded-2xl border border-emerald-200/70 shadow-sm flex items-center justify-between relative overflow-hidden group hover:border-emerald-300 transition-all">
-            <div className="space-y-0.5">
-              <span className="text-[11px] font-bold tracking-wider text-emerald-600 uppercase flex items-center gap-1">
-                Aaj Ki Vasooli (Collected Today)
-              </span>
-              <div className="text-2xl font-black text-emerald-700 tracking-tight">
-                ₹{summary.collectedToday.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-              </div>
-              <p className="text-[11px] text-slate-500 font-semibold">
-                Aaj jama hua cash / online payment
-              </p>
-            </div>
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold border border-emerald-100/80">
-              <ArrowDownLeft className="w-6 h-6 stroke-[2.5]" />
-            </div>
-          </div>
-
-          {/* Card 3: Total Registered Customers */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between relative overflow-hidden group hover:border-slate-300 transition-all">
-            <div className="space-y-0.5">
-              <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase flex items-center gap-1">
-                Kul Grahak (Registered Ledger)
-              </span>
-              <div className="text-2xl font-black text-slate-900 tracking-tight">
-                {summary.totalCustomers}
-              </div>
-              <p className="text-[11px] text-slate-500 font-semibold">
-                Khata mein jode gaye active grahak
-              </p>
-            </div>
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center font-bold border border-slate-200">
-              <User className="w-6 h-6 stroke-[2.5]" />
-            </div>
-          </div>
-        </div>
-
-        {/* Master-Detail Split Workspace */}
-        <div className="flex-1 flex overflow-hidden">
-          {/* LEFT: Customer List & Search */}
-          <div
-            className={`w-full md:w-[380px] lg:w-[420px] flex flex-col bg-white border-r border-slate-200/80 flex-shrink-0 ${
-              selectedCustomerId ? 'hidden md:flex' : 'flex'
-            }`}
-          >
-            {/* Search Input & Filter Tabs */}
-            <div className="p-3 border-b border-slate-100 space-y-2.5 bg-white">
-              <div className="relative">
-                <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Grahak ka naam ya 10-digit mobile..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 text-xs font-bold pl-9 pr-8 py-2.5 rounded-xl focus:bg-white focus:border-slate-900 outline-none transition-all placeholder:text-slate-400"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-
-              {/* Tabs */}
-              <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
-                <button
-                  onClick={() => setActiveTab('dues')}
-                  className={`flex-1 py-1.5 rounded-lg transition-all text-center ${
-                    activeTab === 'dues'
-                      ? 'bg-white text-rose-700 shadow-sm font-extrabold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Baaki ({summary.customersWithDueCount})
-                </button>
-                <button
-                  onClick={() => setActiveTab('all')}
-                  className={`flex-1 py-1.5 rounded-lg transition-all text-center ${
-                    activeTab === 'all'
-                      ? 'bg-white text-slate-900 shadow-sm font-extrabold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Sabhi ({summary.totalCustomers})
-                </button>
-                <button
-                  onClick={() => setActiveTab('overdue')}
-                  className={`flex-1 py-1.5 rounded-lg transition-all text-center ${
-                    activeTab === 'overdue'
-                      ? 'bg-white text-amber-700 shadow-sm font-extrabold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Overdue
-                </button>
-              </div>
-            </div>
-
-            {/* Customer List Scroll */}
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-              {loading ? (
-                <div className="p-8 text-center text-xs text-slate-400 font-bold animate-pulse space-y-3">
-                  <div className="h-12 bg-slate-100 rounded-xl w-full" />
-                  <div className="h-12 bg-slate-100 rounded-xl w-full" />
-                  <div className="h-12 bg-slate-100 rounded-xl w-full" />
+          {/* Workspace */}
+          <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[380px_minmax(0,1fr)] gap-6">
+            {/* Customer list */}
+            <section className={`min-h-0 flex-col rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card overflow-hidden no-print ${selectedCustomerId ? 'hidden lg:flex' : 'flex'}`}>
+              <div className="p-4 space-y-3 border-b border-slate-100">
+                <label className="relative flex items-center">
+                  <Search className="absolute left-4 w-5 h-5 text-slate-400" />
+                  <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search name or mobile"
+                    className="w-full h-12 pl-12 pr-10 rounded-2xl bg-slate-50 ring-1 ring-slate-200 focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none text-[15px] placeholder:text-slate-400 transition" />
+                  {searchQuery && <button onClick={() => setSearchQuery('')} aria-label="Clear search" className="absolute right-3 h-7 w-7 rounded-lg text-slate-400 hover:bg-slate-200 flex items-center justify-center cursor-pointer"><X className="w-4 h-4" /></button>}
+                </label>
+                <div className="grid grid-cols-4 gap-1 rounded-2xl bg-slate-100 p-1">
+                  {tabs.map((t) => (
+                    <button key={t.id} onClick={() => setActiveTab(t.id)} className={`h-9 rounded-xl text-xs font-bold cursor-pointer transition-colors ${activeTab === t.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>{t.label}</button>
+                  ))}
                 </div>
-              ) : customers.length === 0 ? (
-                <div className="p-10 text-center space-y-2">
-                  <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
-                    <BookOpen className="w-6 h-6" />
-                  </div>
-                  <p className="text-xs font-bold text-slate-700">Koi grahak nahi mila</p>
-                  <p className="text-[11px] text-slate-400">
-                    Naya khata shuru karne ke liye upar "- Udhaar Diya" dabayein
-                  </p>
+              </div>
+              <ul className="flex-1 overflow-y-auto p-2">
+                {loading && customers.length === 0 && [0, 1, 2, 3].map((i) => <li key={i} className="m-1 h-16 rounded-2xl bg-slate-100 animate-pulse" />)}
+                {!loading && customers.length === 0 && (
+                  <li className="py-14 px-6 text-center">
+                    <p className="font-bold text-slate-900">No customers here</p>
+                    <p className="text-sm text-slate-500 mt-1">{searchQuery ? 'Try another name or number.' : 'Give credit to a customer to see them here.'}</p>
+                  </li>
+                )}
+                {customers.map((c) => {
+                  const active = c.id === selectedCustomerId;
+                  return (
+                    <li key={c.id}>
+                      <button onClick={() => setSelectedCustomerId(c.id)} className={`w-full flex items-center gap-3 rounded-2xl px-3 py-3 text-left cursor-pointer transition-colors ring-1 ${active ? 'bg-brand-50 ring-brand-200' : 'ring-transparent hover:bg-slate-50'}`}>
+                        <span className={`h-12 w-12 shrink-0 rounded-2xl flex items-center justify-center text-base font-extrabold ${c.balance > 0 ? 'bg-rose-50 text-rose-700' : 'bg-green-50 text-green-700'}`}>{initials(c.name)}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-1.5 text-[15px] font-bold text-slate-900 truncate">{c.name}{c.hasOverdue && <span className="rounded-md bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">Overdue</span>}</span>
+                          <span className="block text-xs text-slate-500 truncate">{c.lastTransaction ? `${c.lastTransaction.type === 'GIVE_CREDIT' ? 'Credit' : 'Paid'} ${inr(c.lastTransaction.amount)} · ${ago(c.lastTransaction.createdAt)}` : `+91 ${c.mobile}`}</span>
+                        </span>
+                        <span className="text-right shrink-0">
+                          <span className={`block text-base font-extrabold tabular-nums ${c.balance > 0 ? 'text-rose-600' : 'text-green-600'}`}>{c.balance > 0 ? inr(c.balance) : 'Settled'}</span>
+                          {c.balance > 0 && <span className="block text-[11px] font-semibold text-rose-500">due</span>}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+
+            {/* Passbook */}
+            <section className={`min-h-0 flex-col rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card overflow-hidden print-statement ${selectedCustomerId ? 'flex' : 'hidden lg:flex'}`}>
+              {!selectedCustomerId || !customerDetails ? (
+                <div className="m-auto text-center px-6 py-16">
+                  {loadingDetails ? <Loader2 className="w-8 h-8 text-brand-600 animate-spin mx-auto" /> : (
+                    <>
+                      <span className="mx-auto h-16 w-16 rounded-3xl bg-brand-50 ring-1 ring-brand-100 flex items-center justify-center"><BookOpen className="w-7 h-7 text-brand-700" /></span>
+                      <p className="mt-4 text-lg font-extrabold">Select a customer</p>
+                      <p className="text-sm text-slate-500 mt-1">Their full passbook will appear here.</p>
+                    </>
+                  )}
                 </div>
               ) : (
-                customers.map((c) => {
-                  const isSelected = selectedCustomerId === c.id;
-                  const isDue = c.balance > 0;
-                  return (
-                    <div
-                      key={c.id}
-                      onClick={() => setSelectedCustomerId(c.id)}
-                      className={`p-3.5 cursor-pointer transition-all flex items-center justify-between group ${
-                        isSelected
-                          ? 'bg-slate-900 text-white shadow-inner'
-                          : 'hover:bg-slate-50/80 text-slate-900'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        {/* Avatar */}
-                        <div
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm flex-shrink-0 ${
-                            isSelected
-                              ? 'bg-slate-800 text-emerald-400 border border-slate-700'
-                              : isDue
-                              ? 'bg-rose-50 text-rose-600 border border-rose-100'
-                              : 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                          }`}
-                        >
-                          {c.name.charAt(0).toUpperCase()}
-                        </div>
-
-                        {/* Name & Sub */}
-                        <div className="min-w-0 truncate">
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={`text-xs font-black truncate ${
-                                isSelected ? 'text-white' : 'text-slate-900'
-                              }`}
-                            >
-                              {c.name}
-                            </span>
-                            {c.hasOverdue && (
-                              <span className="text-[9px] bg-rose-500 text-white font-black px-1.5 py-0.2 rounded-full">
-                                LATE
-                              </span>
-                            )}
+                <>
+                  {/* Profile */}
+                  <div className="shrink-0 p-6 border-b border-slate-100">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="flex items-center gap-4 min-w-0">
+                        <button onClick={() => setSelectedCustomerId(null)} aria-label="Back to list" className="lg:hidden h-10 w-10 rounded-xl bg-slate-100 flex items-center justify-center cursor-pointer no-print"><ArrowLeft className="w-5 h-5" /></button>
+                        <span className="h-16 w-16 shrink-0 rounded-3xl bg-brand-gradient text-white flex items-center justify-center text-xl font-extrabold">{initials(customerDetails.name)}</span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h2 className="text-2xl font-extrabold tracking-tight truncate">{customerDetails.name}</h2>
+                            <button onClick={() => { setEditNameInput(customerDetails.name); setEditLimitInput(String(customerDetails.creditLimit || '')); setShowEditCustomerModal(true); }} aria-label="Edit customer" className="h-8 w-8 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center cursor-pointer no-print"><Edit3 className="w-4 h-4" /></button>
                           </div>
-                          <div
-                            className={`text-[11px] font-semibold flex items-center gap-1 mt-0.5 ${
-                              isSelected ? 'text-slate-400' : 'text-slate-500'
-                            }`}
-                          >
-                            <span>{c.mobile}</span>
-                            <span>•</span>
-                            <span>{c.transactionCount} entries</span>
+                          <div className="flex items-center gap-3 text-sm text-slate-500">
+                            <a href={`tel:${customerDetails.mobile}`} className="flex items-center gap-1 hover:text-brand-700"><Phone className="w-3.5 h-3.5" /> +91 {customerDetails.mobile}</a>
+                            <span>· {transactions.length} entries</span>
                           </div>
                         </div>
                       </div>
-
-                      {/* Right Balance Pill */}
-                      <div className="text-right flex-shrink-0 pl-2">
-                        <div
-                          className={`text-xs font-black tracking-tight ${
-                            isSelected
-                              ? isDue
-                                ? 'text-rose-400'
-                                : 'text-emerald-400'
-                              : isDue
-                              ? 'text-rose-600'
-                              : 'text-slate-400'
-                          }`}
-                        >
-                          {isDue ? `₹${c.balance.toLocaleString('en-IN')}` : '₹0.00'}
-                        </div>
-                        <span
-                          className={`text-[10px] font-bold block ${
-                            isSelected ? 'text-slate-400' : 'text-slate-400'
-                          }`}
-                        >
-                          {isDue ? "Lene baaki" : "Barabar"}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-          {/* RIGHT: Detailed Passbook / Statement */}
-          <div
-            className={`flex-1 flex flex-col bg-slate-50/60 overflow-hidden ${
-              !selectedCustomerId ? 'hidden md:flex' : 'flex'
-            }`}
-          >
-            {customerDetails ? (
-              <>
-                {/* Ledger Profile & Action Header */}
-                <div className="bg-white border-b border-slate-200/80 px-6 py-4 flex-shrink-0 shadow-sm space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-4">
-                    {/* Left: Customer Info */}
-                    <div className="flex items-center gap-3">
-                      <button
-                        onClick={() => setSelectedCustomerId(null)}
-                        className="md:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
-                      >
-                        <ArrowLeft className="w-4 h-4" />
-                      </button>
-
-                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-black text-lg flex items-center justify-center shadow-md shadow-emerald-600/20">
-                        {customerDetails.name.charAt(0).toUpperCase()}
-                      </div>
-
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h2 className="text-base font-black text-slate-900 tracking-tight">
-                            {customerDetails.name}
-                          </h2>
-                          <button
-                            onClick={() => {
-                              setEditNameInput(customerDetails.name);
-                              setEditLimitInput(String(customerDetails.creditLimit));
-                              setShowEditCustomerModal(true);
-                            }}
-                            className="p-1 text-slate-400 hover:text-slate-700 rounded transition-colors"
-                            title="Edit customer info"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-
-                        <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mt-0.5">
-                          <a
-                            href={`tel:${customerDetails.mobile}`}
-                            className="flex items-center gap-1 text-slate-600 hover:text-emerald-700 hover:underline"
-                          >
-                            <Phone className="w-3 h-3 text-slate-400" />
-                            <span>{customerDetails.mobile}</span>
-                          </a>
-                          <span>•</span>
-                          <span className="text-slate-500">
-                            Limit: ₹{customerDetails.creditLimit.toLocaleString('en-IN')}
-                          </span>
-                        </div>
+                      <div className={`rounded-2xl px-5 py-3 text-right ring-1 ${customerDetails.balance > 0 ? 'bg-rose-50 ring-rose-100' : 'bg-green-50 ring-green-100'}`}>
+                        <p className={`text-xs font-bold uppercase tracking-wider ${customerDetails.balance > 0 ? 'text-rose-600' : 'text-green-700'}`}>{customerDetails.balance > 0 ? 'Balance due' : customerDetails.balance < 0 ? 'Advance paid' : 'All settled'}</p>
+                        <p className={`text-3xl font-extrabold tabular-nums ${customerDetails.balance > 0 ? 'text-rose-600' : 'text-green-700'}`}>{inr(customerDetails.balance)}</p>
                       </div>
                     </div>
 
-                    {/* Right: Balance Banner & Action Icons */}
-                    <div className="flex items-center gap-3">
-                      <div className="bg-slate-50 border border-slate-200 px-4 py-2 rounded-xl text-right">
-                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-                          Kul Baaki Hisaab
-                        </span>
-                        <span
-                          className={`text-xl font-black ${
-                            customerDetails.balance > 0 ? 'text-rose-600' : 'text-emerald-600'
-                          }`}
-                        >
-                          ₹{customerDetails.balance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        </span>
+                    {customerDetails.creditLimit > 0 && (
+                      <div className="mt-5">
+                        <div className="flex justify-between text-xs font-semibold text-slate-500 mb-1.5">
+                          <span>Credit limit used · {inr(customerDetails.balance > 0 ? customerDetails.balance : 0)} of {inr(customerDetails.creditLimit)}</span>
+                          <span className="tabular-nums">{limitPercentage}%</span>
+                        </div>
+                        <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                          <div className={`h-full rounded-full ${limitPercentage >= 80 ? 'bg-rose-500' : limitPercentage >= 50 ? 'bg-amber-500' : 'bg-brand-gradient'}`} style={{ width: `${limitPercentage}%` }} />
+                        </div>
                       </div>
+                    )}
 
-                      {/* Reminder Button */}
-                      {customerDetails.balance > 0 && (
-                        <button
-                          onClick={() => handleOpenReminderModal(customerDetails)}
-                          className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
-                        >
-                          <MessageSquare className="w-4 h-4 fill-white" />
-                          <span>WhatsApp Reminder</span>
-                        </button>
-                      )}
-
-                      {/* Live UPI QR Button */}
-                      {customerDetails.balance > 0 && (
-                        <button
-                          onClick={() => handleOpenQrModal(customerDetails.balance, customerDetails.name)}
-                          className="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-sm transition-all cursor-pointer"
-                          title="Generate payment QR code"
-                        >
-                          <QrCode className="w-4 h-4 text-emerald-400" />
-                          <span>Show UPI QR</span>
-                        </button>
-                      )}
-
-                      {/* Print Statement Button */}
-                      <button
-                        onClick={handlePrintStatement}
-                        className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all cursor-pointer"
-                        title="Print Account Statement"
-                      >
-                        <Printer className="w-4 h-4" />
-                      </button>
+                    <div className="mt-5 grid grid-cols-2 sm:grid-cols-5 gap-2.5 no-print">
+                      <button onClick={() => handleOpenAddModal('GIVE_CREDIT')} className="col-span-1 sm:col-span-1 h-12 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"><ArrowUpRight className="w-4 h-4" /> Give credit</button>
+                      <button onClick={() => handleOpenAddModal('PAYMENT_RECEIVED')} className="col-span-1 h-12 rounded-2xl bg-green-600 hover:bg-green-700 text-white text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"><ArrowDownLeft className="w-4 h-4" /> Got payment</button>
+                      <button onClick={() => handleOpenReminderModal(customerDetails)} disabled={customerDetails.balance <= 0} className="h-12 rounded-2xl bg-[#25D366] hover:bg-[#1fbd5a] disabled:opacity-40 text-white text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"><MessageSquare className="w-4 h-4" /> Remind</button>
+                      <button onClick={() => handleOpenQrModal(customerDetails.balance, customerDetails.name)} disabled={customerDetails.balance <= 0} className="h-12 rounded-2xl bg-white ring-1 ring-slate-200 hover:ring-slate-300 disabled:opacity-40 text-slate-800 text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"><QrCode className="w-4 h-4 text-brand-700" /> UPI QR</button>
+                      <button onClick={handlePrintStatement} className="h-12 rounded-2xl bg-white ring-1 ring-slate-200 hover:ring-slate-300 text-slate-800 text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"><Printer className="w-4 h-4 text-brand-700" /> Print</button>
                     </div>
                   </div>
 
-                  {/* Credit Limit Progress Bar */}
-                  {customerDetails.creditLimit > 0 && (
-                    <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 space-y-1.5">
-                      <div className="flex items-center justify-between text-[11px] font-bold">
-                        <span className="text-slate-500">
-                          Credit Limit Used: {limitPercentage}%
-                        </span>
-                        <span
-                          className={`font-black ${
-                            limitPercentage >= 90
-                              ? 'text-rose-600'
-                              : limitPercentage >= 70
-                              ? 'text-amber-600'
-                              : 'text-emerald-600'
-                          }`}
-                        >
-                          ₹{customerDetails.balance} / ₹{customerDetails.creditLimit}
-                        </span>
-                      </div>
-                      <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full transition-all duration-300 ${
-                            limitPercentage >= 90
-                              ? 'bg-rose-600'
-                              : limitPercentage >= 70
-                              ? 'bg-amber-500'
-                              : 'bg-emerald-500'
-                          }`}
-                          style={{ width: `${limitPercentage}%` }}
-                        />
-                      </div>
+                  {/* Entries */}
+                  <div className="flex-1 overflow-y-auto">
+                    <div className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)_110px_110px_110px_44px] gap-2 px-6 py-3 bg-slate-50 border-b border-slate-100 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+                      <span>Entry</span><span className="text-right text-rose-600">Credit</span><span className="text-right text-green-700">Paid</span><span className="text-right">Balance</span><span />
                     </div>
-                  )}
-
-                  {/* Bottom Big Action Buttons */}
-                  <div className="grid grid-cols-2 gap-3 pt-1">
-                    <button
-                      onClick={() => handleOpenAddModal('GIVE_CREDIT', customerDetails)}
-                      className="flex items-center justify-center gap-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-xs py-3 rounded-xl transition-all cursor-pointer shadow-sm hover:shadow"
-                    >
-                      <Plus className="w-4 h-4 stroke-[3]" />
-                      <span>- Udhaar Diya (You Gave Goods/Cash)</span>
-                    </button>
-                    <button
-                      onClick={() => handleOpenAddModal('PAYMENT_RECEIVED', customerDetails)}
-                      className="flex items-center justify-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-xs py-3 rounded-xl transition-all cursor-pointer shadow-sm hover:shadow"
-                    >
-                      <Plus className="w-4 h-4 stroke-[3]" />
-                      <span>+ Jama Mila (You Received Payment)</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Printable Official Statement Section */}
-                <div className="flex-1 overflow-y-auto p-4 md:p-6 pb-24 md:pb-6 print:p-0">
-                  {/* Statement Container */}
-                  <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden print:border-none print:shadow-none">
-                    {/* Header in Print Mode Only */}
-                    <div className="hidden print:block p-6 border-b border-black text-center space-y-1">
-                      <h2 className="text-xl font-black">{storeInfo?.name || 'Kirana Store'}</h2>
-                      <p className="text-xs">{storeInfo?.phone ? `Phone: ${storeInfo.phone}` : ''} • Statement of Account</p>
-                      <p className="text-xs font-bold mt-2">Customer: {customerDetails.name} ({customerDetails.mobile})</p>
-                    </div>
-
-                    {/* Table Column Titles */}
-                    <div className="bg-slate-50 px-5 py-3 border-b border-slate-200 grid grid-cols-12 text-[11px] font-black uppercase tracking-wider text-slate-500">
-                      <div className="col-span-5 md:col-span-5">Date & Particulars</div>
-                      <div className="col-span-3 text-right text-rose-600">Udhaar Diya (-)</div>
-                      <div className="col-span-3 text-right text-emerald-600">Jama Mila (+)</div>
-                      <div className="col-span-1 text-right print:hidden">Action</div>
-                    </div>
-
-                    {/* Entries List */}
-                    <div className="divide-y divide-slate-100">
-                      {loadingDetails ? (
-                        <div className="p-8 text-center text-xs text-slate-400 font-bold animate-pulse">
-                          Passbook update ho rahi hai...
-                        </div>
-                      ) : transactions.length === 0 ? (
-                        <div className="p-14 text-center space-y-2">
-                          <FileText className="w-8 h-8 text-slate-300 mx-auto" />
-                          <p className="text-xs font-bold text-slate-700">
-                            Is grahak ka koi purana lena-dena nahi hai
-                          </p>
-                          <p className="text-[11px] text-slate-400">
-                            Naya hisaab likhne ke liye upar diye gaye buttons ka upyog karein
-                          </p>
-                        </div>
-                      ) : (
-                        transactions.map((tx) => {
-                          const isCredit = tx.type === 'GIVE_CREDIT';
-                          return (
-                            <div
-                              key={tx.id}
-                              className="px-5 py-3.5 grid grid-cols-12 items-center hover:bg-slate-50/70 transition-all text-xs"
-                            >
-                              {/* Date & Note */}
-                              <div className="col-span-5 md:col-span-5 min-w-0 pr-2">
-                                <div className="font-black text-slate-900 truncate">
-                                  {tx.description || (isCredit ? 'उधार सामान' : 'नगद भुगतान')}
-                                </div>
-                                <div className="text-[11px] text-slate-400 font-semibold flex items-center gap-1.5 mt-0.5">
-                                  <Clock className="w-3 h-3 text-slate-400" />
-                                  <span>
-                                    {new Date(tx.createdAt).toLocaleDateString('en-IN', {
-                                      day: '2-digit',
-                                      month: 'short',
-                                      year: 'numeric',
-                                    })}
-                                  </span>
-                                  <span>•</span>
-                                  <span>
-                                    {new Date(tx.createdAt).toLocaleTimeString([], {
-                                      hour: '2-digit',
-                                      minute: '2-digit',
-                                    })}
-                                  </span>
-                                </div>
-                                {tx.order?.billNumber && (
-                                  <span className="inline-block mt-1 text-[9px] font-black bg-blue-50 text-blue-700 px-2 py-0.5 rounded border border-blue-200">
-                                    POS Bill #{tx.order.billNumber}
-                                  </span>
-                                )}
-                              </div>
-
-                              {/* Udhaar Diya (Gave) */}
-                              <div className="col-span-3 text-right pr-2">
-                                {isCredit ? (
-                                  <span className="font-black text-rose-600 text-sm">
-                                    ₹{tx.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                                  </span>
-                                ) : (
-                                  <span className="text-slate-300 font-bold">-</span>
-                                )}
-                              </div>
-
-                              {/* Jama Mila (Got) */}
-                              <div className="col-span-3 text-right pr-2">
-                                {!isCredit ? (
-                                  <span className="font-black text-emerald-600 text-sm">
-                                    ₹{tx.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                                  </span>
-                                ) : (
-                                  <span className="text-slate-300 font-bold">-</span>
-                                )}
-                              </div>
-
-                              {/* Action */}
-                              <div className="col-span-1 text-right print:hidden">
-                                <button
-                                  onClick={() => handleDeleteTransaction(tx.id)}
-                                  className="text-slate-300 hover:text-rose-600 p-1.5 rounded transition-colors cursor-pointer"
-                                  title="Delete entry"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              </div>
+                    {loadingDetails && transactions.length === 0 && <div className="py-14 text-center"><Loader2 className="w-6 h-6 text-brand-600 animate-spin mx-auto" /></div>}
+                    {!loadingDetails && transactions.length === 0 && <p className="py-14 text-center text-sm text-slate-500">No entries yet.</p>}
+                    {withRunning.map((tx) => {
+                      const give = tx.type === 'GIVE_CREDIT';
+                      const overdue = give && tx.dueDate && new Date(tx.dueDate) < new Date() && customerDetails.balance > 0;
+                      return (
+                        <div key={tx.id} className="group grid grid-cols-[minmax(0,1fr)_110px_110px_110px_44px] gap-2 items-center px-6 py-3.5 border-b border-slate-100 hover:bg-[#fffbf0]">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className={`h-10 w-10 shrink-0 rounded-xl flex items-center justify-center ${give ? 'bg-rose-50 text-rose-600' : 'bg-green-50 text-green-600'}`}>{give ? <ArrowUpRight className="w-[18px] h-[18px]" /> : <ArrowDownLeft className="w-[18px] h-[18px]" />}</span>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-slate-900 truncate">{tx.description || (give ? 'Credit given' : 'Payment received')}</p>
+                              <p className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5">
+                                {fmtDate(tx.createdAt)} · {fmtTime(tx.createdAt)}
+                                {tx.order?.billNumber && <span className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600">#{tx.order.billNumber}</span>}
+                                {tx.dueDate && give && <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${overdue ? 'bg-rose-600 text-white' : 'bg-amber-50 text-amber-800'}`}>Due {fmtDate(tx.dueDate)}</span>}
+                              </p>
                             </div>
-                          );
-                        })
-                      )}
-                    </div>
-
-                    {/* Statement Total Footer */}
-                    <div className="bg-slate-50 px-5 py-3.5 border-t border-slate-200 grid grid-cols-12 text-xs font-black">
-                      <div className="col-span-5 text-slate-700">Total Net Balance:</div>
-                      <div className="col-span-3 text-right text-rose-600">
-                        ₹{customerDetails.totalGave.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </div>
-                      <div className="col-span-3 text-right text-emerald-600">
-                        ₹{customerDetails.totalGot.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </div>
-                      <div className="col-span-1 print:hidden" />
-                    </div>
+                          </div>
+                          <span className="text-right text-[15px] font-extrabold tabular-nums text-rose-600">{give ? inr(tx.amount) : ''}</span>
+                          <span className="text-right text-[15px] font-extrabold tabular-nums text-green-700">{!give ? inr(tx.amount) : ''}</span>
+                          <span className={`text-right text-sm font-bold tabular-nums ${tx.running > 0 ? 'text-slate-900' : 'text-green-700'}`}>{inr(tx.running)}{tx.running < 0 ? ' adv' : ''}</span>
+                          <button onClick={() => handleDeleteTransaction(tx.id)} aria-label="Delete entry" className="h-9 w-9 rounded-xl text-slate-300 hover:text-rose-600 hover:bg-rose-50 opacity-0 group-hover:opacity-100 focus:opacity-100 flex items-center justify-center cursor-pointer transition no-print"><Trash2 className="w-4 h-4" /></button>
+                        </div>
+                      );
+                    })}
                   </div>
-                </div>
-              </>
-            ) : (
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-400 space-y-3">
-                <div className="w-16 h-16 rounded-3xl bg-white border border-slate-200 flex items-center justify-center shadow-sm">
-                  <BookOpen className="w-8 h-8 text-slate-300" />
-                </div>
-                <h3 className="text-sm font-black text-slate-800">Koi Grahak Chunein</h3>
-                <p className="text-xs text-slate-500 max-w-sm font-medium">
-                  Bayen (left) taraf se kisi bhi grahak par click karein unka poora hisaab dekhne, WhatsApp reminder bhejne aur UPI QR generate karne ke liye.
-                </p>
-              </div>
-            )}
+
+                  <div className="shrink-0 grid grid-cols-3 border-t border-slate-100 bg-slate-50/70 text-center">
+                    <div className="py-3.5"><p className="text-xs text-slate-500">Total credit</p><p className="text-base font-extrabold text-rose-600 tabular-nums">{inr(customerDetails.totalGave)}</p></div>
+                    <div className="py-3.5 border-x border-slate-100"><p className="text-xs text-slate-500">Total paid</p><p className="text-base font-extrabold text-green-700 tabular-nums">{inr(customerDetails.totalGot)}</p></div>
+                    <div className="py-3.5"><p className="text-xs text-slate-500">Balance</p><p className="text-base font-extrabold tabular-nums">{inr(customerDetails.balance)}</p></div>
+                  </div>
+                </>
+              )}
+            </section>
           </div>
         </div>
       </div>
 
-      {/* ─── MODAL 1: ADD / RECORD TRANSACTION MODAL ─── */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            {/* Header */}
-            <div
-              className={`px-6 py-4 flex items-center justify-between text-white ${
-                modalType === 'GIVE_CREDIT' ? 'bg-rose-600' : 'bg-emerald-600'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <span className="text-lg">
-                  {modalType === 'GIVE_CREDIT' ? '🔴' : '🟢'}
-                </span>
-                <h3 className="text-base font-black tracking-tight">
-                  {modalType === 'GIVE_CREDIT'
-                    ? 'Udhaar Diya (You Gave Goods/Cash)'
-                    : 'Payment Jama (You Received Payment)'}
-                </h3>
-              </div>
-              <button
-                onClick={() => setShowAddModal(false)}
-                className="text-white/80 hover:text-white cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Form */}
-            <form onSubmit={handleSubmitTransaction} className="p-6 space-y-4">
-              {/* Type Switcher */}
-              <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
-                <button
-                  type="button"
-                  onClick={() => setModalType('GIVE_CREDIT')}
-                  className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
-                    modalType === 'GIVE_CREDIT'
-                      ? 'bg-rose-600 text-white font-black shadow-sm'
-                      : 'text-slate-600'
-                  }`}
-                >
-                  Udhaar Diya (-)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setModalType('PAYMENT_RECEIVED')}
-                  className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
-                    modalType === 'PAYMENT_RECEIVED'
-                      ? 'bg-emerald-600 text-white font-black shadow-sm'
-                      : 'text-slate-600'
-                  }`}
-                >
-                  Jama Mila (+)
-                </button>
-              </div>
-
-              {/* Customer Inputs */}
-              <div className="space-y-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">
-                <div>
-                  <label className="text-[11px] font-black uppercase text-slate-500 block mb-1">
-                    Grahak Ka Mobile Number *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    maxLength={10}
-                    placeholder="9876543210"
-                    value={customerMobileInput}
-                    onChange={(e) => setCustomerMobileInput(e.target.value.replace(/\D/g, ''))}
-                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-slate-800"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-black uppercase text-slate-500 block mb-1">
-                    Grahak Ka Naam *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ramesh Sharma"
-                    value={customerNameInput}
-                    onChange={(e) => setCustomerNameInput(e.target.value)}
-                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-slate-800"
-                  />
-                </div>
-              </div>
-
-              {/* Amount Input & Quick Chips */}
-              <div>
-                <label className="text-[11px] font-black uppercase text-slate-500 block mb-1">
-                  Raashi (Amount in ₹) *
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-2.5 font-black text-slate-400 text-base">
-                    ₹
-                  </span>
-                  <input
-                    type="number"
-                    step="any"
-                    required
-                    placeholder="0.00"
-                    value={amountInput}
-                    onChange={(e) => setAmountInput(e.target.value)}
-                    className="w-full bg-white border border-slate-300 rounded-xl pl-8 pr-4 py-2.5 text-lg font-black text-slate-900 outline-none focus:border-slate-800"
-                  />
-                </div>
-
-                {/* Quick Amount Pills */}
-                <div className="flex gap-1.5 mt-2 overflow-x-auto pb-1">
-                  {[100, 200, 500, 1000, 2000].map((chip) => (
-                    <button
-                      key={chip}
-                      type="button"
-                      onClick={() => addQuickAmount(chip)}
-                      className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-black cursor-pointer transition-colors"
-                    >
-                      +₹{chip}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Notes / Description */}
-              <div>
-                <label className="text-[11px] font-black uppercase text-slate-500 block mb-1">
-                  Description / Saaman Ki Jankari
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. 5kg atta, dal, tel ya cash"
-                  value={notesInput}
-                  onChange={(e) => setNotesInput(e.target.value)}
-                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-slate-800"
-                />
-
-                {/* Quick Note Pills */}
-                <div className="flex gap-1.5 mt-1.5 overflow-x-auto pb-1">
-                  {modalType === 'GIVE_CREDIT'
-                    ? ['राशन सामान', 'दूध व ब्रेड', 'तेल व आटा', 'महीने का उधार'].map((note) => (
-                        <button
-                          key={note}
-                          type="button"
-                          onClick={() => setNotesInput(note)}
-                          className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-bold cursor-pointer"
-                        >
-                          {note}
-                        </button>
-                      ))
-                    : ['नगद कैश', 'PhonePe / GPay', 'बैंक ट्रांसफर'].map((note) => (
-                        <button
-                          key={note}
-                          type="button"
-                          onClick={() => setNotesInput(note)}
-                          className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-bold cursor-pointer"
-                        >
-                          {note}
-                        </button>
-                      ))}
-                </div>
-              </div>
-
-              {/* Due Date (For Udhaar Diya) */}
-              {modalType === 'GIVE_CREDIT' && (
-                <div>
-                  <label className="text-[11px] font-black uppercase text-slate-500 block mb-1">
-                    Payment Due Date (Kab tak dega?)
-                  </label>
-                  <input
-                    type="date"
-                    value={dueDateInput}
-                    onChange={(e) => setDueDateInput(e.target.value)}
-                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-slate-800"
-                  />
-                  <div className="flex gap-1.5 mt-1.5">
-                    {[
-                      { label: '3 Din', days: 3 },
-                      { label: '7 Din', days: 7 },
-                      { label: '15 Din', days: 15 },
-                      { label: '1 Mahina', days: 30 },
-                    ].map((d) => (
-                      <button
-                        key={d.label}
-                        type="button"
-                        onClick={() => setQuickDueDate(d.days)}
-                        className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-bold cursor-pointer"
-                      >
-                        {d.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Submit Buttons */}
-              <div className="pt-2 flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="flex-1 py-3 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className={`flex-1 py-3 text-xs font-black text-white rounded-xl shadow-lg transition-all cursor-pointer ${
-                    modalType === 'GIVE_CREDIT'
-                      ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/30'
-                      : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30'
-                  }`}
-                >
-                  {submitting ? 'Save ho raha hai...' : 'Hisaab Save Karein'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ─── MODAL 2: LIVE UPI QR CODE MODAL ─── */}
-      {showQrModal && qrCodeDataUrl && (
-        <div className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full shadow-2xl overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-150 p-6 text-center space-y-4">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-              <span className="text-xs font-black uppercase text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                📲 Live UPI Payment QR
-              </span>
-              <button
-                onClick={() => setShowQrModal(false)}
-                className="text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div>
-              <h3 className="text-base font-black text-slate-900">
-                {storeInfo?.name || 'Ramprasad Kirana Store'}
-              </h3>
-              <p className="text-xs text-slate-500 font-semibold mt-0.5">
-                Scan with any UPI App (GPay, PhonePe, Paytm)
-              </p>
-            </div>
-
-            {/* QR Code Canvas */}
-            <div className="p-3 bg-white border-2 border-slate-900 rounded-2xl shadow-inner inline-block mx-auto">
-              <img src={qrCodeDataUrl} alt="UPI QR Code" className="w-56 h-56 mx-auto" />
-            </div>
-
-            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800">
-              Bhugtan Raashi: <span className="text-emerald-700 font-black text-base">₹{customerDetails?.balance}</span>
-            </div>
-
-            <button
-              onClick={() => {
-                setShowQrModal(false);
-                showToast('QR Code dismiss ho gaya', 'success');
-              }}
-              className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow cursor-pointer"
-            >
-              Theek Hai (Close)
+      {/* Give credit / Payment received */}
+      <Modal
+        open={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        title={isGive ? 'Give credit' : 'Record payment'}
+        subtitle={targetCustomerId ? customerNameInput : isGive ? 'Add an amount to a customer’s ledger' : 'Reduce a customer’s balance'}
+        icon={isGive ? ArrowUpRight : ArrowDownLeft}
+        accent={isGive ? 'rose' : 'green'}
+        footer={
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" onClick={() => setShowAddModal(false)} className={btnSecondary}>Cancel</button>
+            <button type="submit" form="credit-form" disabled={submitting} className={`h-12 rounded-2xl text-white text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors ${isGive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-green-600 hover:bg-green-700'}`}>
+              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} {isGive ? 'Save credit' : 'Save payment'}
             </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <form id="credit-form" onSubmit={handleSubmitTransaction} className="space-y-5">
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
+            <button type="button" onClick={() => { setModalType('GIVE_CREDIT'); setNotesInput('Groceries'); }} className={`h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${isGive ? 'bg-rose-600 text-white shadow' : 'text-slate-600'}`}><ArrowUpRight className="w-4 h-4" /> Credit given</button>
+            <button type="button" onClick={() => { setModalType('PAYMENT_RECEIVED'); setNotesInput('Payment received'); }} className={`h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${!isGive ? 'bg-green-600 text-white shadow' : 'text-slate-600'}`}><ArrowDownLeft className="w-4 h-4" /> Payment received</button>
+          </div>
 
-      {/* ─── MODAL 3: MULTI-TONE WHATSAPP REMINDER SHEET ─── */}
-      {showReminderModal && customerDetails && (
-        <div className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            {/* Header */}
-            <div className="bg-gradient-to-r from-emerald-600 to-teal-700 px-6 py-4 flex items-center justify-between text-white">
-              <div className="flex items-center gap-2">
-                <MessageSquare className="w-5 h-5 fill-white" />
-                <h3 className="text-base font-black tracking-tight">
-                  WhatsApp Payment Reminder ({customerDetails.name})
-                </h3>
-              </div>
-              <button
-                onClick={() => setShowReminderModal(false)}
-                className="text-white/80 hover:text-white cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+          {targetCustomerId ? (
+            <div className="flex items-center gap-3 rounded-2xl bg-slate-50 ring-1 ring-slate-100 p-3.5">
+              <span className="h-11 w-11 rounded-xl bg-brand-gradient text-white flex items-center justify-center font-extrabold">{initials(customerNameInput)}</span>
+              <div className="min-w-0 flex-1"><p className="font-bold truncate">{customerNameInput}</p><p className="text-sm text-slate-500">+91 {customerMobileInput}</p></div>
+              <button type="button" onClick={() => { setTargetCustomerId(''); setCustomerNameInput(''); setCustomerMobileInput(''); }} className="text-sm font-bold text-brand-700 cursor-pointer">Change</button>
             </div>
-
-            <div className="p-6 space-y-4">
-              {/* Tone Selection Tabs */}
+          ) : (
+            <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-[11px] font-black uppercase text-slate-500 block mb-1.5">
-                  Reminder Tone Chunein:
-                </label>
-                <div className="grid grid-cols-3 gap-2 text-xs font-bold">
-                  {[
-                    { id: 'gentle', label: '🙏 Vinamra (Gentle)' },
-                    { id: 'firm', label: '⚠️ Tareekh Paar (Firm)' },
-                    { id: 'detailed', label: '🧾 Detailed Hisaab' },
-                  ].map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setSelectedReminderTone(t.id as any)}
-                      className={`py-2 px-2 rounded-xl text-center transition-all cursor-pointer border ${
-                        selectedReminderTone === t.id
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-400 font-black shadow-sm'
-                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
+                <label className={fieldLabel}>Mobile number</label>
+                <div className="flex items-center h-12 rounded-2xl bg-white ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-brand-500">
+                  <span className="pl-4 pr-2 text-sm font-semibold text-slate-400">+91</span>
+                  <input value={customerMobileInput} onChange={(e) => setCustomerMobileInput(e.target.value.replace(/\D/g, '').slice(0, 10))} inputMode="numeric" placeholder="98765 43210" className="flex-1 h-full bg-transparent outline-none text-[15px] tabular-nums" />
                 </div>
               </div>
-
-              {/* Editable Message Preview */}
               <div>
-                <label className="text-[11px] font-black uppercase text-slate-500 block mb-1">
-                  Message Preview (Bhejne se pehle badal bhi sakte hain):
-                </label>
-                <textarea
-                  rows={6}
-                  value={customReminderText}
-                  onChange={(e) => setCustomReminderText(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-2xl p-3.5 text-xs font-medium text-slate-900 outline-none focus:bg-white focus:border-emerald-600 transition-all font-mono leading-relaxed"
-                />
+                <label className={fieldLabel}>Customer name</label>
+                <input value={customerNameInput} onChange={(e) => setCustomerNameInput(e.target.value)} placeholder="e.g. Ramesh Kumar" className={fieldInput} />
               </div>
+              <p className="sm:col-span-2 -mt-2 text-xs text-slate-500">New numbers are saved as new customers automatically.</p>
+            </div>
+          )}
 
-              {/* Action Buttons */}
-              <div className="flex gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={handleCopyReminder}
-                  className="flex items-center justify-center gap-1.5 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl cursor-pointer transition-colors"
-                >
-                  {copiedReminder ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-                  <span>{copiedReminder ? 'Copied!' : 'Copy Text'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleLaunchWhatsApp}
-                  className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-lg shadow-emerald-600/30 cursor-pointer transition-all"
-                >
-                  <MessageSquare className="w-4 h-4 fill-white" />
-                  <span>Send on WhatsApp</span>
-                </button>
-              </div>
+          <div>
+            <label className={fieldLabel}>Amount</label>
+            <div className={`flex items-center h-16 rounded-2xl ring-2 ${isGive ? 'ring-rose-200 focus-within:ring-rose-500' : 'ring-green-200 focus-within:ring-green-500'} bg-white`}>
+              <span className="pl-5 pr-2 text-2xl font-extrabold text-slate-400">₹</span>
+              <input autoFocus value={amountInput} onChange={(e) => setAmountInput(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" placeholder="0" className="flex-1 h-full bg-transparent outline-none text-3xl font-extrabold tabular-nums" />
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {[50, 100, 200, 500, 1000].map((v) => (
+                <button key={v} type="button" onClick={() => addQuickAmount(v)} className="h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-bold tabular-nums cursor-pointer">+₹{v}</button>
+              ))}
+              {!isGive && customerDetails && targetCustomerId === customerDetails.id && customerDetails.balance > 0 && (
+                <button type="button" onClick={() => setAmountInput(String(customerDetails.balance))} className="h-9 px-3.5 rounded-xl bg-green-50 text-green-700 ring-1 ring-green-200 text-sm font-bold cursor-pointer">Full {inr(customerDetails.balance)}</button>
+              )}
             </div>
           </div>
-        </div>
-      )}
 
-      {/* ─── MODAL 4: EDIT CUSTOMER LIMIT & DETAILS ─── */}
-      {showEditCustomerModal && customerDetails && (
-        <div className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full shadow-2xl overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-150 p-6 space-y-4">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-black text-slate-900">
-                Customer Details & Limit
-              </h3>
-              <button
-                onClick={() => setShowEditCustomerModal(false)}
-                className="text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="text-[11px] font-black uppercase text-slate-500 block mb-1">
-                  Customer Name
-                </label>
-                <input
-                  type="text"
-                  value={editNameInput}
-                  onChange={(e) => setEditNameInput(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-slate-800"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-black uppercase text-slate-500 block mb-1">
-                  Credit Limit (₹)
-                </label>
-                <input
-                  type="number"
-                  value={editLimitInput}
-                  onChange={(e) => setEditLimitInput(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-slate-800"
-                />
-                <p className="text-[10px] text-slate-400 mt-1">
-                  Is limit ke baad dukaandar ko warning milegi
-                </p>
+          {!isGive && (
+            <div>
+              <label className={fieldLabel}>Paid by</label>
+              <div className="grid grid-cols-3 gap-2">
+                {([['CASH', 'Cash', Banknote], ['UPI', 'UPI', Smartphone], ['BANK', 'Bank', Landmark]] as const).map(([k, l, Ic]) => (
+                  <button key={k} type="button" onClick={() => setPaymentMethodInput(k)} className={`h-12 rounded-2xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer ring-1 transition ${paymentMethodInput === k ? 'bg-night-900 text-white ring-night-900' : 'bg-white ring-slate-200 text-slate-700 hover:ring-slate-300'}`}><Ic className="w-4 h-4" /> {l}</button>
+                ))}
               </div>
             </div>
+          )}
 
-            <div className="pt-2 flex gap-2">
-              <button
-                type="button"
-                onClick={() => setShowEditCustomerModal(false)}
-                className="flex-1 py-2.5 bg-slate-100 text-slate-600 font-bold text-xs rounded-xl"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await api.post('/customers', {
-                      mobile: customerDetails.mobile,
-                      name: editNameInput.trim(),
-                    });
-                    showToast('Customer update ho gaya!', 'success');
-                    setShowEditCustomerModal(false);
-                    fetchCustomerDetails(customerDetails.id);
-                    fetchKhataData();
-                  } catch (e) {
-                    showToast('Update nahi ho paya', 'error');
-                  }
-                }}
-                className="flex-1 py-2.5 bg-slate-900 text-white font-bold text-xs rounded-xl"
-              >
-                Save
-              </button>
+          <div>
+            <label className={fieldLabel}>Note</label>
+            <input value={notesInput} onChange={(e) => setNotesInput(e.target.value)} placeholder={isGive ? 'What was bought?' : 'Optional note'} className={fieldInput} />
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {(isGive ? ['Groceries', 'Milk & dairy', 'Monthly ration', 'Cash loan'] : ['Payment received', 'Part payment', 'Full settlement']).map((n) => (
+                <button key={n} type="button" onClick={() => setNotesInput(n)} className={`h-8 px-3 rounded-lg text-xs font-bold cursor-pointer transition-colors ${notesInput === n ? 'bg-brand-100 text-brand-800' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{n}</button>
+              ))}
             </div>
           </div>
+
+          {isGive && (
+            <div>
+              <label className={fieldLabel}>Due date <span className="font-normal text-slate-400">(optional)</span></label>
+              <div className="flex flex-wrap items-center gap-2">
+                <input type="date" value={dueDateInput} onChange={(e) => setDueDateInput(e.target.value)} className={`${fieldInput} max-w-[200px]`} />
+                {[[7, '1 week'], [15, '15 days'], [30, '1 month']].map(([d, l]) => (
+                  <button key={d} type="button" onClick={() => setQuickDueDate(d as number)} className="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer">{l}</button>
+                ))}
+              </div>
+            </div>
+          )}
+        </form>
+      </Modal>
+
+      {/* UPI QR */}
+      <Modal open={showQrModal && !!qrCodeDataUrl && !!customerDetails} onClose={() => setShowQrModal(false)} title="Collect by UPI" subtitle={customerDetails ? `${customerDetails.name} · ${inr(customerDetails.balance)} due` : ''} icon={QrCode} size="sm"
+        footer={<div className="grid grid-cols-2 gap-3">
+          <button onClick={() => setShowQrModal(false)} className={btnSecondary}>Close</button>
+          <button onClick={() => { setShowQrModal(false); handleOpenAddModal('PAYMENT_RECEIVED'); setPaymentMethodInput('UPI'); if (customerDetails) setAmountInput(String(customerDetails.balance)); }} className={btnPrimary}><Check className="w-4 h-4" /> Mark as paid</button>
+        </div>}>
+        <div className="text-center">
+          {qrCodeDataUrl && <img src={qrCodeDataUrl} alt="UPI payment QR code" className="mx-auto w-60 h-60 rounded-3xl ring-1 ring-slate-200 p-2" />}
+          <p className="mt-4 text-4xl font-extrabold tabular-nums">{customerDetails ? inr(customerDetails.balance) : ''}</p>
+          <p className="mt-1 text-sm text-slate-500">Ask the customer to scan with any UPI app</p>
+          <p className="mt-3 inline-flex rounded-full bg-slate-100 px-3 py-1 font-mono text-xs text-slate-600">{storeInfo?.upiId}</p>
         </div>
-      )}
+      </Modal>
+
+      {/* WhatsApp reminder */}
+      <Modal open={showReminderModal && !!customerDetails} onClose={() => setShowReminderModal(false)} title="Send reminder" subtitle={customerDetails ? `${customerDetails.name} · +91 ${customerDetails.mobile}` : ''} icon={MessageSquare} accent="green" size="md"
+        footer={<div className="grid grid-cols-2 gap-3">
+          <button onClick={handleCopyReminder} className={btnSecondary}>{copiedReminder ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />} {copiedReminder ? 'Copied' : 'Copy text'}</button>
+          <button onClick={handleLaunchWhatsApp} className="h-12 rounded-2xl bg-[#25D366] hover:bg-[#1fbd5a] text-white text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer transition-colors"><Send className="w-4 h-4" /> Open WhatsApp</button>
+        </div>}>
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1 flex-1 min-w-[260px]">
+              {([['gentle', 'Gentle'], ['firm', 'Firm'], ['detailed', 'Statement']] as const).map(([k, l]) => (
+                <button key={k} onClick={() => setSelectedReminderTone(k)} className={`h-10 rounded-xl text-sm font-bold cursor-pointer transition-colors ${selectedReminderTone === k ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>{l}</button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
+              {([['hi', 'हिन्दी'], ['en', 'English']] as const).map(([k, l]) => (
+                <button key={k} onClick={() => setReminderLang(k)} className={`h-10 px-3 rounded-xl text-sm font-bold cursor-pointer transition-colors ${reminderLang === k ? 'bg-night-900 text-white' : 'text-slate-500'}`}>{l}</button>
+              ))}
+            </div>
+          </div>
+          <div className="rounded-3xl bg-[#e7ddd3] p-4">
+            <div className="ml-auto max-w-[92%] rounded-2xl rounded-tr-sm bg-[#d9fdd3] p-3 shadow-sm">
+              <textarea value={customReminderText} onChange={(e) => setCustomReminderText(e.target.value)} rows={8} className="w-full bg-transparent outline-none resize-none text-sm leading-relaxed text-slate-900" aria-label="Reminder message" />
+            </div>
+          </div>
+          <p className="text-xs text-slate-500">You can edit the message before sending.</p>
+        </div>
+      </Modal>
+
+      {/* Edit customer */}
+      <Modal open={showEditCustomerModal && !!customerDetails} onClose={() => setShowEditCustomerModal(false)} title="Edit customer" subtitle={customerDetails ? `+91 ${customerDetails.mobile}` : ''} icon={Edit3} size="sm"
+        footer={<div className="grid grid-cols-2 gap-3">
+          <button onClick={() => setShowEditCustomerModal(false)} className={btnSecondary}>Cancel</button>
+          <button onClick={saveCustomer} disabled={savingCustomer} className={btnPrimary}>{savingCustomer ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Save</button>
+        </div>}>
+        <div className="space-y-5">
+          <div>
+            <label className={fieldLabel}>Name</label>
+            <input value={editNameInput} onChange={(e) => setEditNameInput(e.target.value)} className={fieldInput} />
+          </div>
+          <div>
+            <label className={fieldLabel}>Credit limit</label>
+            <div className="flex items-center h-12 rounded-2xl bg-white ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-brand-500">
+              <span className="pl-4 pr-2 font-bold text-slate-400">₹</span>
+              <input value={editLimitInput} onChange={(e) => setEditLimitInput(e.target.value.replace(/[^\d]/g, ''))} inputMode="numeric" placeholder="5000" className="flex-1 h-full bg-transparent outline-none text-[15px] tabular-nums" />
+            </div>
+            <div className="mt-2.5 flex gap-2">
+              {[1000, 2000, 5000, 10000].map((v) => <button key={v} type="button" onClick={() => setEditLimitInput(String(v))} className="h-8 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer tabular-nums">{inr(v)}</button>)}
+            </div>
+            <p className="mt-2 text-xs text-slate-500">You'll be warned at the counter when this customer gets close to the limit.</p>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
