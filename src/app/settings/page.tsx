@@ -207,7 +207,7 @@ export default function SettingsPage() {
                 <SettingsIcon className="w-5 h-5 text-emerald-400" />
               </div>
               <div>
-                <h1 className="text-xl font-black text-slate-900 m-0 leading-tight">
+                <h1 className="font-display text-2xl font-medium text-slate-900 m-0 leading-tight">
                   Store & Hardware Settings
                 </h1>
                 <p className="text-xs text-slate-500 font-medium m-0 mt-0.5">
@@ -293,7 +293,7 @@ export default function SettingsPage() {
         <div className="px-6 py-6 max-w-4xl">
           {/* TAB 1: STORE & UPI */}
           {activeTab === 'store' && (
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
               <div className="p-6 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-black text-slate-900 m-0 flex items-center gap-2">
@@ -309,7 +309,7 @@ export default function SettingsPage() {
               <form onSubmit={handleSaveStoreProfile} className="p-6 md:p-8 space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-2">
+                    <label className="block text-xs font-black text-slate-700 mb-2">
                       Dukaan Ka Naam (Store Name) *
                     </label>
                     <div className="relative">
@@ -326,7 +326,7 @@ export default function SettingsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-2">
+                    <label className="block text-xs font-black text-slate-700 mb-2">
                       WhatsApp / Helpline Number *
                     </label>
                     <div className="relative">
@@ -344,7 +344,7 @@ export default function SettingsPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-2">
+                    <label className="block text-xs font-black text-slate-700 mb-2">
                       Store UPI ID / VPA (For Dynamic QR Code) *
                     </label>
                     <div className="relative">
@@ -363,7 +363,7 @@ export default function SettingsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-2">
+                    <label className="block text-xs font-black text-slate-700 mb-2">
                       GSTIN Number (Optional)
                     </label>
                     <div className="relative">
@@ -381,7 +381,7 @@ export default function SettingsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-2">
+                  <label className="block text-xs font-black text-slate-700 mb-2">
                     Dukaan Ka Pata (Address)
                   </label>
                   <div className="relative">
@@ -397,7 +397,7 @@ export default function SettingsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-2">
+                  <label className="block text-xs font-black text-slate-700 mb-2">
                     Thermal Receipt Footer Note
                   </label>
                   <input
@@ -431,7 +431,7 @@ export default function SettingsPage() {
 
           {/* TAB 2: HARDWARE & PRINTER */}
           {activeTab === 'hardware' && (
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
               <div className="p-6 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white">
                 <h2 className="text-base font-black text-slate-900 m-0 flex items-center gap-2">
                   <Printer className="w-5 h-5 text-blue-600" />
@@ -445,7 +445,7 @@ export default function SettingsPage() {
               <form onSubmit={handleSaveHardware} className="p-6 md:p-8 space-y-6">
                 {/* Paper Size */}
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-3">
+                  <label className="block text-xs font-black text-slate-700 mb-3">
                     Receipt Printer Paper Width
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -550,7 +550,7 @@ export default function SettingsPage() {
 
           {/* TAB 3: UDHAAR KHATA POLICY */}
           {activeTab === 'credit' && (
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
               <div className="p-6 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white">
                 <h2 className="text-base font-black text-slate-900 m-0 flex items-center gap-2">
                   <BookOpen className="w-5 h-5 text-amber-600" />
@@ -563,7 +563,7 @@ export default function SettingsPage() {
 
               <div className="p-6 md:p-8 space-y-6">
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-2">
+                  <label className="block text-xs font-black text-slate-700 mb-2">
                     Default Credit Limit (Naye Grahak Ke Liye)
                   </label>
                   <div className="relative max-w-xs">
@@ -582,7 +582,7 @@ export default function SettingsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-2">
+                  <label className="block text-xs font-black text-slate-700 mb-2">
                     Preferred WhatsApp Reminder Tone
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -661,7 +661,7 @@ export default function SettingsPage() {
 
           {/* TAB 4: SECURITY */}
           {activeTab === 'security' && (
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
               <div className="p-6 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white">
                 <h2 className="text-base font-black text-slate-900 m-0 flex items-center gap-2">
                   <Shield className="w-5 h-5 text-violet-600" />
@@ -674,7 +674,7 @@ export default function SettingsPage() {
 
               <form onSubmit={handleChangePassword} className="p-6 md:p-8 space-y-5">
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1.5">
+                  <label className="block text-xs font-black text-slate-700 mb-1.5">
                     Current Password
                   </label>
                   <input
@@ -689,7 +689,7 @@ export default function SettingsPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1.5">
+                    <label className="block text-xs font-black text-slate-700 mb-1.5">
                       New Password
                     </label>
                     <input
@@ -702,7 +702,7 @@ export default function SettingsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1.5">
+                    <label className="block text-xs font-black text-slate-700 mb-1.5">
                       Confirm New Password
                     </label>
                     <input

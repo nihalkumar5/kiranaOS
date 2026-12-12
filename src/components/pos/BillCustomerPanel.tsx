@@ -82,26 +82,26 @@ export default function BillCustomerPanel({ customer, paymentMode, onAttach, onD
     const last = ago(customer.lastVisit);
     const wa = `https://wa.me/91${customer.mobile}`;
     return (
-      <section aria-label="Customer" className="rounded-3xl bg-white ring-1 ring-slate-200/80 shadow-card overflow-hidden">
-        <div className="relative bg-aurora px-4 py-4 text-white">
+      <section aria-label="Customer" className="rounded-2xl bg-white ring-1 ring-slate-200/80 shadow-card overflow-hidden">
+        <div className="relative bg-[#fdf4d8] ring-1 ring-[#ecdcae] px-4 py-4 text-slate-900">
           <div className="flex items-center gap-3">
-            <span className="h-12 w-12 shrink-0 rounded-2xl bg-white text-night-800 flex items-center justify-center text-base font-extrabold shadow-[0_8px_20px_-8px_rgba(0,0,0,0.5)]">
+            <span className="h-12 w-12 shrink-0 rounded-2xl bg-white text-night-800 flex items-center justify-center text-base font-extrabold">
               {initials(customer.name)}
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-[15px] font-extrabold tracking-tight truncate">{customer.name}</p>
-              <p className="flex items-center gap-1.5 text-xs text-brand-200/85 tabular-nums">
+              <p className="flex items-center gap-1.5 text-xs text-slate-600 tabular-nums">
                 <Phone className="w-3 h-3" /> +91 {customer.mobile}
-                <span className="text-brand-200/40">•</span>
+                <span className="text-slate-600">•</span>
                 {visits > 0 ? `${visits} ${visits === 1 ? 'visit' : 'visits'}${last ? ` · last ${last}` : ''}` : 'First visit'}
               </p>
             </div>
             <button onClick={onOpenPicker} title="Change customer (F4)" aria-label="Change customer"
-              className="h-9 w-9 rounded-xl flex items-center justify-center text-brand-100 hover:bg-white/10 cursor-pointer">
+              className="h-9 w-9 rounded-xl flex items-center justify-center text-slate-600 hover:bg-white cursor-pointer">
               <RefreshCw className="w-4 h-4" />
             </button>
             <button onClick={onDetach} title="Remove customer" aria-label="Remove customer"
-              className="h-9 w-9 rounded-xl flex items-center justify-center text-brand-100 hover:bg-white/10 hover:text-rose-300 cursor-pointer">
+              className="h-9 w-9 rounded-xl flex items-center justify-center text-slate-600 hover:bg-white hover:text-rose-300 cursor-pointer">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -161,7 +161,7 @@ export default function BillCustomerPanel({ customer, paymentMode, onAttach, onD
   };
 
   return (
-    <section aria-label="Customer" className="rounded-3xl bg-white ring-1 ring-slate-200/80 shadow-card p-4">
+    <section aria-label="Customer" className="rounded-2xl bg-white ring-1 ring-slate-200/80 shadow-card p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span className="h-9 w-9 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center"><Footprints className="w-4 h-4" /></span>
@@ -215,7 +215,7 @@ export default function BillCustomerPanel({ customer, paymentMode, onAttach, onD
 
       {recent.length > 0 && (
         <div className="mt-3">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 mb-2">Recent customers</p>
+          <p className="text-[10px] font-bold text-slate-400 mb-2">Recent customers</p>
           <div className="flex flex-wrap gap-2">
             {recent.map((c) => (
               <button key={c.id} onClick={() => pick(c)}

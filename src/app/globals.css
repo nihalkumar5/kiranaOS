@@ -9,6 +9,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-jakarta), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-display: var(--font-serif-display), Georgia, 'Times New Roman', serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -105,25 +106,25 @@
   --color-night-800: #1a160f;
   --color-night-700: #2a2318;
 
-  --shadow-card: 0 1px 2px rgba(30, 24, 12, 0.04), 0 4px 16px -4px rgba(30, 24, 12, 0.06);
-  --shadow-lift: 0 2px 4px rgba(30, 24, 12, 0.05), 0 16px 32px -12px rgba(184, 120, 6, 0.28);
+  /* cards are outlined with a ring; no stacked soft shadow on top */
+  --shadow-card: 0 0 #0000;
+  --shadow-lift: 0 1px 2px rgba(30, 24, 12, 0.06);
+
+  /* heavy weights read as template; cap them */
+  --font-weight-extrabold: 700;
+  --font-weight-black: 700;
 }
 
-/* Night sidebar: warm ink black with a soft gold glow */
+/* Dark surface: flat warm ink, no glow */
 .bg-aurora {
-  background:
-    radial-gradient(120% 60% at 0% 0%, rgba(242, 179, 36, 0.20) 0%, transparent 60%),
-    radial-gradient(90% 50% at 100% 100%, rgba(184, 120, 6, 0.28) 0%, transparent 65%),
-    linear-gradient(180deg, #1a160f 0%, #0d0b08 100%);
+  background: #1c1813;
 }
+/* Primary action: one solid gold, dark enough for white text (5.6:1) */
 .bg-brand-gradient {
-  background: linear-gradient(135deg, #d6950d 0%, #b87806 50%, #94600a 100%);
+  background: #925b09;
 }
 .text-brand-gradient {
-  background: linear-gradient(90deg, #fbc94a 0%, #f2b324 55%, #ffe08a 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #b87806;
 }
 
 @media (prefers-color-scheme: dark) {

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -16,7 +16,9 @@ import {
   Store,
   LogOut,
   X,
-  Keyboard
+  Keyboard,
+  PanelLeftClose,
+  PanelLeftOpen
 } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import Logo from '@/components/Logo';
@@ -26,10 +28,14 @@ export default function Sidebar() {
   const pathname = usePathname();
   const { user, store, logout } = useAuth();
   const [showShortcuts, setShowShortcuts] = useState(false);
+  // collapsed = icon-only rail; remembered on this device
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => { setCollapsed(localStorage.getItem('kos_sidebar_collapsed') === '1'); }, []);
+  const toggleCollapsed = () => setCollapsed(c => { localStorage.setItem('kos_sidebar_collapsed', c ? '0' : '1'); return !c; });
 
   const menuItems = [
     { icon: <LayoutDashboard className="w-[18px] h-[18px]" />, label: 'Dashboard', path: '/dashboard' },
-    { icon: <Zap className="w-[18px] h-[18px]" />, label: 'POS Billing', path: '/pos', badge: 'FAST' },
+    { icon: <Zap className="w-[18px] h-[18px]" />, label: 'POS Billing', path: '/pos' },
     { icon: <BookOpen className="w-[18px] h-[18px]" />, label: 'Credit Ledger', path: '/credit', badgeColor: 'bg-amber-100 text-amber-800' },
     { icon: <Boxes className="w-[18px] h-[18px]" />, label: 'Inventory', path: '/inventory' },
     { icon: <BarChart2 className="w-[18px] h-[18px]" />, label: 'Reports', path: '/reports' },
@@ -52,127 +58,106 @@ export default function Sidebar() {
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col flex-shrink-0 sticky top-0 bg-aurora text-white h-screen w-[256px] p-4 justify-between z-30 select-none overflow-hidden">
-        {/* Top: Logo & Store Header */}
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between px-2 pt-1">
-            <Logo size="md" dark />
-            <span className="text-[10px] font-extrabold uppercase tracking-[0.12em] px-2 py-0.5 rounded-full bg-white/10 text-brand-200 ring-1 ring-white/15">
-              Pro
-            </span>
+      <aside className={`hidden md:flex flex-col flex-shrink-0 sticky top-0 h-screen justify-between border-r border-slate-200 bg-[#fbfaf6] text-slate-700 z-30 select-none overflow-hidden transition-[width] duration-200 ease-out ${collapsed ? 'w-[72px] px-3 py-4' : 'w-[248px] p-4'}`}>
+        {/* Top: logo, store, menu */}
+        <div className="flex flex-col gap-5">
+          <div className={`flex items-center pt-1 ${collapsed ? 'flex-col gap-3' : 'justify-between px-2'}`}>
+            {collapsed ? <img src="/icons/kirana/basket.png" alt="KiranaOS" className="h-8 w-8" /> : <Logo size="md" />}
+            <button
+              onClick={toggleCollapsed}
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="cursor-pointer rounded-lg p-2 text-slate-400 transition-colors duration-150 hover:bg-white hover:text-slate-800"
+            >
+              {collapsed ? <PanelLeftOpen className="h-[18px] w-[18px]" /> : <PanelLeftClose className="h-[18px] w-[18px]" />}
+            </button>
           </div>
 
-          {/* Active Store Card */}
-          <div className="bg-white/[0.07] ring-1 ring-white/10 backdrop-blur-sm rounded-2xl p-3 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-[0_6px_16px_-6px_rgba(0,0,0,0.5)] flex-shrink-0">
-              <img src="/icons/kirana/basket.png" alt="" className="w-7 h-7" />
-            </div>
+          <div className={`flex items-center gap-3 rounded-xl bg-white p-2.5 ring-1 ring-slate-200 ${collapsed ? 'hidden' : ''}`}>
+            <img src="/icons/kirana/basket.png" alt="" className="h-9 w-9 shrink-0" />
             <div className="min-w-0 flex-1">
-              <h2 className="text-[13px] font-bold text-white truncate m-0">
-                {store?.name || 'Kirana Supermart'}
-              </h2>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-green-400 shadow-[0_0_8px_#4ade80] flex-shrink-0" />
-                <span className="text-[11px] font-medium text-brand-200/80 truncate">
-                  Counter Active
-                </span>
+              <h2 className="m-0 truncate text-[13px] font-semibold text-slate-900">{store?.name || 'Kirana Supermart'}</h2>
+              <div className="mt-0.5 flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: '#16a34a' }} />
+                <span className="truncate text-[11px] text-slate-500">Counter open</span>
               </div>
             </div>
           </div>
 
-          {/* Navigation Links */}
-          <nav className="flex flex-col gap-1 mt-2">
-            <span className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-brand-200/50">Menu</span>
+          <nav className="flex flex-col gap-0.5" aria-label="Main">
             {menuItems.map((item) => {
               const isActive = pathname === item.path || (item.path !== '/' && pathname.startsWith(item.path + '/'));
               return (
                 <button
                   key={item.label}
                   onClick={() => router.push(item.path)}
-                  className={`relative flex items-center justify-between px-3 py-2.5 rounded-xl text-[13.5px] font-semibold transition-colors duration-150 text-left cursor-pointer ${
-                    isActive
-                      ? 'bg-white text-night-800 shadow-[0_8px_24px_-8px_rgba(220,152,12,0.65)]'
-                      : 'text-brand-100/75 hover:bg-white/[0.08] hover:text-white'
+                  aria-current={isActive ? 'page' : undefined}
+                  title={collapsed ? item.label : undefined}
+                  aria-label={collapsed ? item.label : undefined}
+                  className={`relative flex items-center rounded-lg py-2 text-left ${collapsed ? 'justify-center px-0' : 'justify-between px-3'} text-[14px] transition-colors duration-150 cursor-pointer ${
+                    isActive ? 'bg-white font-semibold text-slate-900 ring-1 ring-slate-200' : 'font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900'
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${isActive ? 'bg-brand-gradient text-white' : 'bg-white/[0.06] text-brand-200'}`}>
-                      {item.icon}
-                    </span>
-                    <span>{item.label}</span>
-                  </div>
-                  {item.badge && (
-                    <span className={`text-[9.5px] font-extrabold tracking-wide px-1.5 py-0.5 rounded-md ${isActive ? 'bg-brand-50 text-brand-700' : 'bg-white/10 text-brand-200'}`}>
-                      {item.badge}
-                    </span>
-                  )}
+                  <span className="flex items-center gap-3">
+                    <span className={isActive ? 'text-brand-700' : 'text-slate-400'}>{item.icon}</span>
+                    {collapsed ? null : item.label}
+                  </span>
                 </button>
               );
             })}
           </nav>
         </div>
 
-        {/* Bottom: Voice Assistant Banner, Shortcuts & User Card */}
-        <div className="flex flex-col gap-2.5 pt-3 border-t border-white/10">
-          {/* Kirana AI copilot */}
+        {/* Bottom: Kirana AI, shortcuts, user */}
+        <div className="flex flex-col gap-1 border-t border-slate-200 pt-3">
           <button
             onClick={() => window.dispatchEvent(new CustomEvent('kirana_toggle_voice'))}
             aria-label="Open Kirana AI"
             title="Kirana AI (V)"
-            className="group w-full flex items-center gap-3 p-2 pr-2.5 rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] ring-1 ring-white/15 shadow-[0_14px_30px_-16px_rgba(220,152,12,0.9)] transition-colors cursor-pointer text-left"
+            className={`flex w-full cursor-pointer items-center gap-3 rounded-lg py-2 text-left transition-colors duration-150 hover:bg-white ${collapsed ? 'justify-center px-0' : 'px-3'}`}
           >
-            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-gradient ring-1 ring-white/25">
-              <Sparkles className="w-[18px] h-[18px] text-white" />
-              <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-green-400 ring-2 ring-night-800" />
+            <Sparkles className="h-[18px] w-[18px] shrink-0 text-brand-700" />
+            <span className={`min-w-0 flex-1 leading-tight ${collapsed ? 'hidden' : ''}`}>
+              <span className="block text-[14px] font-semibold text-slate-900">Kirana AI</span>
+              <span className="block text-[12px] text-slate-500">Ask or speak</span>
             </span>
-            <span className="min-w-0 flex-1 leading-tight">
-              <span className="block text-[13px] font-bold text-white">Kirana AI</span>
-              <span className="block text-[11px] text-brand-200/80">Ask or speak</span>
-            </span>
-            <kbd className="rounded-md bg-white/10 ring-1 ring-white/15 px-1.5 py-0.5 text-[10px] font-mono text-brand-100">V</kbd>
+            {collapsed ? null : <kbd className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-500 ring-1 ring-slate-200">V</kbd>}
           </button>
 
-          {/* Shortcuts Trigger */}
           <button
             onClick={() => setShowShortcuts(true)}
-            className="w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-brand-200/70 hover:text-white hover:bg-white/[0.06] text-xs font-medium transition-colors cursor-pointer"
+            title="Keyboard shortcuts"
+            aria-label="Keyboard shortcuts"
+            className={`flex w-full cursor-pointer items-center rounded-lg py-2 ${collapsed ? 'justify-center px-0' : 'justify-between px-3'} text-[13px] text-slate-600 transition-colors duration-150 hover:bg-white hover:text-slate-900`}
           >
-            <div className="flex items-center gap-2">
-              <Keyboard className="w-3.5 h-3.5" />
-              <span>Keyboard Shortcuts</span>
-            </div>
-            <span className="text-[10px] bg-white/10 text-brand-100 px-1.5 py-0.5 rounded font-mono font-bold">?</span>
+            <span className="flex items-center gap-3"><Keyboard className="h-[18px] w-[18px] text-slate-400" />{collapsed ? null : 'Keyboard shortcuts'}</span>
+            {collapsed ? null : <kbd className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-500 ring-1 ring-slate-200">?</kbd>}
           </button>
 
-          {/* User Profile / Logout */}
-          <div className="flex items-center justify-between p-2 rounded-xl bg-white/[0.06] ring-1 ring-white/10">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-brand-gradient text-white flex items-center justify-center font-bold text-xs flex-shrink-0">
+          <div className={`mt-2 flex items-center rounded-xl bg-white p-2 ring-1 ring-slate-200 ${collapsed ? 'flex-col gap-2' : 'justify-between'}`}>
+            <div className="flex min-w-0 items-center gap-2.5" title={collapsed ? user?.name || 'Admin Cashier' : undefined}>
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800">
                 {user?.name ? user.name.slice(0, 1).toUpperCase() : 'A'}
               </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-white truncate m-0 leading-tight">
-                  {user?.name || 'Admin Cashier'}
-                </p>
-                <p className="text-[10px] font-semibold text-brand-300 uppercase tracking-wider m-0">
-                  {user?.role || 'ADMIN'}
-                </p>
+              <div className={`min-w-0 ${collapsed ? 'hidden' : ''}`}>
+                <p className="m-0 truncate text-[13px] font-semibold leading-tight text-slate-900">{user?.name || 'Admin Cashier'}</p>
+                <p className="m-0 text-[11px] text-slate-500">{(user?.role || 'ADMIN').charAt(0) + (user?.role || 'ADMIN').slice(1).toLowerCase()}</p>
               </div>
             </div>
             <button
               onClick={() => logout()}
-              title="Logout"
-              aria-label="Logout"
-              className="p-1.5 rounded-lg text-brand-200/70 hover:text-rose-300 hover:bg-white/10 transition-colors cursor-pointer"
+              title="Log out"
+              aria-label="Log out"
+              className="cursor-pointer rounded-lg p-2 text-slate-400 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-700"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="h-4 w-4" />
             </button>
           </div>
         </div>
       </aside>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-[90] flex items-center justify-around px-2 py-2 pb-safe shadow-[0_-4px_24px_rgba(0,0,0,0.04)]">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-[90] flex items-center justify-around px-2 py-2 pb-safe">
         {menuItems.map((item) => {
           const isActive = pathname === item.path || (item.path !== '/' && pathname.startsWith(item.path + '/'));
           return (

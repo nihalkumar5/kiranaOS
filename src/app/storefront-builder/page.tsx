@@ -38,9 +38,9 @@ const Field = ({ label, hint, error, children }: { label: string; hint?: string;
 );
 const inputCls = (err?: string) => `w-full h-12 px-4 rounded-2xl bg-white ring-1 ${err ? 'ring-rose-300 focus:ring-rose-500' : 'ring-slate-200 focus:ring-brand-500'} focus:ring-2 outline-none text-[15px] text-slate-900 placeholder:text-slate-400 transition`;
 const Section = ({ icon: Icon, title, sub, children }: { icon: any; title: string; sub: string; children: React.ReactNode }) => (
-  <section className="rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card p-6">
+  <section className="rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-card p-6">
     <div className="flex items-start gap-3 mb-5">
-      <span className="h-10 w-10 shrink-0 rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-100 flex items-center justify-center"><Icon className="w-5 h-5" /></span>
+      <Icon className="w-5 h-5 text-slate-400" />
       <div>
         <h2 className="text-base font-extrabold tracking-tight text-slate-900">{title}</h2>
         <p className="text-sm text-slate-500">{sub}</p>
@@ -270,7 +270,7 @@ export default function StorefrontBuilder() {
         <header className="shrink-0 bg-[#f7f6f2]/90 backdrop-blur-md border-b border-slate-200/70 px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-extrabold tracking-tight">Online store</h1>
+              <h1 className="font-display text-[1.75rem] font-medium leading-tight tracking-[-0.01em]">Online store</h1>
               <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${formData.storefrontEnabled ? 'bg-green-50 text-green-700 ring-green-200' : 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
                 <span className={`h-2 w-2 rounded-full ${formData.storefrontEnabled ? 'bg-green-500 animate-pulse' : 'bg-slate-400'}`} /> {formData.storefrontEnabled ? 'Live' : 'Offline'}
               </span>
@@ -281,7 +281,7 @@ export default function StorefrontBuilder() {
           <div className="flex items-center gap-2">
             <button onClick={handleOpenQrModal} disabled={!storeId} className="h-11 px-4 rounded-xl bg-white ring-1 ring-slate-200 hover:ring-slate-300 text-sm font-bold flex items-center gap-2 cursor-pointer transition"><QrCode className="w-4 h-4 text-brand-700" /> QR code</button>
             <button onClick={() => window.open(publicUrl, '_blank')} disabled={!storeId} className="h-11 px-4 rounded-xl bg-white ring-1 ring-slate-200 hover:ring-slate-300 text-sm font-bold flex items-center gap-2 cursor-pointer transition"><ExternalLink className="w-4 h-4 text-brand-700" /> View store</button>
-            <button onClick={() => handleSave()} disabled={saving || !dirty} className="h-11 px-5 rounded-xl bg-brand-gradient text-white text-sm font-extrabold shadow-[0_12px_28px_-12px_rgba(184,120,6,0.95)] hover:brightness-110 disabled:opacity-50 disabled:hover:brightness-100 flex items-center gap-2 cursor-pointer transition">
+            <button onClick={() => handleSave()} disabled={saving || !dirty} className="h-11 px-5 rounded-xl bg-brand-gradient text-white text-sm font-extrabold hover:brightness-110 disabled:opacity-50 disabled:hover:brightness-100 flex items-center gap-2 cursor-pointer transition">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} {saving ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}
             </button>
           </div>
@@ -291,23 +291,23 @@ export default function StorefrontBuilder() {
           {/* Settings */}
           <div className="overflow-y-auto px-6 lg:px-8 py-6 space-y-6">
             {/* Status + link */}
-            <section className="rounded-3xl bg-aurora text-white p-6 shadow-[0_24px_50px_-24px_rgba(13,11,8,0.8)]">
+            <section className="rounded-2xl bg-[#fdf4d8] ring-1 ring-[#ecdcae] text-slate-900 p-6">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <span className={`h-11 w-11 rounded-xl flex items-center justify-center ${formData.storefrontEnabled ? 'bg-green-400/20 text-green-300' : 'bg-white/10 text-brand-100'}`}><Power className="w-5 h-5" /></span>
+                  <span className={`h-11 w-11 rounded-xl flex items-center justify-center ${formData.storefrontEnabled ? 'bg-green-400/20 text-green-300' : 'bg-white/80 text-slate-600'}`}><Power className="w-5 h-5" /></span>
                   <div>
                     <p className="text-base font-extrabold">{formData.storefrontEnabled ? 'Your store is live' : 'Your store is offline'}</p>
-                    <p className="text-sm text-brand-100/75">{formData.storefrontEnabled ? 'Customers can place orders from your link.' : 'Turn it on to start taking online orders.'}</p>
+                    <p className="text-sm text-slate-600">{formData.storefrontEnabled ? 'Customers can place orders from your link.' : 'Turn it on to start taking online orders.'}</p>
                   </div>
                 </div>
                 <button role="switch" aria-checked={formData.storefrontEnabled} aria-label="Store live" onClick={toggleLive} disabled={saving}
-                  className={`relative h-8 w-14 shrink-0 rounded-full transition-colors cursor-pointer ${formData.storefrontEnabled ? 'bg-green-500' : 'bg-white/20'}`}>
+                  className={`relative h-8 w-14 shrink-0 rounded-full transition-colors cursor-pointer ${formData.storefrontEnabled ? 'bg-green-500' : 'bg-white/80'}`}>
                   <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${formData.storefrontEnabled ? 'left-7' : 'left-1'}`} />
                 </button>
               </div>
-              <div className="mt-5 flex items-center gap-2 rounded-2xl bg-white/[0.07] ring-1 ring-white/15 p-1.5 pl-4">
-                <Globe className="w-4 h-4 text-brand-200 shrink-0" />
-                <span className="flex-1 min-w-0 truncate font-mono text-[13px] text-brand-100">{publicUrl}</span>
+              <div className="mt-5 flex items-center gap-2 rounded-2xl bg-white/80 ring-1 ring-[#ecdcae] p-1.5 pl-4">
+                <Globe className="w-4 h-4 text-slate-600 shrink-0" />
+                <span className="flex-1 min-w-0 truncate font-mono text-[13px] text-slate-600">{publicUrl}</span>
                 <button onClick={handleCopyLink} className="h-9 px-3.5 rounded-xl bg-white text-slate-900 text-sm font-bold flex items-center gap-1.5 cursor-pointer hover:bg-brand-50 transition-colors">
                   {copiedLink ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />} {copiedLink ? 'Copied' : 'Copy'}
                 </button>
@@ -369,7 +369,7 @@ export default function StorefrontBuilder() {
                   const on = formData.bannerUrl === b.url;
                   return (
                     <button key={b.url} onClick={() => set('bannerUrl', on ? '' : b.url)} aria-pressed={on} className={`group relative overflow-hidden rounded-2xl ring-1 cursor-pointer text-left ${on ? 'ring-2 ring-slate-900' : 'ring-slate-200'}`}>
-                      <img src={b.url} alt="" className="h-20 w-full object-cover group-hover:scale-105 transition-transform" />
+                      <img src={b.url} alt="" className="h-20 w-full object-cover transition-transform" />
                       <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 py-1.5 text-xs font-bold text-white flex items-center gap-1">{on && <Check className="w-3 h-3" />}{b.name}</span>
                     </button>
                   );
@@ -390,14 +390,14 @@ export default function StorefrontBuilder() {
             <p className="mt-3 text-xs font-semibold text-slate-500">Live preview · updates as you type</p>
             <div className="flex-1 w-full flex items-center justify-center py-6">
               {previewDevice === 'mobile' ? (
-                <div className="w-[320px] h-[640px] rounded-[44px] bg-night-900 p-3 shadow-[0_40px_80px_-30px_rgba(13,11,8,0.6)]">
+                <div className="w-[320px] h-[640px] rounded-[44px] bg-night-900 p-3">
                   <div className="relative h-full rounded-[34px] overflow-hidden">
                     <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 h-5 w-24 rounded-full bg-night-900" />
                     {renderPreview()}
                   </div>
                 </div>
               ) : (
-                <div className="w-full max-w-[720px] rounded-2xl bg-white ring-1 ring-slate-200 shadow-[0_40px_80px_-30px_rgba(13,11,8,0.5)] overflow-hidden">
+                <div className="w-full max-w-[720px] rounded-2xl bg-white ring-1 ring-slate-200 overflow-hidden">
                   <div className="h-9 bg-slate-100 border-b border-slate-200 flex items-center gap-1.5 px-3">
                     <span className="h-2.5 w-2.5 rounded-full bg-rose-400" /><span className="h-2.5 w-2.5 rounded-full bg-amber-400" /><span className="h-2.5 w-2.5 rounded-full bg-green-400" />
                     <span className="ml-3 flex-1 truncate rounded-md bg-white px-2.5 py-0.5 text-[11px] font-mono text-slate-500">{publicUrl}</span>

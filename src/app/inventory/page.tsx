@@ -460,7 +460,7 @@ export default function InventoryPage() {
         <header className="sticky top-0 z-20 bg-[#f7f6f2]/90 backdrop-blur-md border-b border-slate-200/70 px-6 lg:px-10 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-extrabold tracking-tight">Inventory</h1>
+              <h1 className="font-display text-[1.75rem] font-medium leading-tight tracking-[-0.01em]">Inventory</h1>
               <span className="rounded-full bg-white ring-1 ring-slate-200 px-2.5 py-1 text-xs font-bold text-slate-600 tabular-nums">{products.length} products</span>
             </div>
             <p className="text-sm text-slate-500 mt-0.5">Track stock, prices and margins. Every sale updates stock automatically.</p>
@@ -476,7 +476,7 @@ export default function InventoryPage() {
             <button onClick={() => { clearRestockForm(); setShowPurchaseModal(true); }} className="h-11 px-4 rounded-xl bg-night-900 hover:bg-night-800 text-white text-sm font-bold flex items-center gap-2 cursor-pointer transition-colors">
               <PackagePlus className="w-4 h-4 text-brand-300" /> Stock in
             </button>
-            <button onClick={() => { clearProductForm(); setShowAddProductModal(true); }} className="h-11 px-5 rounded-xl bg-brand-gradient text-white text-sm font-extrabold shadow-[0_12px_28px_-12px_rgba(184,120,6,0.95)] hover:brightness-110 flex items-center gap-2 cursor-pointer transition">
+            <button onClick={() => { clearProductForm(); setShowAddProductModal(true); }} className="h-11 px-5 rounded-xl bg-brand-gradient text-white text-sm font-extrabold hover:brightness-110 flex items-center gap-2 cursor-pointer transition">
               <Plus className="w-4 h-4" /> Add product
             </button>
           </div>
@@ -485,25 +485,25 @@ export default function InventoryPage() {
         <div className="px-6 lg:px-10 py-8 max-w-[1440px] w-full mx-auto space-y-6">
           {/* KPIs */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-            <div className="sm:col-span-2 rounded-3xl bg-aurora text-white p-6 shadow-[0_24px_50px_-24px_rgba(13,11,8,0.8)] flex items-center justify-between gap-6">
+            <div className="sm:col-span-2 rounded-2xl bg-[#fdf4d8] ring-1 ring-[#ecdcae] text-slate-900 p-6 flex items-center justify-between gap-6">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-200/80">Stock value (at cost)</p>
+                <p className="text-xs font-bold text-slate-600">Stock value (at cost)</p>
                 <p className="mt-1 text-5xl font-extrabold tabular-nums tracking-tight">{inr(stats.totalStockValue)}</p>
-                <p className="mt-2 text-sm text-brand-100/75">{Math.round(stats.totalStockItems).toLocaleString('en-IN')} units on shelves</p>
+                <p className="mt-2 text-sm text-slate-600">{Math.round(stats.totalStockItems).toLocaleString('en-IN')} units on shelves</p>
               </div>
-              <div className="rounded-2xl bg-white/[0.07] ring-1 ring-white/15 px-5 py-4 text-right">
-                <p className="text-xs text-brand-100/70">Profit if all sold</p>
+              <div className="rounded-2xl bg-white/80 ring-1 ring-[#ecdcae] px-5 py-4 text-right">
+                <p className="text-xs text-slate-600">Profit if all sold</p>
                 <p className="mt-1 text-2xl font-extrabold tabular-nums text-green-300">+{inr(stats.potentialProfit)}</p>
               </div>
             </div>
-            <button onClick={() => setStockFilter(stockFilter === 'low' ? 'all' : 'low')} className={`text-left rounded-3xl bg-white ring-1 shadow-card p-6 cursor-pointer transition ${stockFilter === 'low' ? 'ring-2 ring-amber-400' : 'ring-slate-200/70 hover:ring-amber-300'}`}>
-              <span className="h-11 w-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center"><AlertTriangle className="w-5 h-5" /></span>
+            <button onClick={() => setStockFilter(stockFilter === 'low' ? 'all' : 'low')} className={`text-left rounded-2xl bg-white ring-1 shadow-card p-6 cursor-pointer transition ${stockFilter === 'low' ? 'ring-2 ring-amber-400' : 'ring-slate-200/70 hover:ring-amber-300'}`}>
+              <AlertTriangle className="w-5 h-5 text-slate-400" />
               <p className="mt-4 text-sm font-semibold text-slate-500">Low stock</p>
               <p className="text-3xl font-extrabold tabular-nums">{lowCount} <span className="text-base font-bold text-slate-400">items</span></p>
               <p className="text-xs text-slate-500 mt-0.5">5 or fewer left · tap to filter</p>
             </button>
-            <button onClick={() => setStockFilter(stockFilter === 'out' ? 'all' : 'out')} className={`text-left rounded-3xl bg-white ring-1 shadow-card p-6 cursor-pointer transition ${stockFilter === 'out' ? 'ring-2 ring-rose-400' : 'ring-slate-200/70 hover:ring-rose-300'}`}>
-              <span className="h-11 w-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center"><Package className="w-5 h-5" /></span>
+            <button onClick={() => setStockFilter(stockFilter === 'out' ? 'all' : 'out')} className={`text-left rounded-2xl bg-white ring-1 shadow-card p-6 cursor-pointer transition ${stockFilter === 'out' ? 'ring-2 ring-rose-400' : 'ring-slate-200/70 hover:ring-rose-300'}`}>
+              <Package className="w-5 h-5 text-slate-400" />
               <p className="mt-4 text-sm font-semibold text-slate-500">Out of stock</p>
               <p className="text-3xl font-extrabold tabular-nums">{outCount} <span className="text-base font-bold text-slate-400">items</span></p>
               <p className="text-xs text-slate-500 mt-0.5">Can't be sold · tap to filter</p>
@@ -512,7 +512,7 @@ export default function InventoryPage() {
 
           <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
             {/* Catalogue */}
-            <section className="rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card overflow-hidden">
+            <section className="rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-card overflow-hidden">
               <div className="p-5 space-y-4 border-b border-slate-100">
                 <div className="flex flex-col sm:flex-row gap-3">
                   <label className="relative flex-1 flex items-center">
@@ -537,7 +537,7 @@ export default function InventoryPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-left text-xs uppercase tracking-[0.12em] text-slate-500 bg-slate-50/70 border-b border-slate-100">
+                    <tr className="text-left text-xs text-slate-500 bg-slate-50/70 border-b border-slate-100">
                       <th className="px-5 py-3 font-bold">Product</th>
                       <th className="px-3 py-3 font-bold text-right">Cost</th>
                       <th className="px-3 py-3 font-bold text-right">Price</th>
@@ -613,7 +613,7 @@ export default function InventoryPage() {
             </section>
 
             {/* Stock activity */}
-            <section className="rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card 2xl:sticky 2xl:top-28">
+            <section className="rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-card 2xl:sticky 2xl:top-28">
               <div className="px-5 pt-5 pb-3">
                 <h2 className="text-base font-extrabold tracking-tight flex items-center gap-2"><History className="w-4 h-4 text-brand-700" /> Stock activity</h2>
                 <p className="text-sm text-slate-500">Logged automatically from sales, stock-in and counts</p>
@@ -664,7 +664,7 @@ export default function InventoryPage() {
         <form id="product-form" onSubmit={handleProductSubmit} className="grid sm:grid-cols-[180px_minmax(0,1fr)] gap-6">
           <div>
             <label className={fieldLabel}>Photo</label>
-            <button type="button" onClick={() => fileInputRef.current?.click()} className="w-full aspect-square rounded-3xl bg-[radial-gradient(circle_at_50%_35%,#ffffff_0%,#f4f1e8_80%)] ring-1 ring-dashed ring-slate-300 hover:ring-brand-400 flex flex-col items-center justify-center gap-2 overflow-hidden cursor-pointer transition">
+            <button type="button" onClick={() => fileInputRef.current?.click()} className="w-full aspect-square rounded-2xl bg-[radial-gradient(circle_at_50%_35%,#ffffff_0%,#f4f1e8_80%)] ring-1 ring-dashed ring-slate-300 hover:ring-brand-400 flex flex-col items-center justify-center gap-2 overflow-hidden cursor-pointer transition">
               {prodImage ? <img src={prodImage} alt="" className="h-3/4 w-3/4 object-contain" /> : <><Camera className="w-7 h-7 text-slate-400" /><span className="text-xs font-semibold text-slate-500">Upload photo</span></>}
             </button>
             <input type="file" ref={fileInputRef} onChange={handleImageFileChange} accept="image/*" className="hidden" />

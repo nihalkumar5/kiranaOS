@@ -177,7 +177,7 @@ export default function DashboardPage() {
   };
 
   const Card = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => (
-    <section className={`rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card ${className}`}>{children}</section>
+    <section className={`rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-card ${className}`}>{children}</section>
   );
   const CardHead = ({ title, sub, action }: { title: string; sub?: string; action?: React.ReactNode }) => (
     <div className="flex items-start justify-between gap-3 px-6 pt-5">
@@ -205,7 +205,7 @@ export default function DashboardPage() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400">
+                <span className="text-[10px] font-black text-emerald-400">
                   New Order • {orderAlert.paymentMode}
                 </span>
                 <span className="text-xs font-mono font-black text-white">
@@ -227,7 +227,7 @@ export default function DashboardPage() {
         <header className="sticky top-0 z-20 bg-[#f7f6f2]/85 backdrop-blur-md border-b border-slate-200/70 px-6 lg:px-10 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p className="text-sm font-medium text-slate-500">{today}</p>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            <h1 className="font-display text-[1.75rem] font-medium leading-tight tracking-[-0.01em] text-slate-900">
               {greeting}, {user?.name?.split(' ')[0] || 'there'}
             </h1>
           </div>
@@ -238,7 +238,7 @@ export default function DashboardPage() {
             <button onClick={() => router.push('/credit')} className="h-11 px-4 rounded-xl bg-white ring-1 ring-slate-200 hover:ring-slate-300 text-sm font-bold text-slate-800 flex items-center gap-2 cursor-pointer transition">
               <BookOpen className="w-4 h-4 text-brand-700" /> Credit ledger
             </button>
-            <button onClick={() => router.push('/pos')} className="h-11 px-5 rounded-xl bg-brand-gradient text-white text-sm font-extrabold shadow-[0_12px_28px_-12px_rgba(184,120,6,0.95)] hover:brightness-110 flex items-center gap-2 cursor-pointer transition">
+            <button onClick={() => router.push('/pos')} className="h-11 px-5 rounded-xl bg-brand-gradient text-white text-sm font-extrabold hover:brightness-110 flex items-center gap-2 cursor-pointer transition">
               <Zap className="w-4 h-4" /> Open POS <kbd className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[10px]">F2</kbd>
             </button>
           </div>
@@ -247,35 +247,35 @@ export default function DashboardPage() {
         <main className="px-6 lg:px-10 py-8 max-w-[1440px] w-full mx-auto space-y-6">
           {loading && !stats ? (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-48 rounded-3xl bg-white ring-1 ring-slate-200/70 animate-pulse" />)}
+              {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-48 rounded-2xl bg-white ring-1 ring-slate-200/70 animate-pulse" />)}
             </div>
           ) : (
             <>
               {/* Row 1: hero + side stats */}
               <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-                <section className="xl:col-span-2 rounded-3xl bg-aurora text-white p-7 shadow-[0_30px_60px_-30px_rgba(13,11,8,0.8)] grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-8">
+                <section className="xl:col-span-2 rounded-2xl bg-[#fdf4d8] ring-1 ring-[#ecdcae] text-slate-900 p-7 grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-8">
                   <div className="flex flex-col">
-                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-200/80">Today's revenue</p>
+                    <p className="text-xs font-bold text-slate-600">Today's revenue</p>
                     <p className="mt-2 text-6xl font-extrabold tabular-nums tracking-tight">{inr(todaySales)}</p>
                     <div className="mt-3 flex items-center gap-2 text-sm">
                       {delta === null ? (
-                        <span className="text-brand-100/70">No sales yesterday to compare</span>
+                        <span className="text-slate-600">No sales yesterday to compare</span>
                       ) : (
                         <>
-                          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${delta >= 0 ? 'bg-green-400/15 text-green-300' : 'bg-rose-400/15 text-rose-300'}`}>
+                          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${delta >= 0 ? 'text-[#15803d]' : 'text-[#b91c1c]'}`}>
                             {delta >= 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />} {delta >= 0 ? '+' : ''}{delta}%
                           </span>
-                          <span className="text-brand-100/70">vs yesterday ({inr(yesterday)})</span>
+                          <span className="text-slate-600">vs yesterday ({inr(yesterday)})</span>
                         </>
                       )}
                     </div>
                     <div className="mt-auto pt-8 grid grid-cols-2 gap-3">
-                      <div className="rounded-2xl bg-white/[0.06] ring-1 ring-white/10 p-4">
-                        <p className="text-xs text-brand-100/70">Bills today</p>
+                      <div className="rounded-2xl bg-white/80 ring-1 ring-[#ecdcae] p-4">
+                        <p className="text-xs text-slate-600">Bills today</p>
                         <p className="mt-1 text-2xl font-extrabold tabular-nums">{billsCount}</p>
                       </div>
-                      <div className="rounded-2xl bg-white/[0.06] ring-1 ring-white/10 p-4">
-                        <p className="text-xs text-brand-100/70">Average bill</p>
+                      <div className="rounded-2xl bg-white/80 ring-1 ring-[#ecdcae] p-4">
+                        <p className="text-xs text-slate-600">Average bill</p>
                         <p className="mt-1 text-2xl font-extrabold tabular-nums">{inr(avgBill)}</p>
                       </div>
                     </div>
@@ -284,8 +284,8 @@ export default function DashboardPage() {
                   {/* 7-day bars */}
                   <div className="flex flex-col">
                     <div className="flex items-baseline justify-between">
-                      <p className="text-sm font-bold text-white">Last 7 days</p>
-                      <p className="text-sm text-brand-100/70 tabular-nums">{inr(weekTotal)} total</p>
+                      <p className="text-sm font-bold text-slate-900">Last 7 days</p>
+                      <p className="text-sm text-slate-600 tabular-nums">{inr(weekTotal)} total</p>
                     </div>
                     <div className="mt-4 flex-1 min-h-[180px] flex items-end gap-2" role="img" aria-label="Revenue for the last 7 days">
                       {week.map((d, i) => {
@@ -298,11 +298,11 @@ export default function DashboardPage() {
                             </div>
                             <div className="w-full flex-1 flex items-end">
                               <div
-                                className={`w-full rounded-t-[4px] transition-colors ${isToday ? 'bg-[linear-gradient(180deg,#fbc94a,#dc980c)]' : 'bg-white/15 group-hover:bg-white/30'}`}
+                                className={`w-full rounded-t-[4px] transition-colors ${isToday ? 'bg-brand-600' : 'bg-[#ead7a0] group-hover:bg-[#dcc27a]'}`}
                                 style={{ height: `${h}%` }}
                               />
                             </div>
-                            <span className={`text-xs font-semibold ${isToday ? 'text-brand-300' : 'text-brand-100/60'}`}>{isToday ? 'Today' : d.label}</span>
+                            <span className={`text-xs font-semibold ${isToday ? 'text-brand-700' : 'text-slate-600'}`}>{isToday ? 'Today' : d.label}</span>
                           </div>
                         );
                       })}
@@ -311,18 +311,18 @@ export default function DashboardPage() {
                 </section>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-6">
-                  <button onClick={() => router.push('/credit')} className="text-left rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card p-6 hover:ring-brand-300 transition cursor-pointer group">
+                  <button onClick={() => router.push('/credit')} className="text-left rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-card p-6 hover:ring-brand-300 transition cursor-pointer group">
                     <div className="flex items-center justify-between">
-                      <span className="h-11 w-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center"><BookOpen className="w-5 h-5" /></span>
+                      <BookOpen className="w-5 h-5 text-slate-400" />
                       <ArrowUpRight className="w-5 h-5 text-slate-300 group-hover:text-brand-600 transition-colors" />
                     </div>
                     <p className="mt-5 text-sm font-semibold text-slate-500">Credit outstanding</p>
                     <p className="mt-1 text-4xl font-extrabold tabular-nums tracking-tight text-slate-900">{inr(totalCreditDue)}</p>
                     <p className="mt-1 text-sm text-slate-500">Money customers owe you</p>
                   </button>
-                  <button onClick={() => router.push('/inventory')} className="text-left rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card p-6 hover:ring-brand-300 transition cursor-pointer group">
+                  <button onClick={() => router.push('/inventory')} className="text-left rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-card p-6 hover:ring-brand-300 transition cursor-pointer group">
                     <div className="flex items-center justify-between">
-                      <span className="h-11 w-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center"><AlertTriangle className="w-5 h-5" /></span>
+                      <AlertTriangle className="w-5 h-5 text-slate-400" />
                       <ArrowUpRight className="w-5 h-5 text-slate-300 group-hover:text-brand-600 transition-colors" />
                     </div>
                     <p className="mt-5 text-sm font-semibold text-slate-500">Low stock</p>
@@ -429,7 +429,7 @@ export default function DashboardPage() {
                   <div className="mt-4 overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="text-left text-xs uppercase tracking-[0.12em] text-slate-500 border-y border-slate-100 bg-slate-50/70">
+                        <tr className="text-left text-xs text-slate-500 border-y border-slate-100 bg-slate-50/70">
                           <th className="px-6 py-3 font-bold">Bill</th>
                           <th className="px-3 py-3 font-bold">Customer</th>
                           <th className="px-3 py-3 font-bold">Payment</th>

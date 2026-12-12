@@ -195,7 +195,7 @@ export default function ReportsPage() {
   const unitsSold = analytics ? analytics.topSellers.reduce((s, t) => s + Number(t.quantity || 0), 0) : 0;
   const topRevenue = analytics ? Math.max(1, ...analytics.topSellers.map((t) => Number(t.revenue || 0))) : 1;
   const deadCapital = analytics ? analytics.slowMovers.reduce((s, m) => s + Number(m.stock || 0) * Number(m.product?.purchasePrice || 0), 0) : 0;
-  const card = 'rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card';
+  const card = 'rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-card';
   const CAT_COLORS = ['#b87806', '#0f766e', '#475569', '#be123c', '#7c3aed', '#0369a1', '#a16207', '#64748b'];
 
   return (
@@ -213,7 +213,7 @@ export default function ReportsPage() {
         <header className="shrink-0 bg-[#f7f6f2]/90 backdrop-blur-md border-b border-slate-200/70 px-6 lg:px-8 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-extrabold tracking-tight">Reports</h1>
+              <h1 className="font-display text-[1.75rem] font-medium leading-tight tracking-[-0.01em]">Reports</h1>
               <p className="text-sm text-slate-500 mt-0.5">{isBasket ? 'Data & visual analytics on 34 lakh real grocery orders' : 'Sales, products, stock and cash for your store'}</p>
             </div>
             {!isBasket && (
@@ -234,14 +234,14 @@ export default function ReportsPage() {
 
           {/* Tabs */}
           <nav className="mt-4 flex items-end gap-1 overflow-x-auto hide-scrollbar" aria-label="Report sections">
-            <span className="hidden md:block self-center mr-2 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Your store</span>
+            <span className="hidden md:block self-center mr-2 text-[11px] font-bold text-slate-400">Your store</span>
             {storeTabs.map((t) => (
               <button key={t.id} onClick={() => switchTab(t.id)} className={`h-11 px-4 flex items-center gap-2 text-sm font-bold border-b-2 cursor-pointer transition-colors whitespace-nowrap ${activeTab === t.id ? 'border-brand-600 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
                 <t.icon className={`w-4 h-4 ${activeTab === t.id ? 'text-brand-600' : ''}`} /> {t.label}
               </button>
             ))}
             <span className="mx-3 mb-3 h-5 w-px bg-slate-300" />
-            <button onClick={() => switchTab('basket')} className={`mb-1.5 h-9 px-4 rounded-xl flex items-center gap-2 text-sm font-extrabold cursor-pointer transition whitespace-nowrap ${isBasket ? 'bg-brand-gradient text-white shadow-[0_10px_24px_-12px_rgba(184,120,6,0.95)]' : 'bg-brand-50 text-brand-800 ring-1 ring-brand-200 hover:bg-brand-100'}`}>
+            <button onClick={() => switchTab('basket')} className={`mb-1.5 h-9 px-4 rounded-xl flex items-center gap-2 text-sm font-extrabold cursor-pointer transition whitespace-nowrap ${isBasket ? 'bg-brand-gradient text-white' : 'bg-brand-50 text-brand-800 ring-1 ring-brand-200 hover:bg-brand-100'}`}>
               <Sparkles className="w-4 h-4" /> Basket Lab · DVA
             </button>
           </nav>
@@ -252,8 +252,8 @@ export default function ReportsPage() {
             <div className="max-w-[1320px] mx-auto pb-20"><BasketLab /></div>
           ) : loading ? (
             <div className="max-w-[1320px] mx-auto grid grid-cols-1 md:grid-cols-4 gap-5">
-              {[0, 1, 2, 3].map((i) => <div key={i} className="h-36 rounded-3xl bg-white ring-1 ring-slate-200/70 animate-pulse" />)}
-              <div className="md:col-span-4 h-72 rounded-3xl bg-white ring-1 ring-slate-200/70 animate-pulse" />
+              {[0, 1, 2, 3].map((i) => <div key={i} className="h-36 rounded-2xl bg-white ring-1 ring-slate-200/70 animate-pulse" />)}
+              <div className="md:col-span-4 h-72 rounded-2xl bg-white ring-1 ring-slate-200/70 animate-pulse" />
             </div>
           ) : !analytics ? (
             <div className={`${card} max-w-md mx-auto p-8 text-center`}>
@@ -267,56 +267,54 @@ export default function ReportsPage() {
               {/* OVERVIEW */}
               {activeTab === 'overview' && (
                 <>
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
-                    <div className="md:col-span-2 rounded-3xl bg-aurora text-white p-6 shadow-[0_24px_50px_-24px_rgba(13,11,8,0.8)]">
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-200/80">Revenue · {tfLabel}</p>
-                        {analytics.prevRevenue > 0 ? <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${analytics.trendPercent >= 0 ? 'bg-green-400/15 text-green-300' : 'bg-rose-400/15 text-rose-300'}`}>
-                          {analytics.trendPercent >= 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}{Math.abs(analytics.trendPercent).toFixed(1)}%
-                        </span> : <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-bold text-brand-200">No earlier sales to compare</span>}
-                      </div>
-                      <p className="mt-2 text-5xl font-extrabold tabular-nums tracking-tight">{inr(analytics.currentRevenue)}</p>
-                      <p className="mt-2 text-sm text-brand-100/75">{analytics.prevRevenue > 0 ? `vs ${inr(analytics.prevRevenue)} in the previous period` : 'Previous period had no sales'}</p>
+                  {/* headline figures: one strip, not three look-alike cards */}
+                  <section className={`${card} grid grid-cols-1 divide-y divide-slate-100 md:grid-cols-[1.4fr_1fr_1fr] md:divide-x md:divide-y-0`}>
+                    <div className="p-6">
+                      <p className="text-sm text-slate-600">Revenue, {tfLabel.toLowerCase()}</p>
+                      <p className="mt-1 text-[2.75rem] font-semibold leading-none tabular-nums tracking-tight text-slate-900">{inr(analytics.currentRevenue)}</p>
+                      <p className="mt-3 flex items-center gap-1.5 text-sm text-slate-600">
+                        {analytics.prevRevenue > 0 ? (
+                          <>
+                            <span className="inline-flex items-center gap-1 font-semibold" style={{ color: analytics.trendPercent >= 0 ? '#15803d' : '#b91c1c' }}>
+                              {analytics.trendPercent >= 0 ? <TrendingUp className="w-4 h-4" aria-hidden /> : <TrendingDown className="w-4 h-4" aria-hidden />}
+                              {analytics.trendPercent >= 0 ? 'Up' : 'Down'} {Math.abs(analytics.trendPercent).toFixed(1)}%
+                            </span>
+                            from {inr(analytics.prevRevenue)} the period before
+                          </>
+                        ) : 'No sales in the period before, so nothing to compare yet'}
+                      </p>
                     </div>
-                    {[
-                      { label: 'Bills', value: String(analytics.billsCount), sub: `Average ${inr(avgBill)} per bill`, icon: FileText, tone: '#b87806' },
-                      { label: 'Units sold', value: unitsSold.toLocaleString('en-IN'), sub: `${analytics.topSellers.length} different products`, icon: ShoppingBag, tone: '#0f766e' },
-                    ].map((k) => (
-                      <div key={k.label} className={`${card} p-6`}>
-                        <span className="h-11 w-11 rounded-2xl flex items-center justify-center" style={{ background: `${k.tone}14`, color: k.tone }}><k.icon className="w-5 h-5" /></span>
-                        <p className="mt-4 text-sm font-semibold text-slate-500">{k.label}</p>
-                        <p className="text-3xl font-extrabold tabular-nums">{k.value}</p>
-                        <p className="text-xs text-slate-500 mt-1">{k.sub}</p>
-                      </div>
-                    ))}
-                  </div>
+                    <div className="p-6">
+                      <p className="text-sm text-slate-600">Bills</p>
+                      <p className="mt-1 text-3xl font-semibold tabular-nums text-slate-900">{analytics.billsCount}</p>
+                      <p className="mt-3 text-sm text-slate-500">{inr(avgBill)} per bill on average</p>
+                    </div>
+                    <div className="p-6">
+                      <p className="text-sm text-slate-600">Units sold</p>
+                      <p className="mt-1 text-3xl font-semibold tabular-nums text-slate-900">{unitsSold.toLocaleString('en-IN')}</p>
+                      <p className="mt-3 text-sm text-slate-500">across {analytics.topSellers.length} products</p>
+                    </div>
+                  </section>
 
-                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-6">
+                  <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
                     <section className={`${card} p-6`}>
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <h3 className="text-lg font-extrabold">Revenue by category</h3>
-                          <p className="text-sm text-slate-500">Which shelves bring in the money</p>
-                        </div>
-                        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">{analytics.categoryBreakdown.length} categories</span>
-                      </div>
+                      <h3 className="font-display text-xl font-medium text-slate-900">Revenue by category</h3>
+                      <p className="mt-0.5 text-sm text-slate-500">Which shelves bring in the money, {analytics.categoryBreakdown.length} categories</p>
                       {analytics.categoryBreakdown.length > 0 ? (
                         <>
-                          <div className="mt-5 flex h-4 gap-[2px] overflow-hidden rounded-full">
+                          <div className="mt-5 flex h-3 gap-[2px] overflow-hidden rounded-full" aria-hidden>
                             {analytics.categoryBreakdown.map((c, i) => (
                               <div key={i} title={`${c.name}: ${inr(c.amount)}`} style={{ width: `${(c.amount / Math.max(1, analytics.currentRevenue)) * 100}%`, background: CAT_COLORS[i % CAT_COLORS.length] }} />
                             ))}
                           </div>
-                          <ul className="mt-5 space-y-3">
+                          <ul className="mt-4 divide-y divide-slate-100">
                             {analytics.categoryBreakdown.map((c, i) => {
                               const p = (c.amount / Math.max(1, analytics.currentRevenue)) * 100;
                               return (
-                                <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-                                  <div className="min-w-0">
-                                    <div className="flex items-center gap-2 text-sm font-bold"><span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: CAT_COLORS[i % CAT_COLORS.length] }} /><span className="truncate">{c.name}</span></div>
-                                    <div className="mt-1.5 h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${p}%`, background: CAT_COLORS[i % CAT_COLORS.length] }} /></div>
-                                  </div>
-                                  <div className="text-right"><p className="text-sm font-extrabold tabular-nums">{inr(c.amount)}</p><p className="text-xs text-slate-500 tabular-nums">{p.toFixed(1)}%</p></div>
+                                <li key={i} className="grid grid-cols-[minmax(0,1fr)_5rem_3.5rem] items-center gap-3 py-2.5 text-sm">
+                                  <span className="flex min-w-0 items-center gap-2.5 text-slate-800"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: CAT_COLORS[i % CAT_COLORS.length] }} /><span className="truncate">{c.name}</span></span>
+                                  <span className="text-right font-semibold tabular-nums text-slate-900">{inr(c.amount)}</span>
+                                  <span className="text-right tabular-nums text-slate-500">{p.toFixed(1)}%</span>
                                 </li>
                               );
                             })}
@@ -327,27 +325,27 @@ export default function ReportsPage() {
 
                     <div className="space-y-6">
                       <section className={`${card} p-6`}>
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-lg font-extrabold">Top sellers</h3>
-                          <button onClick={() => switchTab('insights')} className="text-sm font-bold text-brand-700 flex items-center gap-1 cursor-pointer">All <ChevronRight className="w-4 h-4" /></button>
+                        <div className="flex items-baseline justify-between">
+                          <h3 className="font-display text-xl font-medium text-slate-900">Top sellers</h3>
+                          <button onClick={() => switchTab('insights')} className="flex cursor-pointer items-center gap-1 text-sm font-medium text-brand-700 hover:text-brand-800">See all <ChevronRight className="w-4 h-4" aria-hidden /></button>
                         </div>
-                        <ul className="mt-4 space-y-3">
+                        <ol className="mt-3 divide-y divide-slate-100">
                           {analytics.topSellers.slice(0, 5).map((t, i) => (
-                            <li key={i} className="flex items-center gap-3">
-                              <span className={`h-8 w-8 shrink-0 rounded-xl flex items-center justify-center text-xs font-extrabold ${i === 0 ? 'bg-brand-gradient text-white' : 'bg-slate-100 text-slate-600'}`}>{i + 1}</span>
-                              <span className="flex-1 min-w-0 text-sm font-bold truncate">{t.product?.name}</span>
-                              <span className="text-xs text-slate-500 tabular-nums">{t.quantity} sold</span>
-                              <span className="w-20 text-right text-sm font-extrabold tabular-nums">{inr(t.revenue)}</span>
+                            <li key={i} className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto_4.5rem] items-center gap-3 py-2.5 text-sm">
+                              <span className="tabular-nums text-slate-400">{i + 1}</span>
+                              <span className="truncate font-medium text-slate-900">{t.product?.name}</span>
+                              <span className="tabular-nums text-slate-500">{t.quantity} sold</span>
+                              <span className="text-right font-semibold tabular-nums text-slate-900">{inr(t.revenue)}</span>
                             </li>
                           ))}
                           {analytics.topSellers.length === 0 && <li className="py-6 text-center text-sm text-slate-500">No sales yet.</li>}
-                        </ul>
+                        </ol>
                       </section>
-                      <button onClick={() => switchTab('basket')} className="w-full text-left rounded-3xl bg-aurora text-white p-6 cursor-pointer group shadow-[0_24px_50px_-24px_rgba(13,11,8,0.8)]">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-200"><Sparkles className="w-3.5 h-3.5" /> Basket Lab</span>
-                        <p className="mt-3 text-xl font-extrabold leading-snug">What do 34 lakh grocery orders say about your customers?</p>
-                        <p className="mt-1 text-sm text-brand-100/75">Rush hours, items bought together, customer types and a reorder prediction model.</p>
-                        <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand-300 group-hover:gap-2 transition-all">Open the analysis <ArrowUpRight className="w-4 h-4" /></span>
+                      <button onClick={() => switchTab('basket')} className="group w-full cursor-pointer rounded-2xl bg-[#fdf4d8] p-6 text-left ring-1 ring-[#ecdcae] transition-colors duration-200 hover:bg-[#fbeec6]">
+                        <p className="text-sm text-[#7a5a17]">Basket Lab, the DVA analysis</p>
+                        <p className="mt-1.5 font-display text-xl font-medium leading-snug text-slate-900">What do 34 lakh grocery orders say about your customers?</p>
+                        <p className="mt-1.5 text-sm text-slate-600">Rush hours, items bought together, customer types and a reorder prediction model.</p>
+                        <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-800">Open the analysis <ArrowUpRight className="w-4 h-4" aria-hidden /></span>
                       </button>
                     </div>
                   </div>
@@ -363,7 +361,7 @@ export default function ReportsPage() {
                       <p className="text-sm text-slate-500">Top 10 by units sold · {tfLabel.toLowerCase()}</p>
                     </div>
                   </div>
-                  <div className="grid grid-cols-[56px_minmax(0,1fr)_120px_minmax(0,220px)_120px] gap-3 px-6 py-3 bg-slate-50 border-y border-slate-100 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+                  <div className="grid grid-cols-[56px_minmax(0,1fr)_120px_minmax(0,220px)_120px] gap-3 px-6 py-3 bg-slate-50 border-y border-slate-100 text-xs font-bold text-slate-500">
                     <span>Rank</span><span>Product</span><span className="text-right">Units</span><span>Share of top-10 revenue</span><span className="text-right">Revenue</span>
                   </div>
                   {analytics.topSellers.map((t, i) => (
@@ -387,22 +385,22 @@ export default function ReportsPage() {
                 <>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                     <div className={`${card} p-6`}>
-                      <span className="h-11 w-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center"><ShoppingBag className="w-5 h-5" /></span>
+                      <ShoppingBag className="w-5 h-5 text-slate-400" />
                       <p className="mt-4 text-sm font-semibold text-slate-500">Need restock now</p>
                       <p className="text-3xl font-extrabold tabular-nums text-rose-600">{analytics.restockNeeded.length}</p>
                       <p className="text-xs text-slate-500 mt-1">Selling fast, under 10 left</p>
                     </div>
                     <div className={`${card} p-6`}>
-                      <span className="h-11 w-11 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center"><Clock className="w-5 h-5" /></span>
+                      <Clock className="w-5 h-5 text-slate-400" />
                       <p className="mt-4 text-sm font-semibold text-slate-500">Slow movers</p>
                       <p className="text-3xl font-extrabold tabular-nums">{analytics.slowMovers.length}</p>
                       <p className="text-xs text-slate-500 mt-1">20+ on shelf, 2 or fewer sold</p>
                     </div>
-                    <div className="rounded-3xl bg-aurora text-white p-6">
-                      <span className="h-11 w-11 rounded-2xl bg-white/10 text-brand-300 flex items-center justify-center"><Coins className="w-5 h-5" /></span>
-                      <p className="mt-4 text-sm font-semibold text-brand-100/80">Money stuck in slow stock</p>
+                    <div className="rounded-2xl bg-[#fdf4d8] ring-1 ring-[#ecdcae] text-slate-900 p-6">
+                      <Coins className="w-5 h-5 text-slate-400" />
+                      <p className="mt-4 text-sm font-semibold text-slate-600">Money stuck in slow stock</p>
                       <p className="text-3xl font-extrabold tabular-nums">{inr(deadCapital)}</p>
-                      <p className="text-xs text-brand-100/70 mt-1">At cost price — run an offer to free it up</p>
+                      <p className="text-xs text-slate-600 mt-1">At cost price — run an offer to free it up</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -442,7 +440,7 @@ export default function ReportsPage() {
                     </div>
                     <button onClick={openTally} className={btnPrimary}><Plus className="w-4 h-4" /> Count cash</button>
                   </div>
-                  <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_120px_120px_140px_minmax(0,1fr)] gap-3 px-6 py-3 bg-slate-50 border-y border-slate-100 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+                  <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_120px_120px_140px_minmax(0,1fr)] gap-3 px-6 py-3 bg-slate-50 border-y border-slate-100 text-xs font-bold text-slate-500">
                     <span>Date</span><span>Counted by</span><span className="text-right">Expected</span><span className="text-right">Counted</span><span className="text-right">Difference</span><span>Note</span>
                   </div>
                   {tallies.map((t) => {

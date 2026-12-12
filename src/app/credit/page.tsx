@@ -479,14 +479,14 @@ export default function CreditKhataPage() {
         {/* Header */}
         <header className="shrink-0 bg-[#f7f6f2]/90 backdrop-blur-md border-b border-slate-200/70 px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4 no-print">
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight">Credit ledger</h1>
+            <h1 className="font-display text-[1.75rem] font-medium leading-tight tracking-[-0.01em]">Credit ledger</h1>
             <p className="text-sm text-slate-500 mt-0.5">Track who owes you, record payments and send reminders.</p>
           </div>
           <div className="flex items-center gap-2">
             <button onClick={() => handleOpenAddModal('PAYMENT_RECEIVED', null)} className="h-11 px-4 rounded-xl bg-white ring-1 ring-slate-200 hover:ring-green-300 text-sm font-bold text-green-700 flex items-center gap-2 cursor-pointer transition">
               <ArrowDownLeft className="w-4 h-4" /> Payment received
             </button>
-            <button onClick={() => handleOpenAddModal('GIVE_CREDIT', null)} className="h-11 px-5 rounded-xl bg-brand-gradient text-white text-sm font-extrabold shadow-[0_12px_28px_-12px_rgba(184,120,6,0.95)] hover:brightness-110 flex items-center gap-2 cursor-pointer transition">
+            <button onClick={() => handleOpenAddModal('GIVE_CREDIT', null)} className="h-11 px-5 rounded-xl bg-brand-gradient text-white text-sm font-extrabold hover:brightness-110 flex items-center gap-2 cursor-pointer transition">
               <Plus className="w-4 h-4" /> Give credit
             </button>
           </div>
@@ -495,21 +495,21 @@ export default function CreditKhataPage() {
         <div className="flex-1 overflow-hidden flex flex-col px-6 lg:px-8 py-6 gap-6">
           {/* KPIs */}
           <div className="shrink-0 grid grid-cols-1 md:grid-cols-4 gap-5 no-print">
-            <div className="md:col-span-2 rounded-3xl bg-aurora text-white p-6 shadow-[0_24px_50px_-24px_rgba(13,11,8,0.8)] flex items-center justify-between gap-6">
+            <div className="md:col-span-2 rounded-2xl bg-[#fdf4d8] ring-1 ring-[#ecdcae] text-slate-900 p-6 flex items-center justify-between gap-6">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-200/80">Total outstanding</p>
+                <p className="text-xs font-bold text-slate-600">Total outstanding</p>
                 <p className="mt-1 text-5xl font-extrabold tabular-nums tracking-tight">{inr(summary.totalMarketDue)}</p>
-                <p className="mt-2 text-sm text-brand-100/75">{summary.customersWithDueCount} customers owe you money</p>
+                <p className="mt-2 text-sm text-slate-600">{summary.customersWithDueCount} customers owe you money</p>
               </div>
-              <span className="hidden sm:flex h-16 w-16 rounded-3xl bg-white/[0.08] ring-1 ring-white/15 items-center justify-center"><Wallet className="w-8 h-8 text-brand-300" /></span>
+              <span className="hidden sm:flex h-16 w-16 rounded-2xl bg-white/80 ring-1 ring-[#ecdcae] items-center justify-center"><Wallet className="w-8 h-8 text-brand-700" /></span>
             </div>
-            <div className="rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card p-6">
-              <span className="h-11 w-11 rounded-2xl bg-green-50 text-green-600 flex items-center justify-center"><TrendingUp className="w-5 h-5" /></span>
+            <div className="rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-card p-6">
+              <TrendingUp className="w-5 h-5 text-slate-400" />
               <p className="mt-4 text-sm font-semibold text-slate-500">Collected today</p>
               <p className="text-3xl font-extrabold tabular-nums text-green-700">{inr(summary.collectedToday)}</p>
             </div>
-            <div className="rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card p-6">
-              <span className="h-11 w-11 rounded-2xl bg-brand-50 text-brand-700 flex items-center justify-center"><Users className="w-5 h-5" /></span>
+            <div className="rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-card p-6">
+              <Users className="w-5 h-5 text-slate-400" />
               <p className="mt-4 text-sm font-semibold text-slate-500">Customers</p>
               <p className="text-3xl font-extrabold tabular-nums">{summary.totalCustomers}</p>
             </div>
@@ -518,7 +518,7 @@ export default function CreditKhataPage() {
           {/* Workspace */}
           <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[380px_minmax(0,1fr)] gap-6">
             {/* Customer list */}
-            <section className={`min-h-0 flex-col rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card overflow-hidden no-print ${selectedCustomerId ? 'hidden lg:flex' : 'flex'}`}>
+            <section className={`min-h-0 flex-col rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-card overflow-hidden no-print ${selectedCustomerId ? 'hidden lg:flex' : 'flex'}`}>
               <div className="p-4 space-y-3 border-b border-slate-100">
                 <label className="relative flex items-center">
                   <Search className="absolute left-4 w-5 h-5 text-slate-400" />
@@ -562,12 +562,12 @@ export default function CreditKhataPage() {
             </section>
 
             {/* Passbook */}
-            <section className={`min-h-0 flex-col rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card overflow-hidden print-statement ${selectedCustomerId ? 'flex' : 'hidden lg:flex'}`}>
+            <section className={`min-h-0 flex-col rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-card overflow-hidden print-statement ${selectedCustomerId ? 'flex' : 'hidden lg:flex'}`}>
               {!selectedCustomerId || !customerDetails ? (
                 <div className="m-auto text-center px-6 py-16">
                   {loadingDetails ? <Loader2 className="w-8 h-8 text-brand-600 animate-spin mx-auto" /> : (
                     <>
-                      <span className="mx-auto h-16 w-16 rounded-3xl bg-brand-50 ring-1 ring-brand-100 flex items-center justify-center"><BookOpen className="w-7 h-7 text-brand-700" /></span>
+                      <span className="mx-auto h-16 w-16 rounded-2xl bg-brand-50 ring-1 ring-brand-100 flex items-center justify-center"><BookOpen className="w-7 h-7 text-brand-700" /></span>
                       <p className="mt-4 text-lg font-extrabold">Select a customer</p>
                       <p className="text-sm text-slate-500 mt-1">Their full passbook will appear here.</p>
                     </>
@@ -580,7 +580,7 @@ export default function CreditKhataPage() {
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="flex items-center gap-4 min-w-0">
                         <button onClick={() => setSelectedCustomerId(null)} aria-label="Back to list" className="lg:hidden h-10 w-10 rounded-xl bg-slate-100 flex items-center justify-center cursor-pointer no-print"><ArrowLeft className="w-5 h-5" /></button>
-                        <span className="h-16 w-16 shrink-0 rounded-3xl bg-brand-gradient text-white flex items-center justify-center text-xl font-extrabold">{initials(customerDetails.name)}</span>
+                        <span className="h-16 w-16 shrink-0 rounded-2xl bg-brand-gradient text-white flex items-center justify-center text-xl font-extrabold">{initials(customerDetails.name)}</span>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <h2 className="text-2xl font-extrabold tracking-tight truncate">{customerDetails.name}</h2>
@@ -593,7 +593,7 @@ export default function CreditKhataPage() {
                         </div>
                       </div>
                       <div className={`rounded-2xl px-5 py-3 text-right ring-1 ${customerDetails.balance > 0 ? 'bg-rose-50 ring-rose-100' : 'bg-green-50 ring-green-100'}`}>
-                        <p className={`text-xs font-bold uppercase tracking-wider ${customerDetails.balance > 0 ? 'text-rose-600' : 'text-green-700'}`}>{customerDetails.balance > 0 ? 'Balance due' : customerDetails.balance < 0 ? 'Advance paid' : 'All settled'}</p>
+                        <p className={`text-xs font-bold   ${customerDetails.balance > 0 ? 'text-rose-600' : 'text-green-700'}`}>{customerDetails.balance > 0 ? 'Balance due' : customerDetails.balance < 0 ? 'Advance paid' : 'All settled'}</p>
                         <p className={`text-3xl font-extrabold tabular-nums ${customerDetails.balance > 0 ? 'text-rose-600' : 'text-green-700'}`}>{inr(customerDetails.balance)}</p>
                       </div>
                     </div>
@@ -621,7 +621,7 @@ export default function CreditKhataPage() {
 
                   {/* Entries */}
                   <div className="flex-1 overflow-y-auto">
-                    <div className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)_110px_110px_110px_44px] gap-2 px-6 py-3 bg-slate-50 border-b border-slate-100 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+                    <div className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)_110px_110px_110px_44px] gap-2 px-6 py-3 bg-slate-50 border-b border-slate-100 text-xs font-bold text-slate-500">
                       <span>Entry</span><span className="text-right text-rose-600">Credit</span><span className="text-right text-green-700">Paid</span><span className="text-right">Balance</span><span />
                     </div>
                     {loadingDetails && transactions.length === 0 && <div className="py-14 text-center"><Loader2 className="w-6 h-6 text-brand-600 animate-spin mx-auto" /></div>}
@@ -767,7 +767,7 @@ export default function CreditKhataPage() {
           <button onClick={() => { setShowQrModal(false); handleOpenAddModal('PAYMENT_RECEIVED'); setPaymentMethodInput('UPI'); if (customerDetails) setAmountInput(String(customerDetails.balance)); }} className={btnPrimary}><Check className="w-4 h-4" /> Mark as paid</button>
         </div>}>
         <div className="text-center">
-          {qrCodeDataUrl && <img src={qrCodeDataUrl} alt="UPI payment QR code" className="mx-auto w-60 h-60 rounded-3xl ring-1 ring-slate-200 p-2" />}
+          {qrCodeDataUrl && <img src={qrCodeDataUrl} alt="UPI payment QR code" className="mx-auto w-60 h-60 rounded-2xl ring-1 ring-slate-200 p-2" />}
           <p className="mt-4 text-4xl font-extrabold tabular-nums">{customerDetails ? inr(customerDetails.balance) : ''}</p>
           <p className="mt-1 text-sm text-slate-500">Ask the customer to scan with any UPI app</p>
           <p className="mt-3 inline-flex rounded-full bg-slate-100 px-3 py-1 font-mono text-xs text-slate-600">{storeInfo?.upiId}</p>
@@ -793,7 +793,7 @@ export default function CreditKhataPage() {
               ))}
             </div>
           </div>
-          <div className="rounded-3xl bg-[#e7ddd3] p-4">
+          <div className="rounded-2xl bg-[#e7ddd3] p-4">
             <div className="ml-auto max-w-[92%] rounded-2xl rounded-tr-sm bg-[#d9fdd3] p-3 shadow-sm">
               <textarea value={customReminderText} onChange={(e) => setCustomReminderText(e.target.value)} rows={8} className="w-full bg-transparent outline-none resize-none text-sm leading-relaxed text-slate-900" aria-label="Reminder message" />
             </div>

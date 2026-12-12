@@ -47,30 +47,30 @@ export default function BillSuccess({ order, open, onPrint, onWhatsApp, onNewBil
           <motion.div
             initial={{ y: 24, scale: 0.95, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: 12, opacity: 0 }}
             transition={{ type: 'spring', damping: 24, stiffness: 280 }}
-            className="w-full max-w-[860px] max-h-[92vh] overflow-y-auto rounded-[32px] bg-white shadow-[0_40px_100px_-24px_rgba(13,11,8,0.7)] grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
+            className="w-full max-w-[860px] max-h-[92vh] overflow-y-auto rounded-[32px] bg-white grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
           >
             {/* Left: hero */}
-            <div className="relative bg-aurora px-8 py-10 md:py-12 text-white flex flex-col items-center justify-center text-center">
+            <div className="relative bg-[#fdf4d8] ring-1 ring-[#ecdcae] px-8 py-10 md:py-12 text-slate-900 flex flex-col items-center justify-center text-center">
               <motion.div
                 initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.1, type: 'spring', stiffness: 260, damping: 14 }}
-                className="w-24 h-24 rounded-full bg-green-400 flex items-center justify-center shadow-[0_0_0_12px_rgba(74,222,128,0.16),0_0_0_24px_rgba(74,222,128,0.07),0_16px_40px_-8px_rgba(74,222,128,0.8)]"
+                className="w-24 h-24 rounded-full bg-green-400 flex items-center justify-center"
               >
                 <Check className="w-12 h-12 text-night-900" strokeWidth={3} />
               </motion.div>
               <h3 id="bs-title" className="mt-7 text-3xl font-extrabold tracking-tight">{isCredit ? 'Added to credit' : 'Payment successful'}</h3>
-              <p className="mt-1.5 text-sm text-brand-200/80 font-mono">Bill #{order.billNumber || order.id?.slice(0, 8)}</p>
+              <p className="mt-1.5 text-sm text-slate-600 font-mono">Bill #{order.billNumber || order.id?.slice(0, 8)}</p>
               <p className="mt-6 text-6xl font-extrabold tabular-nums tracking-tight">{inr(total)}</p>
-              <span className={`mt-4 inline-flex items-center rounded-full px-4 py-1.5 text-sm font-bold ring-1 ${isCredit ? 'bg-amber-400/15 text-amber-200 ring-amber-300/30' : 'bg-white/10 text-white ring-white/20'}`}>
+              <span className={`mt-4 inline-flex items-center rounded-full px-4 py-1.5 text-sm font-bold ring-1 ${isCredit ? 'bg-amber-400/15 text-slate-600 ring-amber-300/30' : 'bg-white/80 text-slate-900 ring-[#ecdcae]'}`}>
                 {MODE_LABEL[order.paymentMode] || order.paymentMode}
               </span>
 
-              <div className="mt-8 w-full flex items-center gap-3 rounded-2xl bg-white/[0.07] ring-1 ring-white/15 p-4 text-left">
-                <span className={`h-12 w-12 shrink-0 rounded-xl flex items-center justify-center ${name ? 'bg-brand-400/30 text-white' : 'bg-white/10 text-brand-100'}`}>
+              <div className="mt-8 w-full flex items-center gap-3 rounded-2xl bg-white/80 ring-1 ring-[#ecdcae] p-4 text-left">
+                <span className={`h-12 w-12 shrink-0 rounded-xl flex items-center justify-center ${name ? 'bg-brand-400/30 text-slate-900' : 'bg-white/80 text-slate-600'}`}>
                   {name ? <User className="w-5 h-5" /> : <Footprints className="w-5 h-5" />}
                 </span>
                 <div className="min-w-0">
                   <p className="text-base font-bold truncate">{name || 'Walk-in customer'}</p>
-                  <p className="text-sm text-brand-200/80 tabular-nums">{mobile ? `+91 ${mobile}` : 'No mobile number'}</p>
+                  <p className="text-sm text-slate-600 tabular-nums">{mobile ? `+91 ${mobile}` : 'No mobile number'}</p>
                 </div>
               </div>
             </div>
@@ -78,7 +78,7 @@ export default function BillSuccess({ order, open, onPrint, onWhatsApp, onNewBil
             {/* Right: items + actions */}
             <div className="p-6 sm:p-8 flex flex-col">
               <div className="flex items-baseline justify-between">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">Items</p>
+                <p className="text-xs font-bold text-slate-500">Items</p>
                 <p className="text-sm font-semibold text-slate-500 tabular-nums">{items.length} item · {qty} qty</p>
               </div>
 
@@ -118,7 +118,7 @@ export default function BillSuccess({ order, open, onPrint, onWhatsApp, onNewBil
                 <button
                   autoFocus
                   onClick={onNewBill}
-                  className="w-full h-16 rounded-2xl bg-brand-gradient text-white text-lg font-extrabold shadow-[0_16px_36px_-14px_rgba(184,120,6,0.95)] hover:brightness-110 flex items-center justify-center gap-2.5 cursor-pointer transition"
+                  className="w-full h-16 rounded-2xl bg-brand-gradient text-white text-lg font-extrabold hover:brightness-110 flex items-center justify-center gap-2.5 cursor-pointer transition"
                 >
                   <Plus className="w-6 h-6" /> New bill
                   <kbd className="ml-1 rounded-lg bg-white/20 px-2 py-1 text-xs font-mono">Enter</kbd>

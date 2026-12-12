@@ -275,7 +275,7 @@ export default function PublicStorePage({ params }: { params: any }) {
     return (
       <div className="flex-1 min-h-screen flex flex-col items-center justify-center bg-[#f5f6fb]">
         <div className="w-12 h-12 border-4 border-emerald-600/20 border-t-brand-600 rounded-full animate-spin mb-3" />
-        <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Loading Storefront...</p>
+        <p className="text-xs font-bold text-slate-500">Loading Storefront...</p>
       </div>
     );
   }
@@ -305,7 +305,7 @@ export default function PublicStorePage({ params }: { params: any }) {
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="bg-white rounded-3xl shadow-xl border border-slate-200/80 max-w-md w-full overflow-hidden text-center"
+          className="bg-white rounded-2xl shadow-xl border border-slate-200/80 max-w-md w-full overflow-hidden text-center"
         >
           {/* Header */}
           <div className="bg-gradient-to-br from-brand-600 to-emerald-700 p-8 text-white">
@@ -341,7 +341,7 @@ export default function PublicStorePage({ params }: { params: any }) {
               </div>
               <div className="flex justify-between text-slate-500 font-medium">
                 <span>Payment Mode:</span>
-                <span className="font-bold text-emerald-700 uppercase">
+                <span className="font-bold text-emerald-700">
                   {orderSuccess.paymentMode?.replace('_', ' ') || 'Cash on Delivery'}
                 </span>
               </div>
@@ -421,7 +421,7 @@ export default function PublicStorePage({ params }: { params: any }) {
           <div className="shrink-0">
             <button
               onClick={() => setShowCartModal(true)}
-              className="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-black text-xs shadow-md shadow-green-950/20 transition-all cursor-pointer select-none"
+              className="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-black text-xs shadow-md shadow-green-950/20 transition-all cursor-pointer select-none"
             >
               <ShoppingCart className="w-4 h-4 stroke-[2.5]" />
               <div className="hidden sm:flex items-center gap-1.5 leading-tight">
@@ -510,7 +510,7 @@ export default function PublicStorePage({ params }: { params: any }) {
         )}
 
         {filteredProducts.length === 0 ? (
-          <div className="py-20 text-center flex flex-col items-center justify-center bg-white rounded-3xl border border-slate-200/80 p-8 shadow-xs">
+          <div className="py-20 text-center flex flex-col items-center justify-center bg-white rounded-2xl border border-slate-200/80 p-8 shadow-xs">
             <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mb-3 text-slate-400">
               <Search className="w-7 h-7" />
             </div>
@@ -559,7 +559,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                       <div
                         key={p.id}
                         onClick={() => addToCart(p)}
-                        className="bg-white rounded-2xl border border-slate-200/80 hover:border-brand-600 hover:shadow-lg transition-all duration-200 p-3 flex flex-col justify-between shadow-2xs group relative cursor-pointer select-none active:scale-[0.98]"
+                        className="bg-white rounded-2xl border border-slate-200/80 hover:border-brand-600 hover:shadow-lg transition-all duration-200 p-3 flex flex-col justify-between shadow-2xs group relative cursor-pointer select-none"
                       >
                         {/* Top Tag Badges */}
                         <div className="flex items-center justify-between gap-1 mb-1">
@@ -573,7 +573,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                               {discount}% OFF
                             </span>
                           ) : (
-                            <span className="text-[10px] font-bold text-slate-400 uppercase">
+                            <span className="text-[10px] font-bold text-slate-400">
                               FRESH
                             </span>
                           )}
@@ -587,7 +587,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                               alt={p.name}
                               loading="lazy"
                               decoding="async"
-                              className="max-h-full max-w-full object-contain mix-blend-multiply group-hover:scale-108 transition-all duration-300 drop-shadow-xs"
+                              className="max-h-full max-w-full object-contain mix-blend-multiply transition-all duration-300 drop-shadow-xs"
                             />
                           ) : (
                             <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500/10 to-teal-500/20 text-brand-600 font-black text-lg flex items-center justify-center font-mono border border-brand-600/20">
@@ -599,7 +599,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                         {/* Details */}
                         <div className="mt-1 flex-1 flex flex-col justify-end">
                           {p.brand && (
-                            <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 block truncate mb-0.5">
+                            <span className="text-[9px] font-black text-slate-400 block truncate mb-0.5">
                               {p.brand}
                             </span>
                           )}
@@ -636,7 +636,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                                     e.stopPropagation();
                                     updateQuantity(p.id, inCartQty - 1);
                                   }}
-                                  className="w-5 h-5 flex items-center justify-center hover:bg-brand-700 rounded text-white font-bold cursor-pointer transition-colors active:scale-90"
+                                  className="w-5 h-5 flex items-center justify-center hover:bg-brand-700 rounded text-white font-bold cursor-pointer transition-colors"
                                 >
                                   <Minus className="w-3 h-3" />
                                 </button>
@@ -649,7 +649,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                                     e.stopPropagation();
                                     updateQuantity(p.id, inCartQty + 1);
                                   }}
-                                  className="w-5 h-5 flex items-center justify-center hover:bg-brand-700 rounded text-white font-bold cursor-pointer transition-colors active:scale-90"
+                                  className="w-5 h-5 flex items-center justify-center hover:bg-brand-700 rounded text-white font-bold cursor-pointer transition-colors"
                                 >
                                   <Plus className="w-3 h-3" />
                                 </button>
@@ -661,7 +661,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                                   e.stopPropagation();
                                   addToCart(p);
                                 }}
-                                className="px-3.5 py-1 bg-white border-2 border-brand-600 hover:bg-brand-600 hover:text-white text-brand-600 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-2xs cursor-pointer active:scale-95"
+                                className="px-3.5 py-1 bg-white border-2 border-brand-600 hover:bg-brand-600 hover:text-white text-brand-600 rounded-xl text-xs font-black transition-all shadow-2xs cursor-pointer"
                               >
                                 ADD
                               </button>
@@ -689,7 +689,7 @@ export default function PublicStorePage({ params }: { params: any }) {
           >
             <button
               onClick={() => setShowCartModal(true)}
-              className="w-full bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white p-3.5 rounded-2xl shadow-2xl shadow-green-950/40 border border-emerald-400/30 flex items-center justify-between transition-all cursor-pointer"
+              className="w-full bg-brand-600 hover:bg-brand-700 text-white p-3.5 rounded-2xl shadow-2xl shadow-green-950/40 border border-emerald-400/30 flex items-center justify-between transition-all cursor-pointer"
             >
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center font-mono font-black text-xs shrink-0">
@@ -775,7 +775,7 @@ export default function PublicStorePage({ params }: { params: any }) {
 
                 {/* Items List */}
                 <div className="space-y-2.5">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">Cart Items</h4>
+                  <h4 className="text-xs font-black text-slate-400">Cart Items</h4>
                   {Object.values(cart).map((item) => {
                     const price = Number(item.product.sellingPrice);
                     const itemTotal = price * item.quantity;
@@ -841,10 +841,10 @@ export default function PublicStorePage({ params }: { params: any }) {
 
                 {/* Delivery Information Form */}
                 <form id="checkout-form" onSubmit={handlePlaceOrder} className="space-y-3 pt-2">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">Delivery Details</h4>
+                  <h4 className="text-xs font-black text-slate-400">Delivery Details</h4>
 
                   <div>
-                    <label className="text-[10px] font-bold text-slate-500 block uppercase mb-1">Your Name</label>
+                    <label className="text-[10px] font-bold text-slate-500 block mb-1">Your Name</label>
                     <input
                       type="text"
                       required
@@ -856,7 +856,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-slate-500 block uppercase mb-1">Mobile Number (10 Digits)</label>
+                    <label className="text-[10px] font-bold text-slate-500 block mb-1">Mobile Number (10 Digits)</label>
                     <input
                       type="tel"
                       required
@@ -869,7 +869,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-slate-500 block uppercase mb-1">Delivery Address & Landmark</label>
+                    <label className="text-[10px] font-bold text-slate-500 block mb-1">Delivery Address & Landmark</label>
                     <input
                       type="text"
                       value={address}
@@ -881,7 +881,7 @@ export default function PublicStorePage({ params }: { params: any }) {
 
                   {/* Payment Mode Selector */}
                   <div className="pt-1">
-                    <label className="text-[10px] font-bold text-slate-500 block uppercase mb-1.5">Payment Method</label>
+                    <label className="text-[10px] font-bold text-slate-500 block mb-1.5">Payment Method</label>
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
@@ -919,7 +919,7 @@ export default function PublicStorePage({ params }: { params: any }) {
                     <span>Delivery Partner Fee</span>
                     <div className="flex items-center gap-1.5">
                       <span className="line-through text-slate-400 font-mono">₹25</span>
-                      <span className="font-bold text-brand-600 uppercase">FREE</span>
+                      <span className="font-bold text-brand-600">FREE</span>
                     </div>
                   </div>
                   {totals.totalSavings > 0 && (

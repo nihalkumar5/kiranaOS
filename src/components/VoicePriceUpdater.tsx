@@ -619,7 +619,7 @@ export default function VoicePriceUpdater() {
             onClick={() => setIsOpen(true)}
             aria-label="Open Kirana AI Copilot"
             title="Kirana AI Copilot (V)"
-            className="group relative flex items-center gap-3 bg-aurora text-white p-2 sm:pr-4 rounded-full ring-1 ring-white/15 shadow-[0_18px_40px_-14px_rgba(26,22,15,0.85)] hover:shadow-[0_22px_48px_-14px_rgba(220,152,12,0.8)] transition-shadow cursor-pointer select-none"
+            className="group relative flex items-center gap-3 bg-[#fdf4d8] ring-1 ring-[#ecdcae] text-slate-900 p-2 sm:pr-4 rounded-full ring-1 ring-[#ecdcae] hover: transition-shadow cursor-pointer select-none"
           >
             <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-brand-gradient ring-1 ring-white/25">
               <Sparkles className="w-[18px] h-[18px] text-white" />
@@ -646,40 +646,40 @@ export default function VoicePriceUpdater() {
           <div role="dialog" aria-modal="true" aria-label="Kirana AI Copilot" className="fixed inset-y-0 right-0 z-[100] w-full sm:w-[440px] bg-white shadow-[-30px_0_80px_-30px_rgba(13,11,8,0.55)] flex flex-col text-slate-900 animate-in slide-in-from-right duration-200 sm:rounded-l-[28px] overflow-hidden">
             
             {/* Header */}
-            <div className="relative bg-aurora text-white px-5 pt-5 pb-4">
+            <div className="relative bg-[#fdf4d8] ring-1 ring-[#ecdcae] text-slate-900 px-5 pt-5 pb-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="relative w-11 h-11 rounded-2xl bg-brand-gradient ring-1 ring-white/25 flex items-center justify-center shadow-[0_10px_24px_-10px_rgba(220,152,12,0.9)]">
-                    <Sparkles className="w-5 h-5 text-white" />
+                  <div className="relative w-11 h-11 rounded-2xl bg-brand-gradient ring-1 ring-white/25 flex items-center justify-center">
+                    <Sparkles className="w-5 h-5 text-slate-900" />
                     <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-green-400 ring-2 ring-night-800" />
                   </div>
                   <div>
                     <h3 className="font-extrabold text-[15px] tracking-tight">Kirana AI Copilot</h3>
-                    <p className="text-[11px] text-brand-200/80">Prices, new products, credit — type or speak</p>
+                    <p className="text-[11px] text-slate-600">Prices, new products, credit — type or speak</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
                   <button type="button" onClick={() => setVoiceOutputEnabled((prev) => !prev)}
                     aria-label={voiceOutputEnabled ? 'Mute voice replies' : 'Turn on voice replies'}
                     title={voiceOutputEnabled ? 'Voice replies: ON' : 'Voice replies: OFF'}
-                    className={`h-9 w-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${voiceOutputEnabled ? 'bg-white/15 text-white' : 'text-brand-200/60 hover:bg-white/10'}`}>
+                    className={`h-9 w-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${voiceOutputEnabled ? 'bg-white/80 text-slate-900' : 'text-slate-600 hover:bg-white'}`}>
                     {voiceOutputEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
                   </button>
                   <button type="button" onClick={() => setMessages([messages[0]])} aria-label="Clear chat" title="Nayi baat-cheet"
-                    className="h-9 w-9 rounded-xl flex items-center justify-center text-brand-200/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">
+                    className="h-9 w-9 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-white transition-colors cursor-pointer">
                     <Trash2 className="w-4 h-4" />
                   </button>
                   <button type="button" onClick={() => setIsOpen(false)} aria-label="Close" title="Close (Esc)"
-                    className="h-9 w-9 rounded-xl flex items-center justify-center text-brand-200/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">
+                    className="h-9 w-9 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-white transition-colors cursor-pointer">
                     <X className="w-4 h-4" />
                   </button>
                 </div>
               </div>
               {/* Language segmented control */}
-              <div className="mt-4 inline-flex rounded-xl bg-white/10 ring-1 ring-white/15 p-1" role="radiogroup" aria-label="Language">
+              <div className="mt-4 inline-flex rounded-xl bg-white/80 ring-1 ring-[#ecdcae] p-1" role="radiogroup" aria-label="Language">
                 {([['en-IN', 'English'], ['hi-IN', 'हिन्दी']] as const).map(([code, label]) => (
                   <button key={code} type="button" role="radio" aria-checked={language === code} onClick={() => setLanguage(code)}
-                    className={`px-3 h-7 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${language === code ? 'bg-white text-night-800' : 'text-brand-100/80 hover:text-white'}`}>
+                    className={`px-3 h-7 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${language === code ? 'bg-white text-night-800' : 'text-slate-600 hover:text-slate-900'}`}>
                     {label}
                   </button>
                 ))}
@@ -690,7 +690,7 @@ export default function VoicePriceUpdater() {
             <div className="flex-1 p-4 overflow-y-auto space-y-3.5 bg-[#f7f7fc]">
               {messages.length === 1 && messages[0].id === 'welcome' ? (
                 <div className="pt-2 pb-4 animate-in fade-in-50 duration-300">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 px-1">Get started</p>
+                  <p className="text-[10px] font-bold text-slate-400 px-1">Get started</p>
                   <h3 className="mt-1 px-1 text-lg font-extrabold text-slate-900 tracking-tight">How can I help today?</h3>
                   <p className="px-1 text-xs text-slate-500 mt-0.5">Pick one below, or tap the mic and speak.</p>
                   <div className="grid grid-cols-2 gap-2.5 w-full mt-4">
@@ -748,7 +748,7 @@ export default function VoicePriceUpdater() {
                     <div
                       className={`max-w-[88%] rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed ${
                         msg.sender === 'user'
-                          ? 'bg-brand-gradient text-white font-medium rounded-tr-md shadow-[0_8px_20px_-10px_rgba(184,120,6,0.8)]'
+                          ? 'bg-brand-gradient text-white font-medium rounded-tr-md'
                           : 'bg-white text-slate-800 ring-1 ring-slate-200/80 rounded-tl-md shadow-card'
                       }`}
                     >
@@ -761,7 +761,7 @@ export default function VoicePriceUpdater() {
                       {/* Product Header */}
                       <div className="flex items-start justify-between gap-2 border-b border-slate-200/80 pb-2.5">
                         <div>
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/70 uppercase tracking-wider">
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/70">
                             {msg.product.category || 'General'}
                           </span>
                           <h4 className="font-bold text-slate-900 text-sm mt-1">
@@ -782,7 +782,7 @@ export default function VoicePriceUpdater() {
                         {msg.proposedUpdates.sellingPrice && (
                           <div className="p-2 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between gap-2 shadow-2xs">
                             <div>
-                              <span className="text-[10px] font-bold text-slate-500 block uppercase tracking-wide">
+                              <span className="text-[10px] font-bold text-slate-500 block">
                                 Selling Price
                               </span>
                               <span className="text-xs text-slate-400 line-through">
@@ -814,7 +814,7 @@ export default function VoicePriceUpdater() {
                         {msg.proposedUpdates.purchasePrice && (
                           <div className="p-2 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between gap-2 shadow-2xs">
                             <div>
-                              <span className="text-[10px] font-bold text-slate-500 block uppercase tracking-wide">
+                              <span className="text-[10px] font-bold text-slate-500 block">
                                 Cost / Buy Price
                               </span>
                               <span className="text-xs text-slate-400 line-through">
@@ -846,7 +846,7 @@ export default function VoicePriceUpdater() {
                         {msg.proposedUpdates.stock && (
                           <div className="p-2 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between gap-2 shadow-2xs">
                             <div>
-                              <span className="text-[10px] font-bold text-slate-500 block uppercase tracking-wide">
+                              <span className="text-[10px] font-bold text-slate-500 block">
                                 Inventory Stock
                               </span>
                               <span className="text-xs text-slate-400 line-through">
@@ -886,7 +886,7 @@ export default function VoicePriceUpdater() {
                           <button
                             onClick={() => handleConfirmCard(msg)}
                             disabled={confirmingMessageId === msg.id}
-                            className="w-full py-2.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                            className="w-full py-2.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
                           >
                             {confirmingMessageId === msg.id ? (
                               <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -909,11 +909,11 @@ export default function VoicePriceUpdater() {
                       {/* Header */}
                       <div className="flex items-start justify-between gap-2 border-b border-slate-200/80 pb-2.5">
                         <div className="space-y-1 flex-1">
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/70 uppercase tracking-wider">
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/70">
                             🆕 New Product
                           </span>
                           <div className="mt-1">
-                            <label className="text-[10px] font-bold text-slate-500 block uppercase">Product Name</label>
+                            <label className="text-[10px] font-bold text-slate-500 block">Product Name</label>
                             <input
                               type="text"
                               disabled={msg.confirmed}
@@ -938,7 +938,7 @@ export default function VoicePriceUpdater() {
                       <div className="grid grid-cols-2 gap-2">
                         {/* Selling Price */}
                         <div className="p-2 rounded-xl bg-white border border-slate-200/80">
-                          <span className="text-[10px] font-bold text-brand-600 block uppercase">Sell Price</span>
+                          <span className="text-[10px] font-bold text-brand-600 block">Sell Price</span>
                           <div className="flex items-center gap-1 mt-1">
                             <span className="text-brand-600 font-bold text-sm">₹</span>
                             <input
@@ -960,7 +960,7 @@ export default function VoicePriceUpdater() {
 
                         {/* Buy Price */}
                         <div className="p-2 rounded-xl bg-white border border-slate-200/80">
-                          <span className="text-[10px] font-bold text-blue-600 block uppercase">Buy Price</span>
+                          <span className="text-[10px] font-bold text-blue-600 block">Buy Price</span>
                           <div className="flex items-center gap-1 mt-1">
                             <span className="text-blue-600 font-bold text-sm">₹</span>
                             <input
@@ -982,7 +982,7 @@ export default function VoicePriceUpdater() {
 
                         {/* Initial Stock */}
                         <div className="p-2 rounded-xl bg-white border border-slate-200/80">
-                          <span className="text-[10px] font-bold text-amber-600 block uppercase">Initial Stock</span>
+                          <span className="text-[10px] font-bold text-amber-600 block">Initial Stock</span>
                           <input
                             type="number"
                             step="any"
@@ -1001,7 +1001,7 @@ export default function VoicePriceUpdater() {
 
                         {/* Unit */}
                         <div className="p-2 rounded-xl bg-white border border-slate-200/80">
-                          <span className="text-[10px] font-bold text-slate-500 block uppercase">Unit</span>
+                          <span className="text-[10px] font-bold text-slate-500 block">Unit</span>
                           <select
                             disabled={msg.confirmed}
                             value={editableCardValues[msg.id]?.unit ?? msg.newProduct.unit}
@@ -1033,7 +1033,7 @@ export default function VoicePriceUpdater() {
                         <button
                           onClick={() => handleCreateNewProduct(msg)}
                           disabled={confirmingMessageId === msg.id}
-                          className="w-full py-2.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                          className="w-full py-2.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
                         >
                           {confirmingMessageId === msg.id ? (
                             <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1055,7 +1055,7 @@ export default function VoicePriceUpdater() {
                       {/* Header */}
                       <div className="flex items-start justify-between gap-2 border-b border-slate-200/80 pb-2.5">
                         <span
-                          className={`text-[10px] font-bold px-2.5 py-0.5 rounded-md border uppercase tracking-wider ${
+                          className={`text-[10px] font-bold px-2.5 py-0.5 rounded-md border   ${
                             msg.creditEntry.type === 'GIVE_CREDIT'
                               ? 'bg-rose-50 text-rose-700 border-rose-200'
                               : 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -1069,7 +1069,7 @@ export default function VoicePriceUpdater() {
                       <div className="space-y-2">
                         {/* Customer Name */}
                         <div>
-                          <label className="text-[10px] font-bold text-slate-500 block uppercase">Customer Name</label>
+                          <label className="text-[10px] font-bold text-slate-500 block">Customer Name</label>
                           <input
                             type="text"
                             disabled={msg.confirmed}
@@ -1087,7 +1087,7 @@ export default function VoicePriceUpdater() {
 
                         {/* Customer Mobile */}
                         <div>
-                          <label className="text-[10px] font-bold text-slate-500 block uppercase">Mobile Number</label>
+                          <label className="text-[10px] font-bold text-slate-500 block">Mobile Number</label>
                           <input
                             type="tel"
                             disabled={msg.confirmed}
@@ -1106,7 +1106,7 @@ export default function VoicePriceUpdater() {
 
                         {/* Amount */}
                         <div className="p-2 rounded-xl bg-white border border-slate-200/80">
-                          <label className="text-[10px] font-bold text-slate-500 block uppercase">Amount (₹)</label>
+                          <label className="text-[10px] font-bold text-slate-500 block">Amount (₹)</label>
                           <div className="flex items-center gap-1 mt-1">
                             <span className="text-slate-800 font-bold text-sm">₹</span>
                             <input
@@ -1130,7 +1130,7 @@ export default function VoicePriceUpdater() {
 
                         {/* Description */}
                         <div>
-                          <label className="text-[10px] font-bold text-slate-500 block uppercase">Description / Note</label>
+                          <label className="text-[10px] font-bold text-slate-500 block">Description / Note</label>
                           <input
                             type="text"
                             disabled={msg.confirmed}
@@ -1192,7 +1192,7 @@ export default function VoicePriceUpdater() {
                   {msg.type === 'CREDIT_REMINDER' && msg.creditReminder && (
                     <div className="mt-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2.5 shadow-2xs">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/70 uppercase tracking-wider">
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/70">
                           📲 Payment Reminder
                         </span>
                         <span className="text-xs font-black text-rose-600">
@@ -1323,8 +1323,8 @@ export default function VoicePriceUpdater() {
                 aria-label={isListening ? 'Stop listening' : 'Start voice input'}
                 className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                   isListening
-                    ? 'bg-rose-500 text-white shadow-[0_0_0_6px_rgba(244,63,94,0.15)]'
-                    : 'bg-brand-gradient text-white shadow-[0_10px_22px_-10px_rgba(184,120,6,0.9)]'
+                    ? 'bg-rose-500 text-white'
+                    : 'bg-brand-gradient text-white'
                 }`}
                 title={isListening ? 'Stop Mic' : 'Click to Speak'}
               >

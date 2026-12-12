@@ -18,14 +18,14 @@ interface ModalProps {
 }
 
 const SIZES = { sm: 'sm:max-w-[420px]', md: 'sm:max-w-[540px]', lg: 'sm:max-w-[720px]' };
-const ACCENTS = {
-  gold: 'bg-brand-gradient text-white',
-  green: 'bg-green-500 text-white',
-  rose: 'bg-rose-500 text-white',
-  slate: 'bg-white/15 text-white',
+const ICON_TONE = {
+  gold: 'text-brand-700',
+  green: 'text-[#15803d]',
+  rose: 'text-[#b91c1c]',
+  slate: 'text-slate-500',
 };
 
-/** Shared premium dialog: dark gold header, scrollable body, sticky footer. Esc and backdrop close it. */
+/** Shared dialog: plain header with a serif title, scrollable body, sticky footer. Esc and backdrop close it. */
 export default function Modal({ open, onClose, title, subtitle, icon: Icon, accent = 'gold', size = 'md', children, footer }: ModalProps) {
   useEffect(() => {
     if (!open) return;
@@ -47,20 +47,16 @@ export default function Modal({ open, onClose, title, subtitle, icon: Icon, acce
         >
           <motion.div
             initial={{ y: 24, opacity: 0, scale: 0.97 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 16, opacity: 0 }}
-            transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-            className={`w-full ${SIZES[size]} max-h-[92vh] flex flex-col bg-white rounded-t-[28px] sm:rounded-[28px] overflow-hidden shadow-[0_40px_100px_-24px_rgba(13,11,8,0.7)]`}
+            transition={{ duration: 0.22, ease: [0.25, 1, 0.5, 1] }}
+            className={`w-full ${SIZES[size]} max-h-[92vh] flex flex-col bg-white rounded-t-2xl sm:rounded-2xl overflow-hidden`}
           >
-            <div className="relative shrink-0 bg-aurora px-6 py-5 text-white flex items-center gap-4">
-              {Icon && (
-                <span className={`h-12 w-12 shrink-0 rounded-2xl flex items-center justify-center shadow-[0_10px_24px_-10px_rgba(220,152,12,0.8)] ${ACCENTS[accent]}`}>
-                  <Icon className="w-6 h-6" />
-                </span>
-              )}
+            <div className="relative shrink-0 border-b border-slate-200 bg-white px-6 py-5 text-slate-900 flex items-center gap-4">
+              {Icon && <Icon className={`w-5 h-5 shrink-0 ${ICON_TONE[accent]}`} aria-hidden />}
               <div className="min-w-0 flex-1">
-                <h3 className="text-xl font-extrabold tracking-tight truncate">{title}</h3>
-                {subtitle && <p className="mt-0.5 text-sm text-brand-100/75 truncate">{subtitle}</p>}
+                <h3 className="font-display text-[1.375rem] font-medium leading-tight truncate">{title}</h3>
+                {subtitle && <p className="mt-0.5 text-sm text-slate-600 truncate">{subtitle}</p>}
               </div>
-              <button onClick={onClose} aria-label="Close" className="h-10 w-10 shrink-0 rounded-xl bg-white/10 hover:bg-white/15 flex items-center justify-center cursor-pointer transition-colors">
+              <button onClick={onClose} aria-label="Close" className="h-10 w-10 shrink-0 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 flex items-center justify-center cursor-pointer transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -76,5 +72,5 @@ export default function Modal({ open, onClose, title, subtitle, icon: Icon, acce
 /** Shared form styles so every popup field looks the same. */
 export const fieldLabel = 'block text-sm font-semibold text-slate-800 mb-2';
 export const fieldInput = 'w-full h-12 px-4 rounded-2xl bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-brand-500 outline-none text-[15px] text-slate-900 placeholder:text-slate-400 transition';
-export const btnPrimary = 'h-12 px-5 rounded-2xl bg-brand-gradient text-white text-sm font-extrabold shadow-[0_12px_28px_-12px_rgba(184,120,6,0.95)] hover:brightness-110 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer transition';
+export const btnPrimary = 'h-12 px-5 rounded-2xl bg-brand-gradient text-white text-sm font-extrabold hover:brightness-110 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer transition';
 export const btnSecondary = 'h-12 px-5 rounded-2xl bg-white ring-1 ring-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition';

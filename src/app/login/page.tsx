@@ -43,11 +43,8 @@ export default function LoginPage() {
     <div className="min-h-screen flex bg-white font-sans selection:bg-emerald-200 selection:text-emerald-900">
       
       {/* LEFT SIDE - Brand / Graphic (Hidden on mobile) */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-aurora text-white">
-        {/* Abstract Background Elements */}
-        <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] rounded-full bg-emerald-500 blur-[120px] opacity-40 mix-blend-screen pointer-events-none" />
-        <div className="absolute bottom-[-20%] right-[-10%] w-[600px] h-[600px] rounded-full bg-violet-600 blur-[150px] opacity-40 mix-blend-screen pointer-events-none" />
-        
+      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-[#fdf4d8] ring-1 ring-[#ecdcae] text-slate-900">
+                
         <div className="relative z-10 flex flex-col justify-between p-16 w-full h-full">
           <div>
             <Logo size="xl" dark />
@@ -55,7 +52,7 @@ export default function LoginPage() {
               initial={{ opacity: 0, y: 20 }} 
               animate={{ opacity: 1, y: 0 }} 
               transition={{ delay: 0.2 }}
-              className="mt-12 text-5xl font-black leading-[1.1] tracking-tight"
+              className="mt-12 font-display text-5xl font-medium leading-[1.1] tracking-[-0.01em]"
             >
               The Operating System <br/>
               <span className="text-brand-gradient">for modern kirana.</span>
@@ -64,14 +61,14 @@ export default function LoginPage() {
               initial={{ opacity: 0 }} 
               animate={{ opacity: 1 }} 
               transition={{ delay: 0.4 }}
-              className="mt-6 text-emerald-100/80 text-lg max-w-md font-medium leading-relaxed"
+              className="mt-6 text-slate-600 text-lg max-w-md font-medium leading-relaxed"
             >
               KiranaOS gives you everything you need to manage your inventory, process bills, and analyze sales from a single, beautifully designed dashboard.
             </motion.p>
             <div className="mt-10 flex flex-wrap gap-3">
               {['milk','wheat','oil','chips','soda','noodles','soap','tea'].map((n, i) => (
                 <motion.span key={n} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 + i * 0.05 }}
-                  className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/15 backdrop-blur-sm">
+                  className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/80 ring-1 ring-[#ecdcae] ">
                   <img src={`/icons/kirana/${n}.png`} alt="" className="h-9 w-9" />
                 </motion.span>
               ))}
@@ -86,12 +83,12 @@ export default function LoginPage() {
           >
             {features.map((feat, i) => (
               <div key={i} className="flex items-center gap-4">
-                <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 text-emerald-300 shadow-xl">
+                <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-white/80  border border-[#ecdcae] text-brand-700 shadow-xl">
                   {feat.icon}
                 </div>
                 <div>
-                  <h3 className="font-bold text-white">{feat.title}</h3>
-                  <p className="text-sm font-medium text-emerald-200/70">{feat.desc}</p>
+                  <h3 className="font-bold text-slate-900">{feat.title}</h3>
+                  <p className="text-sm font-medium text-slate-600">{feat.desc}</p>
                 </div>
               </div>
             ))}
@@ -102,7 +99,6 @@ export default function LoginPage() {
       {/* RIGHT SIDE - Login Form */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-8 sm:p-12 lg:p-16 relative">
         {/* Subtle decorative background for right side */}
-        <div className="absolute top-0 right-0 w-[600px] h-[600px] rounded-full bg-emerald-50/50 blur-[100px] pointer-events-none z-0"></div>
 
         <div className="w-full max-w-md relative z-10">
           
@@ -129,7 +125,7 @@ export default function LoginPage() {
 
             <div className="space-y-5">
               <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 ml-1">
+                <label className="block text-xs font-bold text-gray-500 mb-2 ml-1">
                   Email Address
                 </label>
                 <div className="relative">
@@ -146,7 +142,7 @@ export default function LoginPage() {
 
               <div>
                 <div className="flex justify-between items-center mb-2 ml-1">
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  <label className="block text-xs font-bold text-gray-500">
                     Password
                   </label>
                   <a href="#" className="text-xs font-bold text-emerald-600 hover:text-emerald-700 transition-colors">
@@ -169,7 +165,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full relative group flex justify-center items-center gap-2 py-4 px-4 border border-transparent text-sm font-black rounded-2xl text-white bg-gray-900 hover:bg-black focus:outline-none focus:ring-4 focus:ring-gray-900/20 disabled:opacity-70 shadow-xl shadow-gray-900/10 transition-all active:scale-[0.98] overflow-hidden"
+              className="w-full relative group flex justify-center items-center gap-2 py-4 px-4 border border-transparent text-sm font-black rounded-2xl text-white bg-gray-900 hover:bg-black focus:outline-none focus:ring-4 focus:ring-gray-900/20 disabled:opacity-70 shadow-xl shadow-gray-900/10 transition-all overflow-hidden"
             >
               {/* Subtle shine effect */}
               <div className="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>

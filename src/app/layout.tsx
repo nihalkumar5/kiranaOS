@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, JetBrains_Mono, Source_Serif_4 } from "next/font/google";
 import { AuthProvider } from "@/context/AuthContext";
 import VoicePriceUpdater from "@/components/VoicePriceUpdater";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
+// headline serif: closest free match to the Tiempos Headline look
+const serif = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif-display", display: "swap", axes: ["opsz"] });
 
 export const metadata: Metadata = {
   title: "KiranaOS - POS and Inventory OS",
@@ -20,7 +22,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${jakarta.variable} ${jetbrains.variable} h-full antialiased text-[15px]`}
+      className={`${jakarta.variable} ${jetbrains.variable} ${serif.variable} h-full antialiased text-[15px]`}
     >
       <body className="min-h-full flex flex-col bg-slate-950 text-slate-100 font-sans">
         <AuthProvider>

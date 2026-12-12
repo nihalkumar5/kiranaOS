@@ -125,29 +125,29 @@ export default function CustomerPicker({ open, currentId, onClose, onSelect, onW
           <motion.div
             initial={{ y: 24, opacity: 0, scale: 0.97 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 16, opacity: 0 }}
             transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-            className={`w-full ${mode === 'search' ? 'sm:max-w-[880px]' : 'sm:max-w-[520px]'} bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_40px_100px_-24px_rgba(13,11,8,0.7)] overflow-hidden flex flex-col max-h-[90vh]`}
+            className={`w-full ${mode === 'search' ? 'sm:max-w-[880px]' : 'sm:max-w-[520px]'} bg-white rounded-t-[28px] sm:rounded-[28px] overflow-hidden flex flex-col max-h-[90vh]`}
           >
             {/* Header */}
-            <div className="relative bg-aurora px-6 pt-6 pb-5 text-white">
+            <div className="relative bg-[#fdf4d8] ring-1 ring-[#ecdcae] px-6 pt-6 pb-5 text-slate-900">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                   {mode === 'create' && (
-                    <button onClick={() => setMode('search')} aria-label="Back to search" className="h-10 w-10 rounded-xl bg-white/10 hover:bg-white/15 flex items-center justify-center cursor-pointer transition-colors">
+                    <button onClick={() => setMode('search')} aria-label="Back to search" className="h-10 w-10 rounded-xl bg-white/80 hover:bg-white flex items-center justify-center cursor-pointer transition-colors">
                       <ArrowLeft className="w-5 h-5" />
                     </button>
                   )}
                   <div>
                     <h3 id="cp-title" className="text-2xl font-extrabold tracking-tight">{mode === 'search' ? 'Select customer' : 'New customer'}</h3>
-                    <p className="mt-0.5 text-sm text-brand-100/75">{mode === 'search' ? 'The bill is saved to their ledger and can be sent on WhatsApp.' : 'Save once — next time just type their name.'}</p>
+                    <p className="mt-0.5 text-sm text-slate-600">{mode === 'search' ? 'The bill is saved to their ledger and can be sent on WhatsApp.' : 'Save once — next time just type their name.'}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   {mode === 'search' && (
-                    <button onClick={startCreate} className="h-10 px-4 rounded-xl bg-brand-gradient text-white text-sm font-bold flex items-center gap-2 shadow-[0_10px_24px_-10px_rgba(220,152,12,0.9)] hover:brightness-110 cursor-pointer transition">
+                    <button onClick={startCreate} className="h-10 px-4 rounded-xl bg-brand-gradient text-white text-sm font-bold flex items-center gap-2 hover:brightness-110 cursor-pointer transition">
                       <UserPlus className="w-4 h-4" /> New customer
                     </button>
                   )}
-                  <button onClick={onClose} aria-label="Close" className="h-10 w-10 rounded-xl bg-white/10 hover:bg-white/15 flex items-center justify-center cursor-pointer transition-colors">
+                  <button onClick={onClose} aria-label="Close" className="h-10 w-10 rounded-xl bg-white/80 hover:bg-white flex items-center justify-center cursor-pointer transition-colors">
                     <X className="w-5 h-5" />
                   </button>
                 </div>
@@ -163,7 +163,7 @@ export default function CustomerPicker({ open, currentId, onClose, onSelect, onW
                     onKeyDown={onSearchKey}
                     placeholder="Search by name or mobile number"
                     aria-label="Search customers"
-                    className="w-full h-14 pl-12 pr-12 rounded-2xl bg-white text-slate-900 placeholder:text-slate-400 text-base font-medium outline-none ring-2 ring-transparent focus:ring-brand-400 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.5)] transition"
+                    className="w-full h-14 pl-12 pr-12 rounded-2xl bg-white text-slate-900 placeholder:text-slate-400 text-base font-medium outline-none ring-2 ring-transparent focus:ring-brand-400 transition"
                   />
                   {loading && <Loader2 className="absolute right-4 w-5 h-5 text-brand-600 animate-spin" />}
                 </label>
@@ -182,13 +182,13 @@ export default function CustomerPicker({ open, currentId, onClose, onSelect, onW
                         </div>
                         <p className="text-lg font-extrabold text-slate-900">{query ? `No customer found for "${query}"` : 'No saved customers yet'}</p>
                         <p className="text-sm text-slate-500 mt-1">Add them as a new customer, or continue as walk-in.</p>
-                        <button onClick={startCreate} className="mt-5 h-12 px-5 rounded-2xl bg-brand-gradient text-white text-sm font-extrabold shadow-[0_12px_28px_-12px_rgba(184,120,6,0.95)] cursor-pointer">
+                        <button onClick={startCreate} className="mt-5 h-12 px-5 rounded-2xl bg-brand-gradient text-white text-sm font-extrabold cursor-pointer">
                           + {query ? `Add "${query}"` : 'Add new customer'}
                         </button>
                       </div>
                     ) : (
                       <ul className="space-y-1" role="listbox" aria-label="Customers">
-                        <li className="px-3 pt-1 pb-2 flex items-center justify-between text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+                        <li className="px-3 pt-1 pb-2 flex items-center justify-between text-xs font-bold text-slate-500">
                           <span>{query ? 'Results' : 'Recent customers'}</span>
                           <span className="tabular-nums normal-case tracking-normal font-semibold text-slate-400">{results.length} found</span>
                         </li>
@@ -229,7 +229,7 @@ export default function CustomerPicker({ open, currentId, onClose, onSelect, onW
                     {focus ? (
                       <>
                         <div className="flex flex-col items-center text-center">
-                          <span className={`h-20 w-20 rounded-3xl flex items-center justify-center text-2xl font-extrabold ${avatarTone(focus.id)}`}>{initials(focus.name)}</span>
+                          <span className={`h-20 w-20 rounded-2xl flex items-center justify-center text-2xl font-extrabold ${avatarTone(focus.id)}`}>{initials(focus.name)}</span>
                           <p className="mt-3 text-lg font-extrabold text-slate-900">{focus.name}</p>
                           <p className="text-sm text-slate-500 tabular-nums">+91 {focus.mobile}</p>
                         </div>
@@ -247,7 +247,7 @@ export default function CustomerPicker({ open, currentId, onClose, onSelect, onW
                           ))}
                           <p className="text-center text-xs text-slate-400">{focus.visits ? `${focus.visits} ${focus.visits === 1 ? 'visit' : 'visits'} so far` : 'No visits yet'}</p>
                         </div>
-                        <button onClick={() => onSelect(focus)} className="mt-auto h-12 rounded-2xl bg-brand-gradient text-white text-sm font-extrabold shadow-[0_12px_28px_-12px_rgba(184,120,6,0.95)] hover:brightness-110 flex items-center justify-center gap-2 cursor-pointer transition">
+                        <button onClick={() => onSelect(focus)} className="mt-auto h-12 rounded-2xl bg-brand-gradient text-white text-sm font-extrabold hover:brightness-110 flex items-center justify-center gap-2 cursor-pointer transition">
                           Add to bill <kbd className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[10px]">Enter</kbd> <ArrowRight className="w-4 h-4" />
                         </button>
                       </>
@@ -306,7 +306,7 @@ export default function CustomerPicker({ open, currentId, onClose, onSelect, onW
 
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <button type="button" onClick={() => setMode('search')} className="h-12 rounded-2xl bg-white ring-1 ring-slate-200 text-slate-700 text-sm font-bold hover:bg-slate-50 cursor-pointer">Cancel</button>
-                  <button type="submit" disabled={saving} className="h-12 rounded-2xl bg-brand-gradient text-white text-sm font-extrabold shadow-[0_12px_28px_-12px_rgba(184,120,6,0.95)] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer">
+                  <button type="submit" disabled={saving} className="h-12 rounded-2xl bg-brand-gradient text-white text-sm font-extrabold disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer">
                     {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Save & add to bill
                   </button>
                 </div>
