@@ -43,8 +43,8 @@
   }
 
   /* ---------- stage: a fixed 1280x720 canvas scaled to the window ---------- */
-  #stage { position: fixed; inset: 0; display: grid; place-items: center; }
-  #deck { position: relative; width: var(--w); height: var(--h); transform-origin: center center; }
+  #stage { position: fixed; inset: 0; overflow: hidden; }
+  #deck { position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--h); transform-origin: center center; }
   .slide {
     position: absolute; inset: 0;
     background: var(--paper);
@@ -81,6 +81,104 @@
   .pill.fill { background: var(--ink); color: var(--paper); }
   .pill.red { border-color: var(--red); color: var(--red); }
 
+  .pic { display: block; height: auto; user-select: none; -webkit-user-drag: none; }
+  .tag {
+    position: relative; display: inline-flex; align-items: center; height: 40px; padding: 0 20px 0 34px;
+    border: 1.6px solid var(--ink); border-radius: 6px 999px 999px 6px; font-size: 17px; font-weight: 600; color: var(--ink);
+    transform: rotate(-2deg); transform-origin: left center;
+  }
+  .tag::before { content: ""; position: absolute; left: 12px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; border: 1.6px solid currentColor; background: var(--paper); }
+  .tag.fill { background: var(--ink); color: var(--paper); }
+  .tag.red { border-color: var(--red); color: var(--red); }
+  .sign { display: grid; place-items: center; color: #fff4ea; font-weight: 700; font-size: 22px; letter-spacing: -0.01em; }
+  .bill-end { margin-top: 18px; font-family: "Courier New", monospace; font-size: 17px; color: var(--ink); }
+  .sku { position: absolute; left: 76px; bottom: 26px; display: flex; align-items: flex-end; gap: 10px; opacity: .8; }
+  .sku svg { display: block; }
+  .sku span { font-family: "Courier New", monospace; font-size: 12px; color: var(--ink-3); line-height: 1; }
+  .title-slide { padding: 0; }
+  .awning { position: absolute; left: 0; top: 0; width: 100%; height: 96px; }
+  .mega { font-size: 112px; font-weight: 300; letter-spacing: -0.045em; line-height: .95; margin-top: 14px; }
+  .mega span { color: var(--red); font-weight: 600; }
+  .tags { position: absolute; inset: 0; pointer-events: none; }
+  .ptag { position: absolute; top: 56px; display: flex; flex-direction: column; align-items: center; }
+  .ptag::before { content: ""; width: 1.6px; height: var(--len); background: var(--ink); }
+  .ptag > * { position: relative; }
+  .ptag b, .ptag span { display: block; text-align: center; }
+  .ptag b { font-size: 22px; font-weight: 700; color: var(--ink); line-height: 1; padding-top: 22px; }
+  .ptag span { font-size: 13px; color: var(--ink-2); padding: 3px 0 12px; }
+  .ptag { --tag: var(--paper); }
+  .ptag b, .ptag span { background: var(--tag); width: 112px; border-inline: 1.6px solid var(--ink); }
+  .ptag b { border-top: 1.6px solid var(--ink); border-radius: 14px 14px 0 0; clip-path: polygon(30% 0, 70% 0, 100% 18px, 100% 100%, 0 100%, 0 18px); }
+  .ptag span { border-bottom: 1.6px solid var(--ink); border-radius: 0 0 8px 8px; }
+  .ptag b::before { content: ""; position: absolute; left: 50%; top: 8px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; border: 1.6px solid var(--ink); background: var(--paper); }
+  .ptag.red { --tag: var(--red); }
+  .ptag.red b, .ptag.red span { color: var(--paper); }
+  .ptag { transform-origin: 50% 0; animation: swing 4.5s ease-in-out var(--dl) infinite alternate; transform: rotate(var(--tilt)); }
+  @keyframes swing { from { transform: rotate(var(--tilt)); } to { transform: rotate(calc(var(--tilt) * -1)); } }
+  @media (prefers-reduced-motion: reduce) { .ptag { animation: none; } }
+  /* interactive controls */
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 22px 0 16px; border: 0; border-radius: 999px;
+    background: var(--ink); color: var(--paper); font: 600 17px Manrope, "Helvetica Neue", Arial, sans-serif; cursor: pointer;
+    transition: transform .15s, background .2s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0) scale(.98); }
+  .btn:focus-visible, .chip:focus-visible, .pill:focus-visible, input:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+  .btn .dot { width: 22px; height: 22px; border-radius: 50%; background: var(--red); position: relative; flex: none; }
+  .btn .dot::after { content: ""; position: absolute; left: 8px; top: 6px; border-left: 8px solid var(--paper); border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+  .btn.on .dot::after { left: 6px; top: 6px; width: 10px; height: 10px; border: 0; background: var(--paper); border-radius: 2px; }
+  .btn.sm { height: 38px; font-size: 15px; padding: 0 16px 0 10px; }
+  .btn.sm .dot { width: 18px; height: 18px; } .btn.sm .dot::after { left: 7px; top: 5px; border-left-width: 6px; border-top-width: 4px; border-bottom-width: 4px; }
+  .btn.sm.on .dot::after { left: 5px; top: 5px; width: 8px; height: 8px; border: 0; }
+  .chip {
+    height: 34px; padding: 0 14px; border: 1.6px solid var(--ink); border-radius: 999px; background: transparent; color: var(--ink);
+    font: 600 14px Manrope, "Helvetica Neue", Arial, sans-serif; cursor: pointer; transition: background .2s, color .2s;
+  }
+  .chip:hover { background: #ece3d3; }
+  .chip.on { background: var(--ink); color: var(--paper); }
+  .chip.big-chip { height: 50px; min-width: 86px; font-size: 20px; }
+  .chip.right { background: var(--red); border-color: var(--red); color: var(--paper); }
+  .chip.wrong { opacity: .35; text-decoration: line-through; }
+  button.pill { cursor: pointer; font-family: inherit; transition: background .2s, color .2s; }
+  button.pill:hover { background: #ece3d3; }
+  button.pill.on { background: var(--ink); color: var(--paper); }
+  .readout { font-size: 17px; color: var(--ink); font-weight: 500; }
+  .readout b { color: var(--red); }
+  .flipico { position: relative; width: 22px; height: 22px; flex: none; margin-top: 2px; }
+  .flipico .ar { position: absolute; inset: 0; transition: opacity .3s, transform .4s var(--ease); }
+  .flipico .ok { opacity: 0; transform: rotate(-90deg) scale(.4); }
+  .fixed .flipico .ok { opacity: 1; transform: none; }
+  .fixed .flipico .ar:not(.ok) { opacity: 0; }
+  .fixed .flip h3 { color: var(--red); }
+  .receipt {
+    width: 250px; background: #fff; padding: 18px 18px 26px; font-family: "Courier New", monospace; font-size: 14px; color: var(--ink);
+    box-shadow: 0 14px 30px -18px rgba(60,20,5,.5); position: relative; min-height: 120px;
+    -webkit-mask: linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat, radial-gradient(circle 6px at 50% 100%, transparent 98%, #000) bottom/14px 12px repeat-x;
+  }
+  .r-head { text-align: center; font-weight: 700; letter-spacing: .04em; }
+  .r-sub { text-align: center; font-size: 12px; color: var(--ink-3); border-bottom: 1.5px dashed var(--ink); padding-bottom: 8px; margin-bottom: 8px; }
+  .r-line { display: flex; justify-content: space-between; gap: 8px; line-height: 1.7; }
+  .r-line.total { border-top: 1.5px dashed var(--ink); margin-top: 6px; padding-top: 6px; font-weight: 700; }
+  .pstep .tag, .pstep p { transition: opacity .35s, color .35s, background .35s; }
+  #pipe.running .pstep { opacity: .35; } #pipe.running .pstep.done { opacity: 1; }
+  #pipe .pstep.done .tag:not(.fill):not(.red) { background: #ece3d3; }
+  .pbar { position: absolute; left: 76px; right: 76px; bottom: 150px; height: 6px; border-radius: 3px; background: #ece3d3; overflow: hidden; }
+  #pfill { height: 100%; width: 0; background: var(--red); border-radius: 3px; }
+  .cell { transition: opacity .25s; cursor: crosshair; }
+  .bar { transition: fill .2s; }
+  .slider-row { display: flex; align-items: center; gap: 18px; margin: 18px 0 0 40px; }
+  .slider-row label { font-size: 17px; color: var(--ink); white-space: nowrap; }
+  .slider-row input { flex: 1; accent-color: var(--red); height: 28px; cursor: pointer; }
+  .seg-row { cursor: pointer; transition: background .2s; border-radius: 6px; }
+  .seg-row:hover { background: #f1e9db; }
+  .seg-row.on .segbar { background: var(--red) !important; }
+  .seg-row:not(.on) .segbar { background: var(--ink) !important; }
+  .seg-detail { margin-top: 18px; min-height: 92px; }
+  .seg-detail .figs { display: flex; gap: 26px; }
+  .seg-detail .figs div b { display: block; font-size: 28px; font-weight: 400; color: var(--ink); letter-spacing: -0.02em; }
+  .seg-detail .figs div span { font-size: 13px; color: var(--ink-3); }
+  .seg-detail .act { margin-top: 10px; font-size: 17px; }
   .big { font-size: 64px; font-weight: 300; letter-spacing: -0.03em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
   .big.red { color: var(--red); font-weight: 500; }
 
@@ -102,6 +200,18 @@
 
   /* ---------- chrome ---------- */
   #progress { position: fixed; left: 0; top: 0; height: 4px; background: var(--paper); width: 0; transition: width .6s var(--ease); z-index: 5; }
+  #fs {
+    position: fixed; right: 18px; top: 16px; z-index: 7; height: 40px; padding: 0 14px 0 12px; border: 0; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 8px; background: var(--paper); color: var(--ink);
+    font: 600 14px Manrope, "Helvetica Neue", Arial, sans-serif; cursor: pointer; box-shadow: 0 8px 20px -10px rgba(80,20,5,.6);
+    transition: opacity .4s, transform .2s;
+  }
+  #fs:hover { transform: translateY(-1px); }
+  #fs:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  #fs svg { width: 18px; height: 18px; }
+  :fullscreen #fs { opacity: 0; }
+  :fullscreen #fs:hover, :fullscreen #fs:focus-visible { opacity: 1; }
+  :fullscreen #hint { display: none; }
   #counter { position: fixed; right: 22px; bottom: 16px; color: #ffe9e1; font-size: 13px; font-weight: 600; letter-spacing: .02em; z-index: 5; font-variant-numeric: tabular-nums; }
   #hint { position: fixed; left: 22px; bottom: 16px; color: #ffe9e1; font-size: 13px; z-index: 5; opacity: .85; transition: opacity .6s; }
   #notes {
@@ -130,33 +240,40 @@
 <div id="stage"><div id="deck">
 
 <!-- ============================================================ 1 · TITLE -->
-<section class="slide" data-notes="KiranaLens: 34 lakh asli grocery orders se ek kirana dukaan kya seekh sakti hai. Hum Nihal Kumar aur Devesh Singh Kain, IIIT Naya Raipur. Yeh hamara Data Visual Analytics project hai.">
-  <svg class="doodle abs" style="left:70px; top:120px" width="300" height="520" viewBox="0 0 300 520" data-a="left">
-    <!-- light bulb + rays -->
-    <circle class="blob" cx="150" cy="70" r="40" data-a="pop" data-d="6"/>
-    <path class="ln" d="M150 18 v-12 M106 34 l-9 -9 M194 34 l9 -9 M92 72 h-14 M208 72 h14 M104 108 l-10 9 M196 108 l10 9"/>
-    <path class="ln thin" d="M136 62 q14 -14 28 0 q-6 12 -8 24 h-12 q-2 -12 -8 -24 z M141 98 h18 M143 106 h14"/>
-    <!-- figure (ghost-like shopkeeper) -->
-    <path class="ln" d="M86 470 C 76 360, 70 250, 120 214 C 160 186, 214 214, 220 270 C 228 340, 222 410, 230 470"/>
-    <path class="ln" d="M126 280 q6 -6 12 0 M170 282 q6 -6 12 0"/>
-    <path class="ln" d="M138 320 q20 16 40 -2"/>
-    <!-- pointing hand -->
-    <path class="ln" d="M220 330 q22 -6 30 -26 q4 -40 6 -78 q2 -12 12 -10 q8 2 8 14 l-4 66 q16 -2 22 10 q4 14 -10 26 q-20 18 -46 22"/>
-    <!-- shadow -->
-    <ellipse class="inkfill" cx="160" cy="482" rx="92" ry="12"/>
+<section class="slide title-slide" data-notes="KiranaLens: 34 lakh asli grocery orders se ek kirana dukaan kya seekh sakti hai. Hum Nihal Kumar aur Devesh Singh Kain, IIIT Naya Raipur. Yeh hamara Data Visual Analytics project hai.">
+  <!-- shop awning across the top -->
+  <svg class="awning" viewBox="0 0 1280 96" preserveAspectRatio="none" data-a="drop">
+    <defs><pattern id="stripes" width="128" height="96" patternUnits="userSpaceOnUse"><rect width="64" height="96" fill="#ec3e22"/><rect x="64" width="64" height="96" fill="#f8f4ec"/></pattern></defs>
+    <path d="M0 0H1280V58 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 q-32 34 -64 0 Z" fill="url(#stripes)" stroke="#1d1c1a" stroke-width="3"/>
   </svg>
 
-  <div class="abs" style="left:430px; top:118px; right:76px">
+  <div class="abs" style="left:76px; top:168px; width:600px">
     <p class="small" data-a>Data Visual Analytics · IIIT Naya Raipur</p>
-    <h1 style="margin-top:16px" data-a data-d="1">KiranaLens</h1>
-    <p class="lede" style="margin-top:22px; max-width:30ch" data-a data-d="2">— what <b>34 lakh real grocery orders</b> can teach a small kirana shop about stock, timing and its customers.</p>
-    <div class="rule" style="margin:48px 0 26px; width:420px" data-a data-d="3"></div>
-    <div class="row" style="gap:64px" data-a data-d="4">
-      <div><p class="small">Presented by</p><p style="color:var(--ink); font-weight:600">Nihal Kumar · 263200113</p><p style="color:var(--ink); font-weight:600">Devesh Singh Kain · 263000105</p></div>
-      <div><p class="small">Built into</p><p style="color:var(--ink); font-weight:600">kiranaOS, a POS app</p></div>
+    <h1 class="mega" data-a data-d="1">Kirana<span>Lens</span></h1>
+    <p class="lede" style="margin-top:20px; max-width:28ch" data-a data-d="2">What <b>34 lakh real grocery orders</b> can teach a small shop about stock, timing and its customers.</p>
+    <div class="row" style="gap:48px; margin-top:44px" data-a data-d="3">
+      <div><p class="small">Presented by</p>
+        <p style="color:var(--ink); font-weight:600; margin-top:4px">Nihal Kumar <span class="small">263200113</span></p>
+        <p style="color:var(--ink); font-weight:600">Devesh Singh Kain <span class="small">263000105</span></p></div>
+      <div><p class="small">Built into</p><p style="color:var(--ink); font-weight:600; margin-top:4px">kiranaOS, a POS app</p></div>
     </div>
   </div>
-  <div class="next-btn" data-a="pop" data-d="7"><svg class="ar" viewBox="0 0 24 24"><path d="M6 12h11M12 7l5 5-5 5" fill="none" stroke="#f8f4ec" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+  <!-- the shop -->
+  <div class="abs" style="left:700px; top:150px; width:520px; height:520px">
+    <svg class="doodle abs" style="left:0; top:0" width="520" height="520" viewBox="0 0 520 520">
+      <circle class="blob" cx="300" cy="300" r="190" data-a="pop" data-d="3"/>
+      <path class="ln thin" d="M40 498 h460"/>
+    </svg>
+    <img class="pic abs" src="img/store.png" alt="Illustration of a small grocery shop with fruit at the counter" style="left:70px; top:66px; width:430px" data-a data-d="2"/>
+  </div>
+
+  <!-- hanging price tags with the headline numbers -->
+  <div class="tags">
+    <div class="ptag" style="left:640px; --len:70px; --tilt:-6deg; --dl:.0s" data-a="drop" data-d="5"><b>34.2 L</b><span>orders</span></div>
+    <div class="ptag" style="left:1000px; --len:120px; --tilt:5deg; --dl:.6s" data-a="drop" data-d="6"><b>2.06 L</b><span>customers</span></div>
+    <div class="ptag red" style="left:1130px; --len:40px; --tilt:-4deg; --dl:1.1s" data-a="drop" data-d="7"><b>49,688</b><span>products</span></div>
+  </div>
 </section>
 
 <!-- ============================================================ 2 · PROBLEM -->
@@ -165,6 +282,7 @@
     <div style="display:flex; flex-direction:column">
       <h2 class="red-head" style="font-size:58px" data-a>The shop runs<br/>on gut feel</h2>
       <p class="lede" style="margin-top:26px" data-a data-d="1">A kirana owner decides what to stock, when to staff the counter and which offer to run — from memory.</p>
+      <img class="pic" src="img/shopper.png" alt="Illustration of a shopper with a basket reaching for an item on a shelf" style="width:230px; margin-top:6px" data-a data-d="2"/>
       <div style="margin-top:auto" data-a data-d="2">
         <span class="dash"></span>
         <h3>The data already exists</h3>
@@ -174,19 +292,20 @@
     <div class="vrule" data-a data-d="2"></div>
     <div style="display:flex; flex-direction:column; justify-content:center; gap:30px">
       <div data-a="right" data-d="3">
-        <div class="row" style="gap:14px; align-items:flex-start"><svg class="ar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1d1c1a"/><path d="M7 12h9M12.5 8l4 4-4 4" fill="none" stroke="#f8f4ec" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div><h3>Shelves run empty</h3><p>The staples people come for are out at the wrong moment.</p></div></div>
+        <div class="row" style="gap:14px; align-items:flex-start"><span class="flipico"><svg class="ar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1d1c1a"/><path d="M7 12h9M12.5 8l4 4-4 4" fill="none" stroke="#f8f4ec" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ar ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#ec3e22"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#f8f4ec" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div class="flip" data-alt-h="Never run out" data-alt-p="Re-order alerts for the items regulars buy again and again."><h3>Shelves run empty</h3><p>The staples people come for are out at the wrong moment.</p></div></div>
       </div>
       <div class="rule" data-a data-d="4"></div>
       <div data-a="right" data-d="5">
-        <div class="row" style="gap:14px; align-items:flex-start"><svg class="ar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1d1c1a"/><path d="M7 12h9M12.5 8l4 4-4 4" fill="none" stroke="#f8f4ec" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div><h3>The rush is a surprise</h3><p>One person at the counter when the queue is longest.</p></div></div>
+        <div class="row" style="gap:14px; align-items:flex-start"><span class="flipico"><svg class="ar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1d1c1a"/><path d="M7 12h9M12.5 8l4 4-4 4" fill="none" stroke="#f8f4ec" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ar ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#ec3e22"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#f8f4ec" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div class="flip" data-alt-h="Staff for the peak" data-alt-p="The heatmap shows the busy hours — Monday 10 am is the top."><h3>The rush is a surprise</h3><p>One person at the counter when the queue is longest.</p></div></div>
       </div>
       <div class="rule" data-a data-d="6"></div>
       <div data-a="right" data-d="7">
-        <div class="row" style="gap:14px; align-items:flex-start"><svg class="ar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1d1c1a"/><path d="M7 12h9M12.5 8l4 4-4 4" fill="none" stroke="#f8f4ec" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div><h3>Offers are guesses</h3><p>Combos are picked without knowing what is really bought together.</p></div></div>
+        <div class="row" style="gap:14px; align-items:flex-start"><span class="flipico"><svg class="ar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1d1c1a"/><path d="M7 12h9M12.5 8l4 4-4 4" fill="none" stroke="#f8f4ec" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ar ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#ec3e22"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#f8f4ec" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div class="flip" data-alt-h="Combos from real pairs" data-alt-p="Lift shows which items truly go together in one basket."><h3>Offers are guesses</h3><p>Combos are picked without knowing what is really bought together.</p></div></div>
       </div>
+      <div data-a data-d="8"><button class="btn" id="fix-btn" type="button"><span class="dot"></span><span class="lbl">Switch on KiranaLens</span></button></div>
     </div>
   </div>
 </section>
@@ -208,16 +327,13 @@
     <div>
       <h2 data-a>The data</h2>
       <p class="lede" style="margin-top:20px" data-a data-d="1">Instacart Market Basket, 2017 — real grocery orders, published on Kaggle as 6 CSV files.</p>
-      <svg class="doodle" style="margin-top:36px" width="420" height="300" viewBox="0 0 420 300" data-a data-d="2">
-        <!-- receipt -->
-        <path class="ln" d="M60 30 h170 v230 l-17 -12 l-17 12 l-17 -12 l-17 12 l-17 -12 l-17 12 l-17 -12 l-17 12 l-17 -12 l-16 12 z"/>
-        <path class="ln thin" d="M86 70 h96 M86 100 h118 M86 130 h80 M86 160 h108 M86 190 h70"/>
-        <!-- magnifier -->
-        <circle class="blob" cx="268" cy="150" r="58" data-a="pop" data-d="5"/>
-        <circle class="ln" cx="262" cy="140" r="62"/>
-        <path class="ln" d="M306 186 l70 70"/>
-        <path class="ln thin" d="M232 120 q12 -20 34 -22"/>
-      </svg>
+      <div class="row" style="gap:26px; margin-top:30px; align-items:flex-start" data-a data-d="2">
+        <div class="receipt" id="receipt"><div class="r-head">KIRANALENS STORE</div><div class="r-sub">one average basket</div><div id="r-lines"></div></div>
+        <div style="padding-top:8px">
+          <button class="btn" id="print-btn" type="button"><span class="dot"></span><span class="lbl">Print a bill</span></button>
+          <p class="small" style="margin-top:12px; max-width:22ch">An average order: 10.1 items, split by department share.</p>
+        </div>
+      </div>
     </div>
     <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 34px 34px; align-content:center">
       <div data-a data-d="2"><span class="dash"></span><div class="big" data-count="34.2" data-suffix=" L">34.2 L</div><p style="margin-top:8px">orders</p></div>
@@ -234,13 +350,18 @@
 <section class="slide" data-notes="Pipeline: 700 MB CSV, Python pandas mein ~35 second mein clean aur join. Phir Apriori, NetworkX, K-means, LightGBM. Output sirf 0.45 MB JSON. Bhaari kaam ek baar offline, browser sirf chart banata hai.">
   <h2 data-a>How it was built</h2>
   <p class="lede" style="margin-top:16px; max-width:52ch" data-a data-d="1">The heavy work runs once, offline. The browser only draws.</p>
-  <div class="grid" style="grid-template-columns: repeat(5, 1fr); gap: 0; margin-top: 150px; align-items: start">
-    <div data-a data-d="2"><span class="pill fill">1 · Data</span><p style="margin-top:20px; padding-right:28px; font-size:21px">6 CSVs, about <b>700 MB</b></p></div>
-    <div data-a data-d="3"><span class="pill">2 · Clean &amp; join</span><p style="margin-top:20px; padding-right:28px; font-size:21px">pandas, <b>~35 s</b> for 3.4 Cr order lines</p></div>
-    <div data-a data-d="4"><span class="pill">3 · Mine</span><p style="margin-top:20px; padding-right:28px; font-size:21px">Apriori rules, NetworkX communities</p></div>
-    <div data-a data-d="5"><span class="pill">4 · Model</span><p style="margin-top:20px; padding-right:28px; font-size:21px">K-means + PCA, LightGBM + SHAP</p></div>
-    <div data-a data-d="6"><span class="pill red">5 · Show</span><p style="margin-top:20px; font-size:21px">one <b>0.45 MB</b> JSON → React + SVG charts</p></div>
+  <div class="row" style="gap:22px; align-items:center; margin-top:34px" data-a data-d="2">
+    <button class="btn" id="run-btn" type="button"><span class="dot"></span><span class="lbl">Run the pipeline</span></button>
+    <p id="run-read" class="readout">Press run to follow the data</p>
   </div>
+  <div class="grid" id="pipe" style="grid-template-columns: repeat(5, 1fr); gap: 0; margin-top: 64px; align-items: start">
+    <div class="pstep" data-a data-d="2"><span class="tag fill">1 · Data</span><p style="margin-top:20px; padding-right:28px; font-size:21px">6 CSVs, about <b>700 MB</b></p></div>
+    <div class="pstep" data-a data-d="3"><span class="tag">2 · Clean &amp; join</span><p style="margin-top:20px; padding-right:28px; font-size:21px">pandas, <b>~35 s</b> for 3.4 Cr order lines</p></div>
+    <div class="pstep" data-a data-d="4"><span class="tag">3 · Mine</span><p style="margin-top:20px; padding-right:28px; font-size:21px">Apriori rules, NetworkX communities</p></div>
+    <div class="pstep" data-a data-d="5"><span class="tag">4 · Model</span><p style="margin-top:20px; padding-right:28px; font-size:21px">K-means + PCA, LightGBM + SHAP</p></div>
+    <div class="pstep" data-a data-d="6"><span class="tag red">5 · Show</span><p style="margin-top:20px; font-size:21px">one <b>0.45 MB</b> JSON → React + SVG charts</p></div>
+  </div>
+  <div class="pbar" data-a data-d="7"><div id="pfill"></div></div>
   <svg class="doodle abs" style="left:76px; bottom:70px" width="1128" height="70" viewBox="0 0 1128 70" data-a data-d="7">
     <path class="ln thin" d="M10 40 C 200 10, 380 66, 560 36 S 920 12, 1090 38"/>
     <path class="ln thin" d="M1076 24 l18 14 l-20 10"/>
@@ -266,12 +387,15 @@
       <p style="margin-top:auto" data-a data-d="5"><b>In the shop:</b> extra hand on Sun–Mon daytime; restock milk and vegetables before 9 am.</p>
     </div>
     <div data-a="right" data-d="2" style="align-self:center">
+      <div class="row" style="gap:8px; flex-wrap:wrap; margin:0 0 16px 46px" id="day-chips"></div>
       <svg id="heat" width="640" height="300" viewBox="0 0 640 300"></svg>
       <div class="row" style="gap:10px; align-items:center; margin-top:10px; padding-left:46px">
         <span class="small">fewer orders</span>
         <span style="width:140px; height:8px; border-radius:4px; background:linear-gradient(90deg,#f1e7d6,#f4a58a,#ec3e22,#8f1d0c)"></span>
         <span class="small">more</span>
+        <button class="btn sm" id="play-btn" type="button" style="margin-left:auto"><span class="dot"></span><span class="lbl">Play the day</span></button>
       </div>
+      <p id="heat-read" class="readout" style="margin:14px 0 0 46px">Point at any square, or press play</p>
     </div>
   </div>
 </section>
@@ -280,7 +404,12 @@
 <section class="slide" data-notes="Q2: customers kitne din baad wapas aate hain. 7 din pe spike yaani hafte ka raashan, 30 din pe dusra spike (data 30 pe cap hai). Aadhe repeat visits ek hafte ke andar. Dairy-eggs sabse zyada dobara khareede jaate hain, 67%.">
   <div class="grid" style="grid-template-columns: 1.25fr 0.9fr; gap: 56px; height:100%">
     <div data-a="left" data-d="2" style="align-self:center">
-      <svg id="days" width="660" height="330" viewBox="0 0 660 330"></svg>
+      <svg id="days" width="660" height="340" viewBox="0 0 660 340"></svg>
+      <div class="slider-row">
+        <label for="day-range">Back within <b id="day-n">7</b> days</label>
+        <input id="day-range" type="range" min="1" max="30" value="7" />
+        <span class="big red" id="day-pct" style="font-size:44px">50%</span>
+      </div>
     </div>
     <div style="display:flex; flex-direction:column">
       <p class="small" data-a>Question 2</p>
@@ -306,17 +435,22 @@
     <div style="display:flex; flex-direction:column">
       <p class="small" data-a>Question 3</p>
       <h2 style="margin-top:10px" data-a data-d="1">What goes in the<br/>basket together?</h2>
-      <div class="row" style="gap:18px; margin-top:44px; align-items:flex-end" data-a data-d="2">
-        <span class="big red" data-count="23.7" data-suffix="×" style="font-size:96px">23.7×</span>
+      <div id="q3-quiz" style="margin-top:34px" data-a data-d="2">
+        <p style="color:var(--ink); font-weight:600; max-width:34ch">Guess first: someone buys frozen blueberries. How much more likely are they to buy strawberries too?</p>
+        <div class="row" style="gap:10px; margin-top:16px">
+          <button class="chip big-chip" type="button" data-g="2">2×</button>
+          <button class="chip big-chip" type="button" data-g="8">8×</button>
+          <button class="chip big-chip" type="button" data-g="24">24×</button>
+        </div>
       </div>
-      <p style="margin-top:10px; max-width:36ch" data-a data-d="3">Someone buying <b>frozen blueberries</b> is 23.7 times more likely than an average shopper to buy <b>strawberries</b> too.</p>
-      <div class="grid" style="grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top:auto" data-a data-d="5">
-        <div><div class="rule" style="margin-bottom:10px"></div><h3 style="font-size:18px">Support</h3><p style="font-size:15px">how common the pair is</p></div>
-        <div><div class="rule" style="margin-bottom:10px"></div><h3 style="font-size:18px">Confidence</h3><p style="font-size:15px">of A's buyers, share who take B</p></div>
-        <div><div class="rule" style="margin-bottom:10px"></div><h3 style="font-size:18px">Lift</h3><p style="font-size:15px">times more than chance; &gt; 1 is a real link</p></div>
+      <div id="q3-ans" hidden>
+        <span class="big red" id="q3-lift" style="font-size:84px; display:block; margin-top:22px">23.7×</span>
+        <p id="q3-text" style="margin-top:8px; max-width:38ch"></p>
+        <div class="row" style="gap:8px; flex-wrap:wrap; margin-top:18px" id="pair-chips"></div>
       </div>
     </div>
-    <svg class="doodle" style="align-self:center" width="560" height="460" viewBox="0 0 560 460" data-a="right" data-d="2">
+    <div style="align-self:center">
+    <svg class="doodle" width="560" height="420" viewBox="0 20 560 420" data-a="right" data-d="2">
       <circle class="blob" cx="300" cy="230" r="110" data-a="pop" data-d="4"/>
       <!-- links -->
       <path class="ln thin" d="M150 120 L300 230 L460 110 M300 230 L470 330 M300 230 L140 350 M150 120 L140 350 M460 110 L470 330 M300 230 L300 60"/>
@@ -328,8 +462,16 @@
       <!-- tiny berries -->
       <path class="ln thin" d="M288 222 q12 -14 24 0 q-4 18 -12 22 q-8 -4 -12 -22 z M300 208 v-8"/>
       <path class="ln thin" d="M448 104 q12 -12 24 0 q-2 16 -12 20 q-10 -4 -12 -20 z M454 96 l6 -8 l6 8"/>
-      <text x="254" y="306" font-size="22" font-weight="700" fill="#f8f4ec" font-family="Manrope, sans-serif">lift 23.7</text>
+      <text id="net-a" x="300" y="300" text-anchor="middle" font-size="15" font-weight="600" fill="#f8f4ec" font-family="Manrope, sans-serif">Frozen blueberries</text>
+      <text id="net-lift" x="300" y="328" text-anchor="middle" font-size="22" font-weight="700" fill="#f8f4ec" font-family="Manrope, sans-serif">lift ?</text>
+      <text id="net-b" x="460" y="56" text-anchor="middle" font-size="15" font-weight="700" fill="#1d1c1a" font-family="Manrope, sans-serif">Strawberries</text>
     </svg>
+      <div class="grid" style="grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top:8px" data-a data-d="5">
+        <div><div class="rule" style="margin-bottom:10px"></div><h3 style="font-size:18px">Support</h3><p style="font-size:15px">how common the pair is</p></div>
+        <div><div class="rule" style="margin-bottom:10px"></div><h3 style="font-size:18px">Confidence</h3><p style="font-size:15px">of A's buyers, share who take B</p></div>
+        <div><div class="rule" style="margin-bottom:10px"></div><h3 style="font-size:18px">Lift</h3><p style="font-size:15px">times more than chance; &gt; 1 is a real link</p></div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -339,8 +481,9 @@
   <h2 style="margin-top:10px" data-a data-d="1">Can we predict the customer?</h2>
   <div class="grid" style="grid-template-columns: 1.2fr 1.5px 1fr; gap: 50px; margin-top: 44px">
     <div>
-      <h3 class="red" data-a data-d="2">Four kinds of customer (K-means)</h3>
-      <div id="segs" style="margin-top:20px"></div>
+      <h3 class="red" data-a data-d="2">Four kinds of customer (K-means)</h3><p class="small" data-a data-d="2">Click a group to see it</p>
+      <div id="segs" style="margin-top:12px"></div>
+      <div id="seg-detail" class="seg-detail"></div>
     </div>
     <div class="vrule" data-a data-d="3"></div>
     <div>
@@ -366,9 +509,10 @@
       <h2 data-a>Not just charts —<br/>answers you can<br/>explore</h2>
       <p class="lede" style="margin-top:24px" data-a data-d="1">Ten linked, interactive views inside the Reports page of kiranaOS.</p>
       <div class="row" style="flex-wrap:wrap; gap:12px; margin-top:40px; max-width:520px" data-a data-d="2">
-        <span class="pill">Linked brushing</span><span class="pill">Department filter</span><span class="pill">Play the day</span>
-        <span class="pill">Guess-first quiz</span><span class="pill">“What goes with…?”</span><span class="pill">Lift slider</span><span class="pill">Data tables</span>
+        <button class="pill feat" type="button" data-t="Select hours on the heatmap and the other charts filter to just those hours.">Linked brushing</button><button class="pill feat" type="button" data-t="Click a department and every chart shows only that department.">Department filter</button><button class="pill feat" type="button" data-t="The heatmap plays hour by hour, 6 am to 11 pm, so you watch the day fill up.">Play the day</button>
+        <button class="pill feat" type="button" data-t="Each part asks you to guess before it shows the answer.">Guess-first quiz</button><button class="pill feat" type="button" data-t="Pick a product and see its top five partners, ranked by lift.">“What goes with…?”</button><button class="pill feat" type="button" data-t="Raise the minimum lift and the weak rules drop out of the network.">Lift slider</button><button class="pill feat" type="button" data-t="Every chart has a table view with the exact numbers.">Data tables</button>
       </div>
+      <p id="feat-read" class="readout" style="margin-top:22px; max-width:44ch; min-height:3em" data-a data-d="3">Click a feature to see what it does.</p>
     </div>
     <svg class="doodle" style="align-self:end; justify-self:end" width="500" height="470" viewBox="0 0 500 470" data-a="right" data-d="2">
       <ellipse class="blob" cx="300" cy="420" rx="200" ry="40" data-a="pop" data-d="5"/>
@@ -388,13 +532,17 @@
 
 <!-- ============================================================ 11 · LIVE DEMO -->
 <section class="slide" data-notes="Ab live demo. Basket Lab kholo. Heatmap pe Play the day, quiz pe guess, Part 3 mein product picker, network pe hover, lift slider, SHAP chart.">
-  <div class="grid" style="grid-template-columns: 1.1fr 1fr; gap: 56px; height:100%; align-items:center">
+  <div class="grid" style="grid-template-columns: 1fr 250px 1fr; gap: 40px; height:100%; align-items:center">
     <div>
       <p class="small" data-a>Live demo</p>
       <h2 style="margin-top:10px" data-a data-d="1">Let's open it</h2>
       <p class="lede" style="margin-top:22px" data-a data-d="2">The analysis runs inside the shop's own billing app.</p>
       <a href="http://localhost:3000/reports?tab=basket" target="_blank" rel="noopener" class="pill fill" style="margin-top:40px; height:52px; padding:0 26px; font-size:18px; text-decoration:none" data-a data-d="3" onclick="event.stopPropagation()">Open Basket Lab&nbsp;&nbsp;→</a>
       <p class="small" style="margin-top:14px" data-a data-d="4">localhost:3000/reports?tab=basket</p>
+    </div>
+    <div style="position:relative; align-self:center">
+      <svg class="doodle abs" style="left:-30px; top:60px" width="310" height="310" viewBox="0 0 310 310"><circle class="blob" cx="155" cy="155" r="140" data-a="pop" data-d="3"/></svg>
+      <img class="pic" src="img/phone.png" alt="Illustration of a shopper picking fruit on a big phone screen" style="position:relative; width:250px" data-a data-d="2"/>
     </div>
     <ol style="list-style:none; display:grid; gap:18px" data-a="right" data-d="3">
       <li><span class="pill" style="height:34px; margin-right:12px">1</span>Play the day on the heatmap</li>
@@ -425,29 +573,25 @@
         <div data-a="right" data-d="3"><span class="dash"></span><h3>“Due soon” reminders</h3><p>Turn the reorder model into a WhatsApp nudge.</p></div>
         <div data-a="right" data-d="4"><span class="dash"></span><h3>A prepaid loyalty wallet</h3><p>Pay ₹500, get a small bonus: cash up front, loyal customers.</p></div>
       </div>
-      <svg class="doodle" style="margin-top:auto; align-self:flex-end" width="230" height="120" viewBox="0 0 230 120" data-a data-d="5">
-        <circle class="blob" cx="70" cy="70" r="46"/>
-        <path class="ln" d="M150 112 V 18 M196 112 V 18 M150 40 h46 M150 66 h46 M150 92 h46"/>
-        <path class="ln" d="M40 112 h180"/>
-      </svg>
+      <img class="pic" src="img/shelf.png" alt="Illustration of a grocery shelf with bottles, jars and fruit" style="margin-top:auto; align-self:flex-end; width:250px" data-a data-d="5"/>
     </div>
   </div>
 </section>
 
 <!-- ============================================================ 13 · THANKS -->
 <section class="slide" data-notes="Thank you. Questions?">
-  <svg class="doodle abs" style="right:110px; top:110px" width="360" height="500" viewBox="0 0 360 500" data-a="right">
-    <circle class="blob" cx="190" cy="120" r="70" data-a="pop" data-d="3"/>
-    <path class="ln" d="M100 470 C 90 360, 92 260, 140 230 C 186 200, 246 230, 252 290 C 258 360, 252 420, 262 470"/>
-    <path class="ln" d="M150 300 q6 -6 12 0 M196 302 q6 -6 12 0 M160 336 q22 18 44 -2"/>
-    <path class="ln" d="M110 330 q-40 -30 -44 -90 M66 240 l-10 -18 M66 240 l4 -20 M66 240 l14 -12"/>
-    <path class="ln" d="M250 330 q40 -30 44 -90 M294 240 l10 -18 M294 240 l-4 -20 M294 240 l-14 -12"/>
-    <ellipse class="inkfill" cx="180" cy="482" rx="96" ry="12"/>
-    <text x="150" y="134" font-size="40" font-weight="700" fill="#f8f4ec" font-family="Manrope, sans-serif">?</text>
-  </svg>
+  <div class="abs" style="right:100px; top:118px; width:380px; height:480px" data-a="right">
+    <svg class="doodle abs" style="left:0; top:0" width="380" height="480" viewBox="0 0 380 480">
+      <path class="ln thin" d="M10 361 h360"/>
+    </svg>
+    <img class="pic abs" src="img/storefront.png" alt="Illustration of a shop front with a signboard" style="left:30px; top:20px; width:320px"/>
+    <div class="abs sign" style="left:120px; top:28px; width:142px; height:66px">KiranaLens</div>
+    
+  </div>
   <div class="abs" style="left:76px; top:200px">
     <h1 data-a>Thank you</h1>
     <p class="lede" style="margin-top:24px" data-a data-d="1">Questions are welcome.</p>
+    <p class="bill-end" data-a data-d="2">** Thank you, visit again! **</p>
     <div class="rule" style="margin:44px 0 22px; width:380px" data-a data-d="2"></div>
     <p data-a data-d="3"><b>Nihal Kumar</b> · 263200113</p>
     <p style="margin-top:4px" data-a data-d="3"><b>Devesh Singh Kain</b> · 263000105</p>
@@ -458,8 +602,9 @@
 
 </div></div>
 
+<button id="fs" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full screen</span></button>
 <div id="counter"></div>
-<div id="hint">→ next · ← back · F fullscreen · N notes · O all slides</div>
+<div id="hint">→ next · ← back · F full screen · N notes · O all slides</div>
 <div id="notes"><div class="lab">Speaker notes</div><div id="notes-text"></div></div>
 <div id="overview"><div class="tiles"></div></div>
 
@@ -511,7 +656,8 @@ function ramp(t) { // paper -> coral -> red -> deep
   const box = document.getElementById('segs'), max = Math.max(...SEGS.map(s => s[1]));
   SEGS.forEach(([name, n, sub], i) => {
     const r = document.createElement('div');
-    r.style.cssText = 'display:grid;grid-template-columns:190px 1fr 70px;gap:14px;align-items:center;padding:12px 0;border-bottom:1.5px solid #1d1c1a';
+    r.className = 'seg-row'; r.dataset.k = i; r.tabIndex = 0; r.setAttribute('role', 'button');
+    r.style.cssText = 'display:grid;grid-template-columns:190px 1fr 70px;gap:14px;align-items:center;padding:10px 6px;border-bottom:1.5px solid #1d1c1a';
     r.setAttribute('data-a', ''); r.setAttribute('data-d', String(3 + i));
     r.innerHTML = `<div><div style="font-weight:700;font-size:18px">${name}</div><div style="font-size:14px;color:#8a857d">${sub}</div></div>
       <div style="height:12px;background:#ece3d3;border-radius:6px;overflow:hidden"><div class="segbar" style="height:100%;width:${(n / max) * 100}%;background:${i === 0 ? '#ec3e22' : '#1d1c1a'};border-radius:6px;transform-origin:left"></div></div>
@@ -527,10 +673,39 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cur = -1, busy = false;
 
 function fit() {
-  const s = Math.min(innerWidth / 1360, innerHeight / 800);
-  deck.style.transform = `scale(${s})`;
+  const full = !!document.fullscreenElement;
+  const s = full ? Math.min(innerWidth / 1300, innerHeight / 740) : Math.min(innerWidth / 1360, innerHeight / 800);
+  deck.style.transform = `translate(-50%, -50%) scale(${s})`;
 }
 addEventListener('resize', fit); fit();
+
+// full screen: works from the button (and F); the browser may refuse inside some frames
+const fsBtn = document.getElementById('fs');
+function toggleFs() {
+  const d = document, el = d.documentElement;
+  try {
+    if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    else { const r = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (r && r.catch) r.catch(() => {}); }
+  } catch (e) {}
+}
+fsBtn.addEventListener('click', e => { e.stopPropagation(); toggleFs(); fsBtn.blur(); });
+document.addEventListener('fullscreenchange', () => {
+  const on = !!document.fullscreenElement;
+  fsBtn.querySelector('span').textContent = on ? 'Exit' : 'Full screen';
+  fsBtn.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+  fit();
+});
+
+// retail touch: a little barcode with the slide number, like a price label
+slides.forEach((sl, i) => {
+  if (i === 0 || i === slides.length - 1) return;
+  const bars = [2,1,3,1,1,2,1,3,2,1,1,2,3,1,2,1,1,3,1,2];
+  let x = 0, r = '';
+  bars.forEach((w, k) => { if (k % 2 === 0) r += `<rect x="${x}" y="0" width="${w}" height="18" fill="#1d1c1a"/>`; x += w + 1; });
+  const d = document.createElement('div'); d.className = 'sku';
+  d.innerHTML = `<svg width="${x}" height="18" viewBox="0 0 ${x} 18">${r}</svg><span>KL-${String(i + 1).padStart(3, '0')}</span>`;
+  sl.appendChild(d);
+});
 
 // prepare hand-drawn strokes so they can draw themselves
 document.querySelectorAll('.doodle .ln').forEach(p => {
@@ -543,10 +718,12 @@ function animateIn(slide) {
   slide.querySelectorAll('[data-a]').forEach(e => {
     const d = (+e.dataset.d || 0) * 90 + 180, kind = e.dataset.a;
     const from = kind === 'pop' ? { opacity: 0, transform: 'scale(.6)' }
+      : kind === 'drop' ? { opacity: 0, translate: '0 -90px' }
       : kind === 'left' ? { opacity: 0, transform: 'translateX(-40px)' }
       : kind === 'right' ? { opacity: 0, transform: 'translateX(40px)' }
       : { opacity: 0, transform: 'translateY(22px)' };
-    e.animate([from, { opacity: 1, transform: 'none' }], { duration: kind === 'pop' ? 700 : 800, delay: d, easing: kind === 'pop' ? 'cubic-bezier(.3,1.4,.5,1)' : EASE, fill: 'backwards' });
+    const to = kind === 'drop' ? { opacity: 1, translate: '0 0' } : { opacity: 1, transform: 'none' };
+    e.animate([from, to], { duration: kind === 'pop' ? 700 : 800, delay: d, easing: kind === 'pop' ? 'cubic-bezier(.3,1.4,.5,1)' : EASE, fill: 'backwards' });
   });
   slide.querySelectorAll('.doodle .ln').forEach((p, i) => {
     const L = +p.dataset.len; if (!L) return;
@@ -590,15 +767,21 @@ const nextS = () => go(cur + 1, 1), prevS = () => go(cur - 1, -1);
 addEventListener('keydown', e => {
   if (document.getElementById('overview').classList.contains('show')) { if (e.key === 'Escape' || e.key.toLowerCase() === 'o') toggleOverview(); return; }
   const k = e.key;
+  const tg = e.target;
+  if (tg && tg.matches && tg.matches('input') && /Arrow|Home|End|Page/.test(k)) return;
+  if (tg && tg.closest && tg.closest('button, .seg-row') && (k === ' ' || k === 'Enter')) return;
   if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); nextS(); }
   else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); prevS(); }
   else if (k === 'Home') go(0, -1);
   else if (k === 'End') go(slides.length - 1, 1);
-  else if (k.toLowerCase() === 'f') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  else if (k.toLowerCase() === 'f') toggleFs();
   else if (k.toLowerCase() === 'n') document.getElementById('notes').classList.toggle('show');
   else if (k.toLowerCase() === 'o') toggleOverview();
 });
-document.getElementById('stage').addEventListener('click', e => { if (e.target.closest('a')) return; (e.clientX < innerWidth * 0.25 ? prevS : nextS)(); });
+const CTRL = 'a, button, input, label, .seg-row, .cell, .bar, [data-ix]';
+let downOnCtrl = false;
+document.getElementById('stage').addEventListener('pointerdown', e => { downOnCtrl = !!e.target.closest(CTRL); });
+document.getElementById('stage').addEventListener('click', e => { if (downOnCtrl || e.target.closest(CTRL)) { downOnCtrl = false; return; } (e.clientX < innerWidth * 0.25 ? prevS : nextS)(); });
 let tx = null;
 addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
 addEventListener('touchend', e => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) (dx < 0 ? nextS : prevS)(); tx = null; });
@@ -621,6 +804,142 @@ function toggleOverview() {
     });
   }
   ov.classList.toggle('show');
+}
+
+
+/* ===================== interactions ===================== */
+{
+  const $ = id => document.getElementById(id);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const setBtn = (b, on, onLbl, offLbl) => { b.classList.toggle('on', on); b.querySelector('.lbl').textContent = on ? onLbl : offLbl; };
+
+  // 2 · problem -> fix
+  const fixBtn = $('fix-btn'); let fixed = false;
+  fixBtn.addEventListener('click', () => {
+    fixed = !fixed;
+    const box = fixBtn.closest('div').parentElement;
+    box.querySelectorAll('.flip').forEach((f, i) => {
+      const h = f.querySelector('h3'), p = f.querySelector('p');
+      if (!f.dataset.h) { f.dataset.h = h.textContent; f.dataset.p = p.textContent; }
+      setTimeout(() => {
+        f.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-10px)' }], { duration: 180, easing: 'ease-in' }).finished.then(() => {
+          h.textContent = fixed ? f.dataset.altH : f.dataset.h; p.textContent = fixed ? f.dataset.altP : f.dataset.p;
+          f.closest('[data-a]').classList.toggle('fixed', fixed);
+          f.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: EASE });
+        });
+      }, i * 160);
+    });
+    setBtn(fixBtn, fixed, 'Back to gut feel', 'Switch on KiranaLens');
+  });
+
+  // 4 · print a bill (department shares of an average 10.1-item basket)
+  const BILL = [['Produce', 2.9], ['Dairy & eggs', 1.7], ['Snacks', 0.9], ['Beverages', 0.8], ['Frozen', 0.7], ['Pantry', 0.6], ['Everything else', 2.5]];
+  const printBtn = $('print-btn'); let printing = false;
+  printBtn.addEventListener('click', async () => {
+    if (printing) return; printing = true;
+    const box = $('r-lines'); box.innerHTML = '';
+    const add = (l, r, cls) => { const d = document.createElement('div'); d.className = 'r-line' + (cls ? ' ' + cls : ''); d.innerHTML = `<span>${l}</span><span>${r}</span>`; box.appendChild(d); d.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: EASE }); };
+    for (const [n, q] of BILL) { add(n, q.toFixed(1)); await wait(230); }
+    add('Items', '10.1', 'total'); await wait(260);
+    add('Bought before', '59%'); await wait(200);
+    add('', 'Thank you!');
+    printing = false; printBtn.querySelector('.lbl').textContent = 'Print again';
+  });
+
+  // 5 · run the pipeline
+  const RUN = ['Reading 6 CSV files — <b>700 MB</b>', 'Cleaning and joining <b>3.4 Cr</b> order lines in ~35 s', 'Mining <b>400</b> rules and product communities', 'Training: <b>4</b> segments, model AUC <b>0.833</b>', 'Saving one <b>0.45 MB</b> JSON for the charts'];
+  const runBtn = $('run-btn'); let running = false;
+  runBtn.addEventListener('click', async () => {
+    if (running) return; running = true; setBtn(runBtn, true, 'Running…', 'Run the pipeline');
+    const steps = [...document.querySelectorAll('#pipe .pstep')], pipe = $('pipe'), fill = $('pfill');
+    pipe.classList.add('running'); steps.forEach(st => st.classList.remove('done'));
+    fill.animate([{ width: '0%' }, { width: '100%' }], { duration: steps.length * 900, easing: 'linear', fill: 'forwards' });
+    for (let i = 0; i < steps.length; i++) {
+      steps[i].classList.add('done'); $('run-read').innerHTML = RUN[i];
+      steps[i].querySelector('.tag').animate([{ transform: 'rotate(-2deg) scale(1.12)' }, { transform: 'rotate(-2deg) scale(1)' }], { duration: 400, easing: EASE });
+      await wait(900);
+    }
+    $('run-read').innerHTML = 'Done: <b>700 MB</b> became <b>0.45 MB</b> — about 1,500× smaller';
+    running = false; setBtn(runBtn, false, '', 'Run again');
+  });
+
+  // 6 · heatmap: day chips, hover readout, play the day
+  const DAYS_N = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const hr = h => h === 0 ? '12 am' : h < 12 ? h + ' am' : h === 12 ? '12 pm' : (h - 12) + ' pm';
+  const cells = [...document.querySelectorAll('#heat .cell')];
+  const chips = $('day-chips'); let day = -1;
+  ['All days', ...DAYS_N].forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (i === 0 ? ' on' : ''); b.textContent = n; b.dataset.d = i - 1; chips.appendChild(b); });
+  const paint = (dSel, hSel) => cells.forEach(c => { const i = +c.dataset.i, d = Math.floor(i / 24), h = i % 24; c.style.opacity = (dSel >= 0 && d !== dSel) || (hSel >= 0 && h !== hSel) ? 0.18 : 1; });
+  chips.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    day = +b.dataset.d; chips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); paint(day, -1);
+    if (day >= 0) { const row = HEAT[day], pk = row.indexOf(Math.max(...row)); const tot = row.reduce((a, v) => a + v, 0), all = HEAT.flat().reduce((a, v) => a + v, 0);
+      $('heat-read').innerHTML = `${DAYS_N[day]}: busiest at <b>${hr(pk)}</b> · <b>${Math.round(tot / all * 100)}%</b> of the week's orders`; }
+    else $('heat-read').innerHTML = 'Peak: <b>Monday 10 am</b> · Sun + Mon = <b>35%</b> of orders';
+  });
+  cells.forEach(c => c.addEventListener('mouseenter', () => { if (playing) return; const i = +c.dataset.i, d = Math.floor(i / 24), h = i % 24;
+    $('heat-read').innerHTML = `${DAYS_N[d]} ${hr(h)} · <b>${Math.round(HEAT[d][h] * 100)}%</b> of the busiest hour`; }));
+  const colAvg = h => HEAT.reduce((a, r) => a + r[h], 0) / 7, peakAvg = Math.max(...Array.from({ length: 24 }, (_, h) => colAvg(h)));
+  const playBtn = $('play-btn'); let playing = false, ptimer = null;
+  const stopPlay = () => { clearInterval(ptimer); playing = false; setBtn(playBtn, false, '', 'Play the day'); paint(day, -1); };
+  playBtn.addEventListener('click', () => {
+    if (playing) return stopPlay();
+    playing = true; setBtn(playBtn, true, 'Stop', 'Play the day'); let h = 6;
+    const step = () => { if (h > 23) return stopPlay(); paint(day, h); const v = day >= 0 ? Math.round(HEAT[day][h] / Math.max(...HEAT[day]) * 100) : Math.round(colAvg(h) / peakAvg * 100);
+      $('heat-read').innerHTML = `<b>${day >= 0 ? DAYS_N[day] + ' ' : ''}${hr(h)}</b> · ${v}% of the busiest hour ${v > 90 ? '— rush time' : v < 30 ? '— quiet' : ''}`; h++; };
+    step(); ptimer = setInterval(step, 600);
+  });
+
+  // 7 · back-within slider
+  const tot = DAYS.reduce((a, v) => a + v, 0), bars = [...document.querySelectorAll('#days .bar')];
+  const upd = n => { let c = 0; for (let i = 0; i <= n; i++) c += DAYS[i];
+    $('day-n').textContent = n; $('day-pct').textContent = Math.round(c / tot * 100) + '%';
+    bars.forEach(b => b.setAttribute('fill', +b.dataset.i <= n ? '#ec3e22' : '#d8cdbb')); };
+  $('day-range').addEventListener('input', e => upd(+e.target.value)); upd(7);
+
+  // 8 · guess, then try other pairs
+  const PAIRS = [['Frozen blueberries', 'Strawberries', 23.7, 23], ['Lemon sparkling water', 'Lime sparkling water', 17.3, 25], ['Jalapeño peppers', 'Cilantro', 9.5, 14], ['Black beans', 'Garbanzo beans', 9.4, 9], ['Carrots', 'Celery', 6.4, 14]];
+  const showPair = (k, animateNum) => {
+    const [a, b, lift, conf] = PAIRS[k]; const el = $('q3-lift');
+    $('q3-text').innerHTML = `Someone buying <b>${a.toLowerCase()}</b> is ${lift} times more likely than an average shopper to buy <b>${b.toLowerCase()}</b>. ${conf}% of their baskets have it.`;
+    $('net-a').textContent = a; $('net-b').textContent = b; $('net-lift').textContent = 'lift ' + lift;
+    const t0 = performance.now(); const tick = t => { const p = Math.min(1, (t - t0) / 700); el.textContent = (lift * (1 - Math.pow(1 - p, 3))).toFixed(1) + '×'; if (p < 1) requestAnimationFrame(tick); };
+    animateNum ? requestAnimationFrame(tick) : (el.textContent = lift + '×');
+    $('pair-chips').querySelectorAll('.chip').forEach((c, i) => c.classList.toggle('on', i === k));
+  };
+  PAIRS.forEach(([a, b], i) => { const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = `${a} → ${b}`; c.addEventListener('click', () => showPair(i, true)); $('pair-chips').appendChild(c); });
+  $('q3-quiz').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b || $('q3-quiz').dataset.done) return; $('q3-quiz').dataset.done = 1;
+    const all = [...$('q3-quiz').querySelectorAll('button')];
+    all.forEach(x => x.classList.add(x.dataset.g === '24' ? 'right' : 'wrong'));
+    await wait(900);
+    $('q3-quiz').hidden = true; $('q3-ans').hidden = false;
+    $('q3-ans').animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: EASE });
+    showPair(0, true);
+  });
+
+  // 9 · segment detail
+  const PROF = [
+    ['Loyal regulars', 37.2, 11.1, 8.8, 64.5, 'Keep their staples always in stock, and thank them with a small reward.'],
+    ['Steady weekly', 11.1, 6.3, 12.5, 45.2, 'Send a reminder on their usual shopping day.'],
+    ['Big-basket stock-up', 8.7, 16.7, 17.4, 38.6, 'Offer bundles and big-pack deals.'],
+    ['Occasional / lapsing', 4.8, 6.8, 22.7, 23.7, 'A win-back message after three weeks away.']];
+  const segShow = k => {
+    const [n, o, b, g, r, act] = PROF[k];
+    document.querySelectorAll('#segs .seg-row').forEach((row, i) => row.classList.toggle('on', i === k));
+    const box = $('seg-detail');
+    box.innerHTML = `<div class="figs"><div><b>${o}</b><span>orders each</span></div><div><b>${b}</b><span>items per basket</span></div><div><b>${g}</b><span>days between visits</span></div><div><b>${r}%</b><span>items re-ordered</span></div></div><p class="act"><b>In the shop:</b> ${act}</p>`;
+    box.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: EASE });
+  };
+  document.querySelectorAll('#segs .seg-row').forEach((row, i) => { row.addEventListener('click', () => segShow(i)); row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); segShow(i); } }); });
+  segShow(0);
+
+  // 10 · feature explainer
+  document.querySelectorAll('.feat').forEach(f => f.addEventListener('click', () => {
+    document.querySelectorAll('.feat').forEach(x => x.classList.toggle('on', x === f));
+    const r = $('feat-read'); r.innerHTML = `<b>${f.textContent}:</b> ${f.dataset.t}`;
+    r.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+  }));
 }
 
 // start at #n if given
