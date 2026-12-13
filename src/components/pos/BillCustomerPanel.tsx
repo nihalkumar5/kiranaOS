@@ -171,7 +171,7 @@ export default function BillCustomerPanel({ customer, paymentMode, onAttach, onD
           </div>
         </div>
         <button onClick={onOpenPicker} className="h-9 px-3 rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-200 hover:bg-brand-100 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
-          <UserPlus className="w-3.5 h-3.5" /> New <kbd className="font-mono text-[10px] text-brand-400">F4</kbd>
+          <UserPlus className="w-3.5 h-3.5" /> New <kbd className="hidden lg:inline font-mono text-[10px] text-brand-400">F4</kbd>
         </button>
       </div>
 

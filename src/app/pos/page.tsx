@@ -11,6 +11,7 @@ import CustomerPicker from '@/components/pos/CustomerPicker';
 import BillSuccess from '@/components/pos/BillSuccess';
 import Modal, { fieldLabel, fieldInput, btnPrimary, btnSecondary } from '@/components/ui/Modal';
 import BillCustomerPanel from '@/components/pos/BillCustomerPanel';
+import CameraScanner from '@/components/pos/CameraScanner';
 import { motion, AnimatePresence } from 'framer-motion';
 import QRCode from 'qrcode';
 import {
@@ -214,18 +215,18 @@ const ProductGridCard = React.memo(
     cartQty,
     onTap,
     onUpdateQty,
+    soldWeek = 0,
   }: {
     product: Product;
     cartQty: number;
+    soldWeek?: number;
     onTap: (p: Product) => void;
     onUpdateQty: (key: string, qty: number) => void;
   }) {
     const price = Number(p.sellingPrice);
     const mrp = Math.max(Number(p.purchasePrice || 0), Math.ceil((price * 1.2) / 5) * 5);
     const discountPercent = mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
-    const stockNum = Number(p.stock);
-    const outOfStock = stockNum <= 0;
-    const isLowStock = !outOfStock && stockNum <= 5;
+    const hot = soldWeek >= 5;
 
     return (
       <div
@@ -240,7 +241,7 @@ const ProductGridCard = React.memo(
               alt={p.name}
               loading="lazy"
               decoding="async"
-              className={`h-full w-full object-contain p-2.5 mix-blend-multiply transition-transform duration-300 ease-out group-hover:scale-[1.04] ${outOfStock ? 'grayscale opacity-60' : ''}`}
+              className="h-full w-full object-contain p-2.5 mix-blend-multiply transition-transform duration-300 ease-out group-hover:scale-[1.04]"
             />
           ) : (
             <div className="flex flex-col items-center gap-1.5 px-3 text-center">
@@ -251,19 +252,14 @@ const ProductGridCard = React.memo(
             </div>
           )}
 
-          {discountPercent > 0 && !outOfStock && (
+          {discountPercent > 0 && (
             <span className="absolute left-2 top-2 rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white shadow-sm">
               {discountPercent}% OFF
             </span>
           )}
-          {outOfStock && (
-            <span className="absolute inset-x-2 bottom-2 rounded-lg bg-slate-900/80 py-1 text-center text-[11px] font-semibold text-white backdrop-blur-sm">
-              Out of stock
-            </span>
-          )}
-          {isLowStock && (
-            <span className="absolute left-2 bottom-2 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-200">
-              Only {stockNum} left
+          {hot && (
+            <span className="absolute left-2 bottom-2 rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-brand-800 ring-1 ring-slate-200">
+              Best seller
             </span>
           )}
         </div>
@@ -280,12 +276,8 @@ const ProductGridCard = React.memo(
           </h4>
           <div className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
             <span>{p.unit || '1 unit'}</span>
-            {!outOfStock && !isLowStock && (
-              <>
-                <span className="h-0.5 w-0.5 rounded-full bg-slate-300" />
-                <span>{stockNum} in stock</span>
-              </>
-            )}
+            <span className="h-0.5 w-0.5 rounded-full bg-slate-300" />
+            <span className={soldWeek > 0 ? 'text-slate-600' : 'text-slate-400'}>{soldWeek > 0 ? `${Number(soldWeek.toFixed(1))} sold this week` : 'No sale this week'}</span>
           </div>
         </div>
 
@@ -351,6 +343,7 @@ const ProductGridCard = React.memo(
   (prev, next) => {
     return (
       prev.cartQty === next.cartQty &&
+      prev.soldWeek === next.soldWeek &&
       prev.product.id === next.product.id &&
       prev.product.sellingPrice === next.product.sellingPrice &&
       prev.product.stock === next.product.stock &&
@@ -443,6 +436,18 @@ export default function PosPage() {
 
   // Online Orders Drawer State
   const [onlineOrders, setOnlineOrders] = useState<OnlineOrder[]>([]);
+  const [salesWeek, setSalesWeek] = useState<Record<string, number>>({});
+  const fetchSalesWeek = useCallback(async () => {
+    try {
+      const res = await api.get('/products/sales-week');
+      setSalesWeek(res.data?.data || {});
+    } catch {
+      /* the cards simply show no sales figure */
+    }
+  }, []);
+  useEffect(() => {
+    fetchSalesWeek();
+  }, [fetchSalesWeek]);
   const [recentOrders, setRecentOrders] = useState<any[]>([]);
   const [showOnlineDrawer, setShowOnlineDrawer] = useState(false);
   const [activeOrderTab, setActiveOrderTab] = useState<'online' | 'recent'>('online');
@@ -450,6 +455,7 @@ export default function PosPage() {
 
   // Quick Add Item State
   const [showQuickAddModal, setShowQuickAddModal] = useState(false);
+  const [showCameraScanner, setShowCameraScanner] = useState(false);
   const [quickAddBarcode, setQuickAddBarcode] = useState('');
   const [quickAddName, setQuickAddName] = useState('');
   const [quickAddPrice, setQuickAddPrice] = useState('');
@@ -753,6 +759,28 @@ export default function PosPage() {
     }
   };
 
+  // Camera scanner: find the product by barcode and add it. Returns its name, or null when unknown.
+  const productsRef = useRef<Product[]>([]);
+  productsRef.current = productsList;
+  const addByBarcode = async (code: string): Promise<string | null> => {
+    let product: Product | undefined = productsRef.current.find((p) => p.barcode === code);
+    if (!product) {
+      try {
+        const res = await api.get('/products', { params: { barcode: code } });
+        const d = res.data?.data;
+        product = (Array.isArray(d) ? d : d?.products || [])[0];
+      } catch {
+        product = undefined;
+      }
+    }
+    if (!product) {
+      playErrorSound();
+      return null;
+    }
+    handleGridProductTap(product);
+    return product.name;
+  };
+
   const handleGridProductTap = useCallback((product: Product) => {
     const key = product.barcode || product.id;
     setCart((prevCart) => {
@@ -962,6 +990,7 @@ export default function PosPage() {
 
       playSuccessSound();
       setLastOrder(order);
+      fetchSalesWeek();
       setShowReceipt(true);
       setWhatsappSent(false);
 
@@ -1140,9 +1169,11 @@ export default function PosPage() {
         }
 
         try {
-          const res = await api.get(`/products/barcode/${cleanQuery}`);
-          if (res.data?.data) {
-            handleGridProductTap(res.data.data);
+          const res = await api.get('/products', { params: { barcode: cleanQuery } });
+          const d = res.data?.data;
+          const found = (Array.isArray(d) ? d : d?.products || [])[0];
+          if (found) {
+            handleGridProductTap(found);
             setSearchQuery('');
             setShowSearchDropdown(false);
             setSearchSelectedIndex(-1);
@@ -1378,7 +1409,6 @@ export default function PosPage() {
                           {filteredProducts.slice(0, 10).map((product, index) => {
                             const inCartQty = cart[product.barcode || product.id]?.quantity || 0;
                             const isSelected = searchSelectedIndex === index || (searchSelectedIndex === -1 && index === 0);
-                            const stockNum = Number(product.stock) || 0;
 
                             return (
                               <div
@@ -1418,13 +1448,7 @@ export default function PosPage() {
                                     <div className="flex items-center gap-2 text-[10px] text-slate-500 font-medium mt-0.5">
                                       <span>{product.unit || 'unit'}</span>
                                       <span>•</span>
-                                      {stockNum <= 0 ? (
-                                        <span className="text-rose-600 font-bold">Out of stock</span>
-                                      ) : stockNum <= 5 ? (
-                                        <span className="text-amber-600 font-bold">Low stock ({stockNum})</span>
-                                      ) : (
-                                        <span className="text-emerald-700 font-semibold">{stockNum} in stock</span>
-                                      )}
+                                      <span className="text-slate-600 font-semibold">{salesWeek[product.id] ? `${Number(salesWeek[product.id].toFixed(1))} sold this week` : 'No sale this week'}</span>
                                       {product.barcode && (
                                         <>
                                           <span>•</span>
@@ -1526,6 +1550,17 @@ export default function PosPage() {
             >
               <Plus className="w-3.5 h-3.5 text-brand-600" />
               <span>Add Item [F3]</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowCameraScanner(true)}
+              aria-label="Scan barcode with camera"
+              title="Scan with camera"
+              className="flex items-center gap-1.5 p-2 md:px-3 bg-night-900 hover:bg-night-800 text-white rounded-xl transition-colors cursor-pointer"
+            >
+              <ScanLine className="w-4 h-4" />
+              <span className="hidden md:inline text-xs font-bold">Scan</span>
             </button>
 
             <button
@@ -1638,7 +1673,21 @@ export default function PosPage() {
           <main className={`flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 bg-[#f5f6fb] ${showCartDrawer ? 'lg:hidden' : ''}`}>
             {/* Category Title & Product Count (Clean Header without redundant banners) */}
             {selectedCategory === 'ALL' && !searchQuery && (
-              <div className="relative mb-5 overflow-hidden rounded-2xl bg-[#fdf4d8] ring-1 ring-[#ecdcae] px-6 py-5 text-slate-900">
+              <button
+                type="button"
+                onClick={() => setShowCameraScanner(true)}
+                className="md:hidden mb-4 w-full rounded-2xl bg-night-900 text-white px-4 py-3.5 flex items-center gap-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
+              >
+                <span className="h-11 w-11 shrink-0 rounded-xl bg-white/10 flex items-center justify-center"><ScanLine className="w-5 h-5" /></span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[15px] font-bold">Scan items with camera</span>
+                  <span className="block text-[12px] text-white/70">Keep scanning, each pack goes into the bill</span>
+                </span>
+                <ArrowRight className="w-5 h-5 text-white/70" />
+              </button>
+            )}
+            {selectedCategory === 'ALL' && !searchQuery && (
+              <div className="relative mb-5 overflow-hidden rounded-2xl hidden md:block bg-[#fdf4d8] ring-1 ring-[#ecdcae] px-6 py-5 text-slate-900">
                 <div className="relative z-10 flex items-center justify-between gap-6">
                   <div>
                     <p className="text-[11px] font-semibold text-slate-600">Counter live</p>
@@ -1648,7 +1697,7 @@ export default function PosPage() {
                   <div className="hidden lg:flex items-center gap-3">
                     {[
                       { k: 'Products', v: productsList.length },
-                      { k: 'Low stock', v: productsList.filter((p) => Number(p.stock) <= 5).length },
+                      { k: 'Sold this week', v: Number(Object.values(salesWeek).reduce((a, b) => a + b, 0).toFixed(0)) },
                       { k: 'In cart', v: cartTotals.itemCount },
                     ].map((t) => (
                       <div key={t.k} className="min-w-[92px] rounded-2xl bg-white/80 px-4 py-2.5 ring-1 ring-[#ecdcae] ">
@@ -1698,6 +1747,7 @@ export default function PosPage() {
                         cartQty={cartQty}
                         onTap={handleGridProductTap}
                         onUpdateQty={updateQuantity}
+                        soldWeek={salesWeek[p.id] || 0}
                       />
                     );
                   })}
@@ -1736,10 +1786,10 @@ export default function PosPage() {
                   animate={isDesktop ? undefined : { x: 0 }}
                   exit={isDesktop ? undefined : { x: '100%' }}
                   transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-                  className="fixed inset-y-0 right-0 z-[100] lg:z-auto lg:!transform-none w-full sm:max-w-md lg:static lg:max-w-none lg:flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_440px] lg:grid-rows-[auto_auto_minmax(0,1fr)] bg-white flex flex-col h-full shadow-2xl lg:shadow-none"
+                  className="fixed inset-y-0 right-0 z-[100] lg:z-auto lg:!transform-none w-full sm:max-w-md lg:static lg:max-w-none lg:flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_440px] lg:grid-rows-[auto_auto_minmax(0,1fr)] bg-white flex flex-col h-full overflow-y-auto lg:overflow-visible pb-28 lg:pb-0 shadow-2xl lg:shadow-none"
                 >
                   {/* Cart Drawer Header */}
-                  <div className="p-3.5 sm:p-4 lg:px-6 border-b border-slate-100 flex items-center justify-between bg-white shrink-0 lg:col-span-2">
+                  <div className="sticky top-0 z-10 lg:static p-3.5 sm:p-4 lg:px-6 border-b border-slate-100 flex items-center justify-between bg-white shrink-0 lg:col-span-2">
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => setShowCartDrawer(false)}
@@ -1782,7 +1832,12 @@ export default function PosPage() {
                   />
                 </div>
                 {/* Cart Items List */}
-                <div className="flex-1 overflow-y-auto p-4 lg:px-6 space-y-2.5 lg:col-start-1 lg:row-start-3">
+                <div className="shrink-0 lg:flex-1 lg:overflow-y-auto p-4 lg:px-6 space-y-2.5 lg:col-start-1 lg:row-start-3">
+                  {Object.keys(cart).length > 0 && (
+                    <button type="button" onClick={() => setShowCameraScanner(true)} className="lg:hidden w-full h-11 rounded-xl ring-1 ring-dashed ring-slate-300 text-[13px] font-semibold text-slate-700 flex items-center justify-center gap-2 cursor-pointer">
+                      <ScanLine className="w-4 h-4" /> Scan more items
+                    </button>
+                  )}
                   {Object.keys(cart).length > 0 && (
                     <p className="text-xs font-bold text-slate-500 px-1 pt-1">Items in this bill · {cartTotals.itemCount}</p>
                   )}
@@ -1955,7 +2010,7 @@ export default function PosPage() {
                             >
                               <m.icon className="w-5 h-5" />
                               <span className="flex-1 text-left">{m.label}</span>
-                              {m.key && <kbd className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] ${on ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}`}>{m.key}</kbd>}
+                              {m.key && <kbd className={`hidden lg:inline rounded-md px-1.5 py-0.5 font-mono text-[10px] ${on ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}`}>{m.key}</kbd>}
                             </button>
                           );
                         })}
@@ -2002,12 +2057,12 @@ export default function PosPage() {
                     <button
                       onClick={handleCheckout}
                       disabled={checkingOut || empty}
-                      className="mt-auto w-full h-16 rounded-2xl bg-brand-gradient hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100 disabled:cursor-not-allowed text-white text-lg font-extrabold flex items-center justify-between px-6 cursor-pointer transition"
+                      className="max-lg:fixed max-lg:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:left-3 max-lg:right-3 max-lg:w-auto max-lg:z-20 max-lg:shadow-[0_12px_30px_-10px_rgba(60,40,0,0.55)] mt-auto w-full h-16 rounded-2xl bg-brand-gradient hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100 disabled:cursor-not-allowed text-white text-lg font-extrabold flex items-center justify-between px-6 cursor-pointer transition"
                     >
                       <span className="tabular-nums">₹{cartTotals.finalTotal.toFixed(0)}</span>
                       <span className="flex items-center gap-2">
                         {checkingOut ? 'Placing order…' : empty ? 'Add items to bill' : 'Place order'}
-                        {!empty && !checkingOut && <kbd className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-xs">F12</kbd>}
+                        {!empty && !checkingOut && <kbd className="hidden lg:inline rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-xs">F12</kbd>}
                         <ArrowRight className="w-5 h-5" />
                       </span>
                     </button>
@@ -2027,11 +2082,11 @@ export default function PosPage() {
                 className="w-full bg-[#fdf4d8] ring-1 ring-[#ecdcae] text-slate-900 p-2.5 pl-3 rounded-2xl ring-1 ring-[#ecdcae] flex items-center justify-between transition-shadow cursor-pointer"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center font-mono font-black text-xs shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-white ring-1 ring-[#ecdcae] flex items-center justify-center font-black text-xs shrink-0">
                     {cartTotals.itemCount}
                   </div>
                   <div className="text-left">
-                    <span className="text-[11px] font-medium text-brand-200/80 block leading-tight">
+                    <span className="text-[11px] font-medium text-slate-600 block leading-tight">
                       {cartTotals.itemCount} {cartTotals.itemCount === 1 ? 'item' : 'items'} · {customer ? customer.name : 'Walk-in'}
                     </span>
                     <span className="text-sm sm:text-base font-mono font-black block leading-tight">
@@ -2238,6 +2293,14 @@ export default function PosPage() {
           </div>
         </div>
       )}
+
+      <CameraScanner
+        open={showCameraScanner}
+        onClose={() => setShowCameraScanner(false)}
+        onCode={addByBarcode}
+        billCount={cartTotals.itemCount}
+        billTotal={cartTotals.finalTotal}
+      />
 
       {/* BILL SUCCESS */}
       <BillSuccess

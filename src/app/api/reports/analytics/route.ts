@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
         createdAt: { gte: prevStart, lte: prevEnd },
         status: 'COMPLETED',
       },
-      select: { totalAmount: true },
+      select: { totalAmount: true, items: { select: { productId: true, quantity: true } } },
     });
 
     const currentRevenue = currentOrders.reduce((sum, o) => sum + Number(o.totalAmount), 0);
@@ -126,34 +126,31 @@ export async function GET(req: NextRequest) {
       };
     }).sort((a, b) => b.amount - a.amount);
 
-    // 4. Inventory Health (Restock & Slow Movers)
-    const allProducts = await prisma.product.findMany({
-      where: { storeId: user.storeId },
-    });
+    // 4. What to buy: decided by sales only (stock counts are not trusted)
+    const prevQty: Record<string, number> = {};
+    for (const o of prevOrders) for (const it of o.items) prevQty[it.productId] = (prevQty[it.productId] || 0) + Number(it.quantity);
 
-    const slowMovers = [];
-    const restockNeeded = [];
+    const allProducts = await prisma.product.findMany({ where: { storeId: user.storeId } });
 
+    const buyMore: any[] = [];
+    const buyLess: any[] = [];
+    const notSelling: any[] = [];
     for (const prod of allProducts) {
-      const stock = Number(prod.stock);
-      const salesData = productSalesMap[prod.id];
-      const qtySold = salesData ? salesData.quantity : 0;
-
-      // Slow mover: Stock is high (>20) but sold 0 or very little (<2) in the timeframe
-      if (stock >= 20 && qtySold <= 2) {
-        slowMovers.push({ product: prod, stock, qtySold });
-      }
-
-      // Restock: Sold decently (>5) but stock is low (<10)
-      if (qtySold >= 5 && stock < 10) {
-        restockNeeded.push({ product: prod, stock, qtySold });
+      const qtySold = productSalesMap[prod.id]?.quantity || 0;
+      const prev = prevQty[prod.id] || 0;
+      const change = prev > 0 ? Math.round(((qtySold - prev) / prev) * 100) : qtySold > 0 ? 100 : 0;
+      const row = { product: prod, qtySold, prevQty: prev, change };
+      if (qtySold > 0 && qtySold >= prev) {
+        // Selling and steady or rising: buy at least what sold, plus the growth
+        buyMore.push({ ...row, suggestQty: Math.ceil(qtySold * (prev > 0 && qtySold > prev ? qtySold / prev : 1.1)) });
+      } else if (prev > 0 && qtySold < prev) {
+        buyLess.push({ ...row, suggestQty: Math.ceil(qtySold) });
+      } else if (qtySold === 0 && prev === 0) {
+        notSelling.push(row);
       }
     }
-
-    // Sort slow movers by highest stock first
-    slowMovers.sort((a, b) => b.stock - a.stock);
-    // Sort restock by highest sold first
-    restockNeeded.sort((a, b) => b.qtySold - a.qtySold);
+    buyMore.sort((a, b) => b.qtySold - a.qtySold);
+    buyLess.sort((a, b) => a.change - b.change);
 
     return NextResponse.json({
       success: true,
@@ -165,8 +162,10 @@ export async function GET(req: NextRequest) {
         billsCount: currentOrders.length,
         topSellers: topSellersList,
         categoryBreakdown,
-        slowMovers: slowMovers.slice(0, 15),
-        restockNeeded: restockNeeded.slice(0, 15),
+        buyMore: buyMore.slice(0, 15),
+        buyLess: buyLess.slice(0, 15),
+        notSelling: notSelling.slice(0, 15),
+        notSellingCount: notSelling.length,
       },
     });
   } catch (error: any) {

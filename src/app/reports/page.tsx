@@ -10,7 +10,7 @@ import Modal, { fieldLabel, fieldInput, btnPrimary, btnSecondary } from '@/compo
 import {
   Calendar, Download, DollarSign, FileText, AlertTriangle, Scale, Plus, History,
   TrendingUp, TrendingDown, Activity, Award, Clock, CheckCircle, LayoutDashboard,
-  Zap, Package, BarChart2, Coins, Search, Check, X, Globe, ShoppingBag, ArrowUpRight,
+  Zap, Package, BarChart2, Coins, Search, Check, X, Globe, ShoppingBag, ArrowUpRight, ArrowDownRight,
   RefreshCw, CheckCircle2, ChevronRight, Layers, PieChart, Sparkles
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -23,8 +23,10 @@ interface AnalyticsData {
   billsCount: number;
   topSellers: any[];
   categoryBreakdown: any[];
-  slowMovers: any[];
-  restockNeeded: any[];
+  buyMore: any[];
+  buyLess: any[];
+  notSelling: any[];
+  notSellingCount: number;
 }
 
 interface CashTally {
@@ -186,7 +188,7 @@ export default function ReportsPage() {
   const storeTabs = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'insights', label: 'Products', icon: Award },
-    { id: 'inventory', label: 'Stock health', icon: Package },
+    { id: 'inventory', label: 'What to buy', icon: Package },
     { id: 'cash', label: 'Cash tally', icon: Scale },
   ] as const;
   const isBasket = activeTab === 'basket';
@@ -194,7 +196,6 @@ export default function ReportsPage() {
   const avgBill = analytics && analytics.billsCount > 0 ? analytics.currentRevenue / analytics.billsCount : 0;
   const unitsSold = analytics ? analytics.topSellers.reduce((s, t) => s + Number(t.quantity || 0), 0) : 0;
   const topRevenue = analytics ? Math.max(1, ...analytics.topSellers.map((t) => Number(t.revenue || 0))) : 1;
-  const deadCapital = analytics ? analytics.slowMovers.reduce((s, m) => s + Number(m.stock || 0) * Number(m.product?.purchasePrice || 0), 0) : 0;
   const card = 'rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-card';
   const CAT_COLORS = ['#b87806', '#0f766e', '#475569', '#be123c', '#7c3aed', '#0369a1', '#a16207', '#64748b'];
 
@@ -369,7 +370,7 @@ export default function ReportsPage() {
                       <span className={`h-9 w-9 rounded-xl flex items-center justify-center text-sm font-extrabold ${i === 0 ? 'bg-brand-gradient text-white' : i < 3 ? 'bg-brand-100 text-brand-800' : 'bg-slate-100 text-slate-600'}`}>{i + 1}</span>
                       <div className="min-w-0">
                         <p className="text-[15px] font-bold truncate">{t.product?.name}</p>
-                        <p className={`text-xs ${Number(t.product?.stock) < 10 ? 'text-rose-600 font-semibold' : 'text-slate-500'}`}>{t.product?.stock} left in stock{t.product?.unit ? ` · ${t.product.unit}` : ''}</p>
+                        <p className="text-xs text-slate-500">{t.product?.unit || 'unit'} · ₹{Number(t.product?.sellingPrice || 0).toFixed(0)} each</p>
                       </div>
                       <span className="text-right text-[15px] font-extrabold tabular-nums">{t.quantity}</span>
                       <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full bg-brand-gradient" style={{ width: `${(Number(t.revenue) / topRevenue) * 100}%` }} /></div>
@@ -380,46 +381,54 @@ export default function ReportsPage() {
                 </section>
               )}
 
-              {/* STOCK HEALTH */}
+              {/* WHAT TO BUY (sales based) */}
               {activeTab === 'inventory' && (
                 <>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                     <div className={`${card} p-6`}>
-                      <ShoppingBag className="w-5 h-5 text-slate-400" />
-                      <p className="mt-4 text-sm font-semibold text-slate-500">Need restock now</p>
-                      <p className="text-3xl font-extrabold tabular-nums text-rose-600">{analytics.restockNeeded.length}</p>
-                      <p className="text-xs text-slate-500 mt-1">Selling fast, under 10 left</p>
+                      <ArrowUpRight className="w-5 h-5 text-emerald-600" />
+                      <p className="mt-4 text-sm font-semibold text-slate-500">Buy more</p>
+                      <p className="text-3xl font-extrabold tabular-nums text-emerald-700">{analytics.buyMore.length}</p>
+                      <p className="text-xs text-slate-500 mt-1">Selling the same or more than before</p>
                     </div>
                     <div className={`${card} p-6`}>
-                      <Clock className="w-5 h-5 text-slate-400" />
-                      <p className="mt-4 text-sm font-semibold text-slate-500">Slow movers</p>
-                      <p className="text-3xl font-extrabold tabular-nums">{analytics.slowMovers.length}</p>
-                      <p className="text-xs text-slate-500 mt-1">20+ on shelf, 2 or fewer sold</p>
+                      <ArrowDownRight className="w-5 h-5 text-rose-600" />
+                      <p className="mt-4 text-sm font-semibold text-slate-500">Buy less</p>
+                      <p className="text-3xl font-extrabold tabular-nums text-rose-600">{analytics.buyLess.length}</p>
+                      <p className="text-xs text-slate-500 mt-1">Sales dropped compared with before</p>
                     </div>
                     <div className="rounded-2xl bg-[#fdf4d8] ring-1 ring-[#ecdcae] text-slate-900 p-6">
-                      <Coins className="w-5 h-5 text-slate-400" />
-                      <p className="mt-4 text-sm font-semibold text-slate-600">Money stuck in slow stock</p>
-                      <p className="text-3xl font-extrabold tabular-nums">{inr(deadCapital)}</p>
-                      <p className="text-xs text-slate-600 mt-1">At cost price — run an offer to free it up</p>
+                      <Clock className="w-5 h-5 text-slate-500" />
+                      <p className="mt-4 text-sm font-semibold text-slate-600">Not selling</p>
+                      <p className="text-3xl font-extrabold tabular-nums">{analytics.notSellingCount}</p>
+                      <p className="text-xs text-slate-600 mt-1">No sale in this period or the one before. Skip on the next order.</p>
                     </div>
                   </div>
+                  <p className="text-sm text-slate-500 -mt-1">Based only on what sold ({tfLabel.toLowerCase()}) against the period before it. Stock counts are not used.</p>
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {[
-                      { title: 'Restock these first', sub: 'Fast sellers that will run out soon', list: analytics.restockNeeded, tone: 'rose' as const, empty: 'No fast seller is running low.' },
-                      { title: 'Slow movers', sub: 'High stock, almost no sales', list: analytics.slowMovers, tone: 'slate' as const, empty: 'No dead stock found.' },
+                      { title: 'Buy more of these', sub: 'Order at least the suggested quantity next time', list: analytics.buyMore, up: true, empty: 'No sales yet in this period.' },
+                      { title: 'Buy less of these', sub: 'Sales are falling; order only what sold', list: analytics.buyLess, up: false, empty: 'Nothing is selling less than before.' },
                     ].map((g) => (
                       <section key={g.title} className={`${card} p-6`}>
                         <h3 className="text-lg font-extrabold">{g.title}</h3>
                         <p className="text-sm text-slate-500">{g.sub}</p>
                         <ul className="mt-4 space-y-2">
-                          {g.list.map((m, i) => (
+                          {g.list.map((m: any, i: number) => (
                             <li key={i} className="flex items-center gap-3 rounded-2xl px-3 py-3 ring-1 ring-slate-100 hover:bg-slate-50">
-                              <span className={`h-10 w-10 rounded-xl flex items-center justify-center ${g.tone === 'rose' ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-500'}`}><Package className="w-[18px] h-[18px]" /></span>
+                              <span className={`h-10 w-10 shrink-0 rounded-xl flex items-center justify-center ${g.up ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'}`}>
+                                {g.up ? <ArrowUpRight className="w-[18px] h-[18px]" /> : <ArrowDownRight className="w-[18px] h-[18px]" />}
+                              </span>
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-bold truncate">{m.product?.name}</p>
-                                <p className="text-xs text-slate-500">{m.qtySold} sold · {tfLabel.toLowerCase()}</p>
+                                <p className="text-xs text-slate-500 tabular-nums">
+                                  {m.qtySold} sold · {m.prevQty} before
+                                  {m.prevQty > 0 && <span className={g.up ? 'text-emerald-700 font-semibold' : 'text-rose-600 font-semibold'}> · {m.change > 0 ? '+' : ''}{m.change}%</span>}
+                                </p>
                               </div>
-                              <span className={`rounded-lg px-2.5 py-1 text-xs font-bold tabular-nums ${g.tone === 'rose' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-700'}`}>{m.stock} left</span>
+                              <span className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold tabular-nums ${g.up ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}>
+                                {m.suggestQty > 0 ? `Order ~${m.suggestQty}` : 'Skip'}
+                              </span>
                             </li>
                           ))}
                           {g.list.length === 0 && <li className="py-10 text-center"><CheckCircle2 className="w-7 h-7 text-green-500 mx-auto" /><p className="mt-2 text-sm font-semibold text-slate-600">{g.empty}</p></li>}
