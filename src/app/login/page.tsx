@@ -188,6 +188,11 @@ export default function LoginPage() {
                 Create one for free
               </Link>
             </p>
+            <p className="mt-3 text-sm font-semibold text-gray-500">
+              <a href="/slides/index.html" target="_blank" rel="noopener" className="text-emerald-600 hover:text-emerald-700 font-bold">
+                View the KiranaLens project slides
+              </a>
+            </p>
           </div>
           
         </div>

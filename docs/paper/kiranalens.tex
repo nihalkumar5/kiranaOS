@@ -1,0 +1,396 @@
+% KiranaLens: research paper (IEEE conference format)
+% Build: tectonic kiranalens.tex   (or upload this folder to Overleaf)
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+\setlength{\tabcolsep}{4pt}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+\title{KiranaLens: Linked Visual Analytics of\\Grocery Baskets for Small Retail Decisions}
+
+\author{
+\IEEEauthorblockN{Nihal Kumar}
+\IEEEauthorblockA{\textit{Indian Institute of Information Technology}\\
+Naya Raipur, Chhattisgarh, India}
+\and
+\IEEEauthorblockN{Devesh Singh Kain}
+\IEEEauthorblockA{\textit{Indian Institute of Information Technology}\\
+Naya Raipur, Chhattisgarh, India}
+}
+
+\maketitle
+
+\begin{abstract}
+Small neighbourhood grocery stores in India (\emph{kiranas}) make daily decisions about stock, shelf placement, offers and customer follow-up from memory, even when a point-of-sale (POS) system already records every bill. We present KiranaLens, a visual analytics module built into kiranaOS, a POS and inventory application for kiranas. KiranaLens answers four operational questions: when the shop gets busy, what is bought and bought together, who the customers are, and whether a customer will buy an item again. Because no public basket-level Indian kirana dataset exists, we evaluate it on the Instacart Online Grocery Shopping dataset: 3,421,083 orders from 206,209 customers, 33,819,106 basket lines and 49,688 products. An offline Python pipeline reduces about 700\,MB of raw files to a 0.45\,MB summary in roughly 35 seconds on a laptop. It computes day-by-hour demand, a department--aisle hierarchy, association rules ranked by lift, a co-purchase network with community detection, $k$-means customer segments, and a LightGBM reorder model explained with SHAP values. The model reaches a ROC-AUC of 0.833 on held-out customers. The results drive ten coordinated views in the POS reports page, where brushing a time window re-computes department mix and selecting a department highlights it across five charts. Each finding is mapped to one concrete action a shop owner can take.
+\end{abstract}
+
+\begin{IEEEkeywords}
+visual analytics, market basket analysis, association rules, customer segmentation, explainable machine learning, coordinated multiple views, retail
+\end{IEEEkeywords}
+
+%======================================================================
+\section{Introduction}
+India has millions of small neighbourhood grocery shops, most of them run by one owner and a few helpers. Their decisions are routine but costly when wrong: which items to restock before the weekend, which products to shelve side by side, which customers have stopped coming, and what a regular customer is likely to need today. Low-cost POS apps now make it common for such shops to record every bill, yet the owner usually sees that data only as a daily sales total.
+
+Large retailers answer these questions with data teams and business-intelligence tools. A kirana owner has neither the time nor the training for those tools. The gap is therefore not data but \emph{interpretation}: the analysis has to run without effort, and its results have to be readable in seconds and tied to an action.
+
+KiranaLens addresses this gap. It is a module of kiranaOS, a Next.js POS application, and it turns basket-level transactions into answers to four questions (Table~\ref{tab:questions}).
+
+\begin{table}[t]
+\caption{The four analytic questions and the decisions they support}
+\label{tab:questions}
+\centering
+\small
+\begin{tabular}{@{}P{0.05\columnwidth}P{0.47\columnwidth}P{0.34\columnwidth}@{}}
+\toprule
+ & Question & Decision supported \\
+\midrule
+Q1 & When does the shop get busy, and how often do customers return? & Staffing, restock timing, reminders \\
+Q2 & What do people buy, and what do they buy together? & Shelf placement, combo offers \\
+Q3 & Who are the customers? & Whom to reward, whom to win back \\
+Q4 & Will this customer buy this item again? & Per-customer suggestions, stock planning \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The contributions of this paper are:
+\begin{itemize}
+\item a reproducible pipeline that compresses 3.4 crore order lines into a sub-megabyte summary that a browser can load instantly;
+\item a set of ten views, each chosen for the job its data does, linked so that a selection in one view answers a follow-up question in another;
+\item an explainable reorder model whose SHAP explanations are shown to the user rather than hidden; and
+\item a mapping from every finding to a concrete owner action inside the same POS application.
+\end{itemize}
+
+%======================================================================
+\section{Related Work}
+
+\subsection{Market basket analysis}
+Association rule mining was introduced by Agrawal \emph{et al.}~\cite{agrawal1993} and made practical by the Apriori algorithm~\cite{agrawal1994}. Later work replaced candidate generation with the FP-growth tree~\cite{han2000}. Confidence alone favours rules whose consequent is simply popular, so Brin \emph{et al.}~\cite{brin1997} proposed an interest measure, now usually called \emph{lift}, that compares observed co-occurrence with what independence would predict. We use lift as the primary ranking, because a kirana owner needs pairs that are \emph{surprisingly} common, not pairs that contain milk.
+
+\subsection{Customer segmentation and repeat purchase}
+Recency, frequency and spending are the standard behavioural summaries of a customer, and probabilistic models such as the BG/NBD model~\cite{fader2005} predict future purchases from them. Unsupervised clustering with $k$-means~\cite{lloyd1982} remains a common way to turn these summaries into named groups. Our segmentation follows this line but adds basket size, product variety and reorder share, which are visible on a POS bill.
+
+\subsection{Explainable prediction}
+Gradient-boosted trees such as LightGBM~\cite{ke2017} are strong baselines for tabular prediction. SHAP values~\cite{lundberg2017} attribute each prediction to its input features, and TreeSHAP~\cite{lundberg2020} computes them exactly and quickly for tree ensembles. We show SHAP values directly in the interface so the owner can see \emph{why} an item is suggested.
+
+\subsection{Visual analytics and coordinated views}
+Shneiderman's mantra of overview first, zoom and filter, then details on demand~\cite{shneiderman1996} and Munzner's what--why--how framework~\cite{munzner2014} guide our design. Brushing and linking~\cite{becker1987} and coordinated multiple views~\cite{roberts2007} let one selection filter other views. Keim~\cite{keim2002} argues that visual data mining is most useful when the analyst is a domain expert rather than a data expert, which describes a shop owner well. Encoding choices follow the perceptual ranking of Cleveland and McGill~\cite{cleveland1984}.
+
+\subsection{Base work on the Instacart data}
+Our work builds most directly on Sirohi \emph{et al.}~\cite{sirohi2023}, who analyse the same Instacart transaction history. They combine descriptive analysis of buying habits, items frequently bought together, customer clustering and visualisation with a machine-learning model that predicts which previously bought item will appear in a customer's next order, reporting 74.16\% accuracy. KiranaLens extends this line in four ways: it ranks rules by lift and turns the strongest pairs into a co-purchase network with detected communities; it evaluates its reorder model on customers held out from training and explains each prediction with SHAP values; it links ten views so that a selection in one view filters the others; and it runs inside a working POS application, with each finding tied to an owner action. Because their result is reported as accuracy and ours as ROC-AUC, the two numbers are not directly comparable.
+
+Most of this prior work targets analysts or large retailers. KiranaLens applies these established methods to a different user: a small shop owner working inside a POS app, with no separate analytics tool.
+
+%======================================================================
+\section{Dataset}
+No public dataset of Indian kirana bills with basket contents and timing exists. We therefore use the Instacart Online Grocery Shopping Dataset 2017~\cite{instacart2017} as a proxy (Table~\ref{tab:data}). It has the same structure as a kirana bill: who bought, when in the week, which items, and whether each item was a repeat. The data is anonymised and has no prices or calendar dates.
+
+\begin{table}[t]
+\caption{Files in the Instacart dataset}
+\label{tab:data}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrl@{}}
+\toprule
+File & Rows & Key fields \\
+\midrule
+orders & 3,421,083 & user, order no., day, hour, gap \\
+prior lines & 32,434,489 & order, product, cart pos., reordered \\
+train lines & 1,384,617 & latest order per customer \\
+products & 49,688 & product, aisle, department \\
+aisles / depts. & 134 / 21 & hierarchy names \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three properties of the data shape the analysis. The day of week is a code from 0 to 6, and we read 0 as Sunday, following common practice. The gap between orders is capped at 30 days, so the 30-day bin holds every longer gap. Prior orders are used for all descriptive analysis, and the train orders supply labels for the reorder model only.
+
+%======================================================================
+\section{Method}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=0.9cm, text width=1.55cm, fill=gray!8},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[box] (raw) {Raw CSV\\700\,MB};
+\node[box, right=0.3cm of raw] (py) {Python\\pipeline\\$\sim$35\,s};
+\node[box, right=0.3cm of py] (json) {Summary\\JSON\\0.45\,MB};
+\node[box, below=0.55cm of json] (ui) {Linked views\\in kiranaOS};
+\node[box, left=0.35cm of ui] (act) {Owner\\action};
+\draw[arr] (raw) -- (py);
+\draw[arr] (py) -- (json);
+\draw[arr] (json) -- (ui);
+\draw[arr] (ui) -- (act);
+\end{tikzpicture}
+\caption{KiranaLens pipeline. The heavy computation runs once offline. The browser loads only the small summary.}
+\label{fig:pipeline}
+\end{figure}
+
+All computation runs once in a single Python script using pandas, NumPy, scikit-learn~\cite{pedregosa2011}, NetworkX~\cite{hagberg2008} and LightGBM (Fig.~\ref{fig:pipeline}). It writes one JSON summary that the browser loads, so the page never touches the raw data. A fixed random seed (42) makes every sample and model reproducible.
+
+\subsection{Aggregation without joins}
+Joining 32 million order lines to order and product tables is the slowest step in a naive pipeline. We instead build dense NumPy arrays indexed by \texttt{order\_id} and \texttt{product\_id}, so the day, hour and department of every line are attached by array lookup. The day-by-hour heatmap is a $7 \times 24$ count of orders. For the linked view we also store items per day, hour and department ($7 \times 24 \times 21$), so the browser can sum any set of brushed cells without a server.
+
+\subsection{Association rules}
+Rules are mined over the 120 best-selling products in a uniform random sample of 600,000 baskets. For products $A$ and $B$, with $N$ baskets in the sample,
+\begin{equation}
+\mathrm{supp}(A \Rightarrow B) = \frac{|A \cap B|}{N},
+\end{equation}
+\begin{equation}
+\mathrm{conf}(A \Rightarrow B) = \frac{\mathrm{supp}(A \Rightarrow B)}{\mathrm{supp}(A)},
+\end{equation}
+\begin{equation}
+\mathrm{lift}(A \Rightarrow B) = \frac{\mathrm{supp}(A \Rightarrow B)}{\mathrm{supp}(A)\,\mathrm{supp}(B)}.
+\end{equation}
+Single-item support is computed over \emph{all} products in the sample, so confidence uses the true support of $A$. Pairs seen in fewer than 150 baskets are dropped, and the 400 rules with the highest lift are kept for the interface.
+
+\subsection{Co-purchase network}
+The 320 product pairs with the highest lift form an undirected graph with lift as edge weight. We keep the largest connected component (95 products, 311 edges) and find communities by greedy modularity maximisation~\cite{clauset2004}. The layout uses Kamada--Kawai~\cite{kamada1989} with edge length $1/\log(1+\mathrm{lift})$, so strongly linked products are drawn close together.
+
+\subsection{Customer segmentation}
+Each of the 206,209 customers is described by five features: number of orders and number of distinct products (both log-transformed), mean basket size, mean days between orders, and reorder share. Features are standardised and clustered with $k$-means ($k=4$, 10 restarts). Segment names are assigned from the cluster centres by rule (most orders, largest basket, longest gap, remainder), so the labels remain correct if the clustering changes. A two-component PCA, which keeps 79.3\% of the variance, places customers on a map for display.
+
+\subsection{Reorder prediction}
+For 25,000 randomly sampled customers, every product they bought in prior orders becomes one candidate row, giving 1,612,464 rows. The label is whether the product appears in the customer's latest order; 9.7\% of rows are positive. Ten features describe the customer (total orders, basket size, reorder habit, days since last order), the product (popularity, overall reorder rate) and the pair (times bought, share of orders containing it, orders since last bought, usual cart position). Customers, not rows, are split 80/20, so no customer appears in both training and test data. A LightGBM classifier (300 trees, 63 leaves, learning rate 0.05, row and column subsampling 0.8) is trained and explained with its built-in TreeSHAP contributions.
+
+%======================================================================
+\section{Visualization Design}
+
+\begin{table}[t]
+\caption{Each view is chosen for the job its data does}
+\label{tab:views}
+\centering
+\footnotesize
+\begin{tabular}{@{}P{0.03\columnwidth}P{0.27\columnwidth}P{0.26\columnwidth}P{0.29\columnwidth}@{}}
+\toprule
+\# & View & Data job & Why this form \\
+\midrule
+1 & Day $\times$ hour heatmap & magnitude on two time axes & 168 cells at a glance; brushable \\
+2 & Department bars & share, then change in share & length is most accurate; diverging shows $\pm$ \\
+3 & Gap histogram & distribution & spikes at 7 and 30 days stand out \\
+4 & Sunburst & part-to-whole, hierarchy & two levels; colour = reorder rate \\
+5 & Product quadrant & two measures & median lines give four groups \\
+6 & Bump chart & rank change & ranks, not shares, are the message \\
+7 & Co-purchase network & item relationships & communities suggest shelves \\
+8 & Rules scatter & support vs.\ confidence & filterable rule explorer \\
+9 & Segment multiples & cluster identity & one segment per panel \\
+10 & SHAP beeswarm & model explanation & direction and size of effect \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:views} lists the ten views. Every chart is hand-built in SVG inside a React component, with no chart library, and appears as the ``Basket Lab'' tab of the kiranaOS reports page.
+
+\textbf{Colour by job.} Magnitude uses one sequential blue ramp. Change and SHAP values use a diverging blue--grey--red scale with a neutral midpoint. Identity uses a fixed categorical order of at most three hues, with remaining groups folded into grey. The categorical palette was checked for colour-blind separation.
+
+\textbf{Linking.} Brushing a window on the heatmap re-computes the department view as the change in each department's share inside the window compared with the whole week (Fig.~\ref{fig:brush}). Selecting a department, from a chip, a sunburst wedge or a bar, highlights it in five views at once.
+
+\textbf{Accessibility and trust.} Every mark has a hover tooltip with a hit area larger than the mark, and every main chart has a data-table view, so no value depends on colour or hover alone. Titles are written as the question a view answers, and subtitles state its main takeaway.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.84\textwidth]{linked-brush.png}
+\caption{Linked views. Left: orders by day and hour with 8\,pm--midnight brushed. Right: change in each department's share of items inside the brushed window compared with the whole week. Produce and baby products gain share; beverages and snacks lose it.}
+\label{fig:brush}
+\end{figure*}
+
+%======================================================================
+\section{Results}
+
+\subsection{Q1: When does the shop get busy?}
+Orders cluster in daytime hours: 64.9\% arrive between 9\,am and 5\,pm, and Sunday and Monday together carry 34.7\% of the week. The single busiest hour is Monday at 10\,am. Brushing the late-evening window (Fig.~\ref{fig:brush}) shows produce and baby products gaining share while beverages and snacks lose it. This suggests late-evening orders are planned top-ups rather than impulse buys.
+
+The median gap between orders is 7 days. Half (50.4\%) of repeat orders arrive within a week, with a sharp spike at exactly 7 days, and 11.5\% arrive at 30 days or more (Fig.~\ref{fig:gap}). The shop therefore serves two rhythms, weekly and monthly. Cart order adds a third signal: produce and dairy are put in the cart first, while snacks and frozen food rise in rank as the cart fills, making them natural candidates for the counter.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{03.png}
+\caption{Days between consecutive orders. Spikes at 7 days (weekly shopping) and 30 days (the cap, which also holds longer gaps).}
+\label{fig:gap}
+\end{figure}
+
+\subsection{Q2: What is bought, and bought together?}
+Produce accounts for 29.2\% of all items, and dairy and eggs for 16.7\%. Overall, 59\% of basket lines are reorders. Reorder rates differ sharply: items in the milk aisle are re-bought 78\% of the time, but pantry items only 35\%. On the product quadrant, bananas are the clearest staple, while ketchup and brown sugar are mostly one-time buys.
+
+The co-purchase network (Fig.~\ref{fig:network}) separates three large communities: cooking vegetables around avocados, onions and garlic; citrus around lemons and limes; and berries. These communities are direct candidates for shelf neighbours. The strongest rule is \emph{Frozen Organic Wild Blueberries} $\Rightarrow$ \emph{Organic Whole Strawberries}, with support 0.21\%, confidence 22.6\% and lift 23.7. Flavours of sparkling water also pull strongly on each other (\emph{Sparkling Lemon Water} $\Rightarrow$ \emph{Lime Sparkling Water}, lift 17.3, confidence 25.4\%), which points to a combo offer.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.66\textwidth]{07.png}
+\caption{Co-purchase network of top products. Line weight encodes lift; colour encodes the community found by modularity maximisation.}
+\label{fig:network}
+\end{figure*}
+
+\subsection{Q3: Who are the customers?}
+$k$-means finds four groups of similar size (Table~\ref{tab:segments}, Fig.~\ref{fig:segments}). Loyal regulars order 37 times on average, every 9 days, and re-buy 65\% of items. Occasional or lapsing customers order about 5 times, with 23 days between orders. Big-basket shoppers buy 17 items per visit roughly every 17 days. Each group calls for a different action: protect, grow, remind, or win back.
+
+\begin{table}[t]
+\caption{Customer segment profiles (means)}
+\label{tab:segments}
+\centering
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Segment & Share & Orders & Basket & Gap (d) & Reorder \\
+\midrule
+Loyal regulars & 25.3\% & 37.2 & 11.1 & 8.8 & 64.5\% \\
+Steady weekly & 27.4\% & 11.1 & 6.3 & 12.5 & 45.2\% \\
+Big-basket & 22.2\% & 8.7 & 16.7 & 17.4 & 38.6\% \\
+Occasional & 25.1\% & 4.8 & 6.8 & 22.7 & 23.7\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{09.png}
+\caption{Customer segments as small multiples. Each panel highlights one segment on the same PCA map, which avoids four competing colours on one scatter plot.}
+\label{fig:segments}
+\end{figure*}
+
+\subsection{Q4: Will they buy it again?}
+On held-out customers the reorder model reaches a ROC-AUC of 0.833. At a decision threshold of 0.21, precision is 38.3\% and recall is 50.3\%, against a base rate of 9.7\%. An item the model suggests is therefore about four times as likely to be bought as a randomly chosen past item.
+
+The SHAP summary (Fig.~\ref{fig:shap}, Table~\ref{tab:shap}) shows that recency dominates. The more orders that have passed since a customer last bought an item, the less likely they are to buy it again. Next come how habitually the customer buys the item and whether the item is a habit item for everyone. These are factors an owner already understands, which makes the suggestions easier to trust.
+
+\begin{table}[t]
+\caption{Most important features of the reorder model}
+\label{tab:shap}
+\centering
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Feature & Mean $|$SHAP$|$ \\
+\midrule
+Orders since last bought & 0.732 \\
+Share of customer's orders with the item & 0.345 \\
+Times the customer bought it & 0.201 \\
+Item's overall reorder rate & 0.198 \\
+Customer's overall reorder habit & 0.160 \\
+Item popularity & 0.105 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.72\textwidth]{10.png}
+\caption{SHAP beeswarm for the reorder model. Each dot is one customer--product pair; red means a high feature value, and dots to the right push the prediction towards ``will reorder''.}
+\label{fig:shap}
+\end{figure*}
+
+%======================================================================
+\section{From Findings to Actions}
+Table~\ref{tab:actions} maps each finding to one action inside kiranaOS. The design goal is that no chart ends in a fact alone; each ends in something the owner can do the next day.
+
+\begin{table}[t]
+\caption{Findings mapped to owner actions}
+\label{tab:actions}
+\centering
+\small
+\begin{tabular}{@{}P{0.45\columnwidth}P{0.47\columnwidth}@{}}
+\toprule
+Finding & Action in kiranaOS \\
+\midrule
+Sunday and Monday carry 35\% of orders & Restock produce and dairy on Saturday night \\
+Half of repeat orders come within 7 days & Day-6 reminder with the customer's last basket \\
+Strong pairs and product communities & Shelf neighbours and combo offers \\
+Four customer segments & A different offer per segment; win back lapsing customers \\
+Reorder model, AUC 0.83 & ``You may need'' list at billing \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Discussion and Limitations}
+The pipeline is cheap enough to re-run nightly on a single store's bills, and the summary is small enough to load instantly on a low-end phone. This matters more for kiranas than raw model accuracy: an analysis that needs a data team will not be used.
+
+The work has clear limits. First, the data describes United States online grocery shoppers, not Indian walk-in customers, so patterns such as late-evening top-ups must be re-checked on kirana bills. Second, there are no prices, so revenue and margin cannot be studied. Third, the data has only day of week and hour, with no dates, so festivals and seasons are out of scope. Fourth, gaps between orders are capped at 30 days. Fifth, rules are mined over the 120 best-sellers in a sample of 600,000 baskets, so rare long-tail pairs are not covered. Finally, we have not yet run a user study with shop owners; the usefulness of the views is argued from design principles, not measured.
+
+%======================================================================
+\section{Conclusion and Future Work}
+KiranaLens shows that a single offline pass over basket data can answer the four everyday questions of a small grocery owner, and that coordinated, explainable views make those answers explorable rather than static. The analysis runs once in about 35 seconds, the interface loads a 0.45\,MB summary, and every view ends in an action inside the same POS application.
+
+Future work will run the same pipeline on real kiranaOS bills as stores build history, add price and margin analysis once bills carry prices, bring in festival calendars and weather for demand forecasting, and score credit (\emph{udhaar}) risk from the kiranaOS ledger. A field study with kirana owners is the most important next step.
+
+%======================================================================
+\begin{thebibliography}{99}
+
+\bibitem{agrawal1993}
+R.~Agrawal, T.~Imieli\'{n}ski, and A.~Swami, ``Mining association rules between sets of items in large databases,'' in \emph{Proc. ACM SIGMOD Int. Conf. Management of Data}, 1993, pp.~207--216.
+
+\bibitem{agrawal1994}
+R.~Agrawal and R.~Srikant, ``Fast algorithms for mining association rules,'' in \emph{Proc. 20th Int. Conf. Very Large Data Bases (VLDB)}, 1994, pp.~487--499.
+
+\bibitem{han2000}
+J.~Han, J.~Pei, and Y.~Yin, ``Mining frequent patterns without candidate generation,'' in \emph{Proc. ACM SIGMOD Int. Conf. Management of Data}, 2000, pp.~1--12.
+
+\bibitem{brin1997}
+S.~Brin, R.~Motwani, J.~D.~Ullman, and S.~Tsur, ``Dynamic itemset counting and implication rules for market basket data,'' in \emph{Proc. ACM SIGMOD Int. Conf. Management of Data}, 1997, pp.~255--264.
+
+\bibitem{fader2005}
+P.~S.~Fader, B.~G.~S.~Hardie, and K.~L.~Lee, ``Counting your customers the easy way: An alternative to the Pareto/NBD model,'' \emph{Marketing Science}, vol.~24, no.~2, pp.~275--284, 2005.
+
+\bibitem{lloyd1982}
+S.~Lloyd, ``Least squares quantization in PCM,'' \emph{IEEE Trans. Information Theory}, vol.~28, no.~2, pp.~129--137, 1982.
+
+\bibitem{ke2017}
+G.~Ke \emph{et al.}, ``LightGBM: A highly efficient gradient boosting decision tree,'' in \emph{Advances in Neural Information Processing Systems 30}, 2017.
+
+\bibitem{lundberg2017}
+S.~M.~Lundberg and S.-I.~Lee, ``A unified approach to interpreting model predictions,'' in \emph{Advances in Neural Information Processing Systems 30}, 2017.
+
+\bibitem{lundberg2020}
+S.~M.~Lundberg \emph{et al.}, ``From local explanations to global understanding with explainable AI for trees,'' \emph{Nature Machine Intelligence}, vol.~2, no.~1, pp.~56--67, 2020.
+
+\bibitem{shneiderman1996}
+B.~Shneiderman, ``The eyes have it: A task by data type taxonomy for information visualizations,'' in \emph{Proc. IEEE Symp. Visual Languages}, 1996, pp.~336--343.
+
+\bibitem{munzner2014}
+T.~Munzner, \emph{Visualization Analysis and Design}. Boca Raton, FL, USA: CRC Press, 2014.
+
+\bibitem{becker1987}
+R.~A.~Becker and W.~S.~Cleveland, ``Brushing scatterplots,'' \emph{Technometrics}, vol.~29, no.~2, pp.~127--142, 1987.
+
+\bibitem{roberts2007}
+J.~C.~Roberts, ``State of the art: Coordinated \& multiple views in exploratory visualization,'' in \emph{Proc. 5th Int. Conf. Coordinated and Multiple Views in Exploratory Visualization}, 2007, pp.~61--71.
+
+\bibitem{keim2002}
+D.~A.~Keim, ``Information visualization and visual data mining,'' \emph{IEEE Trans. Visualization and Computer Graphics}, vol.~8, no.~1, pp.~1--8, 2002.
+
+\bibitem{cleveland1984}
+W.~S.~Cleveland and R.~McGill, ``Graphical perception: Theory, experimentation, and application to the development of graphical methods,'' \emph{J. American Statistical Association}, vol.~79, no.~387, pp.~531--554, 1984.
+
+\bibitem{sirohi2023}
+P.~Sirohi, N.~Singhal, P.~Kumar, and M.~Alam, ``Leveraging knowledge of previous baskets to anticipate online buyer behaviour,'' in \emph{Proc. Int. Conf. Advances in Computation, Communication and Information Technology (ICAICCIT)}, Faridabad, India, 2023, pp.~968--973, doi: 10.1109/ICAICCIT60255.2023.10465793.
+
+\bibitem{clauset2004}
+A.~Clauset, M.~E.~J.~Newman, and C.~Moore, ``Finding community structure in very large networks,'' \emph{Physical Review E}, vol.~70, no.~6, 066111, 2004.
+
+\bibitem{kamada1989}
+T.~Kamada and S.~Kawai, ``An algorithm for drawing general undirected graphs,'' \emph{Information Processing Letters}, vol.~31, no.~1, pp.~7--15, 1989.
+
+\bibitem{pedregosa2011}
+F.~Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Machine Learning Research}, vol.~12, pp.~2825--2830, 2011.
+
+\bibitem{hagberg2008}
+A.~A.~Hagberg, D.~A.~Schult, and P.~J.~Swart, ``Exploring network structure, dynamics, and function using NetworkX,'' in \emph{Proc. 7th Python in Science Conf. (SciPy)}, 2008, pp.~11--15.
+
+\bibitem{instacart2017}
+Instacart, ``The Instacart Online Grocery Shopping Dataset 2017.'' Kaggle mirror: \url{https://www.kaggle.com/datasets/psparks/instacart-market-basket-analysis}.
+
+\end{thebibliography}
+
+\end{document}

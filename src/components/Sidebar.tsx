@@ -18,7 +18,8 @@ import {
   X,
   Keyboard,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  Presentation
 } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import Logo from '@/components/Logo';
@@ -110,6 +111,21 @@ export default function Sidebar() {
 
         {/* Bottom: Kirana AI, shortcuts, user */}
         <div className="flex flex-col gap-1 border-t border-slate-200 pt-3">
+          <a
+            href="/slides/index.html"
+            target="_blank"
+            rel="noopener"
+            aria-label="Open project slides"
+            title="Project slides (DVA presentation)"
+            className={`flex w-full cursor-pointer items-center gap-3 rounded-lg py-2 text-left transition-colors duration-150 hover:bg-white ${collapsed ? 'justify-center px-0' : 'px-3'}`}
+          >
+            <Presentation className="h-[18px] w-[18px] shrink-0 text-slate-400" />
+            <span className={`min-w-0 flex-1 leading-tight ${collapsed ? 'hidden' : ''}`}>
+              <span className="block text-[14px] font-semibold text-slate-900">Project slides</span>
+              <span className="block text-[12px] text-slate-500">KiranaLens · DVA</span>
+            </span>
+          </a>
+
           <button
             onClick={() => window.dispatchEvent(new CustomEvent('kirana_toggle_voice'))}
             aria-label="Open Kirana AI"

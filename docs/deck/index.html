@@ -179,6 +179,30 @@
   .seg-detail .figs div b { display: block; font-size: 28px; font-weight: 400; color: var(--ink); letter-spacing: -0.02em; }
   .seg-detail .figs div span { font-size: 13px; color: var(--ink-3); }
   .seg-detail .act { margin-top: 10px; font-size: 17px; }
+  /* base paper slide */
+  .paper-card {
+    position: relative; background: #fff; padding: 26px 26px 22px; box-shadow: 0 16px 34px -20px rgba(60,20,5,.55);
+    clip-path: polygon(0 0, calc(100% - 34px) 0, 100% 34px, 100% 100%, 0 100%);
+  }
+  .paper-card::after { content: ""; position: absolute; right: 0; top: 0; width: 34px; height: 34px; background: linear-gradient(225deg, var(--paper) 50%, #e6dccb 50%); }
+  .paper-card .ptitle { font-size: 21px; font-weight: 700; color: var(--ink); line-height: 1.3; margin-top: 14px; }
+  .paper-card .pmeta { font-size: 14px; color: var(--ink-2); line-height: 1.5; margin-top: 10px; }
+  .paper-card ul { list-style: none; margin-top: 14px; border-top: 1.5px dashed var(--ink); padding-top: 12px; }
+  .paper-card li { font-size: 15px; line-height: 1.45; padding-left: 18px; position: relative; color: var(--ink-2); }
+  .paper-card li + li { margin-top: 6px; }
+  .paper-card li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+  .bp-head { display: grid; grid-template-columns: 1fr 34px 1.15fr; gap: 16px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .bp-row { display: grid; grid-template-columns: 1fr 34px 1.15fr; gap: 16px; align-items: center; padding: 15px 0; border-top: 1.5px solid var(--ink); }
+  .bp-row h3 { font-size: 19px; }
+  .bp-row p { font-size: 15px; line-height: 1.45; margin-top: 3px; }
+  .bp-row .ours { transition: opacity .45s var(--ease), transform .45s var(--ease); }
+  .bp-row .ours h3 { color: var(--red); }
+  .bp-row .bp-ar { transition: opacity .45s; }
+  #bp:not(.shown) .bp-row .ours { opacity: 0; transform: translateX(-14px); }
+  #bp:not(.shown) .bp-row .bp-ar { opacity: .2; }
+  #bp.shown .bp-row:nth-child(4) .ours { transition-delay: .12s; }
+  #bp.shown .bp-row:nth-child(5) .ours { transition-delay: .24s; }
+  #bp.shown .bp-row:nth-child(6) .ours { transition-delay: .36s; }
   .big { font-size: 64px; font-weight: 300; letter-spacing: -0.03em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
   .big.red { color: var(--red); font-weight: 500; }
 
@@ -310,7 +334,56 @@
   </div>
 </section>
 
-<!-- ============================================================ 3 · FOUR QUESTIONS -->
+<!-- ============================================================ 3 · BASE PAPER -->
+<section class="slide" data-notes="Base paper: Sirohi et al., IEEE ICAICCIT 2023. Unhone isi Instacart data pe saath bikne wale items, customer groups aur reorder model (74.16% accuracy) banaya. Hamne yahi idea liya aur 4 kamiyan door ki. Button dabao to hamara jawab aata hai: POS app ke andar, lift aur network, SHAP se samjhaya model, aur jude hue charts. Accuracy aur AUC alag maap hain, seedha compare nahi karte.">
+  <div class="grid" style="grid-template-columns: 370px 1fr; gap: 60px; height:100%">
+    <div style="display:flex; flex-direction:column">
+      <h2 data-a style="font-size:50px">Where we<br/>started</h2>
+      <div class="paper-card" style="margin-top:26px" data-a data-d="1">
+        <span class="tag red">Base paper</span>
+        <p class="ptitle">Leveraging knowledge of Previous Baskets to Anticipate online Buyer Behaviour</p>
+        <p class="pmeta">P. Sirohi, N. Singhal, P. Kumar, M. Alam<br/>IEEE ICAICCIT 2023, Faridabad · pp. 968–973</p>
+        <ul>
+          <li>Same Instacart order data</li>
+          <li>Items bought together (support, confidence, lift)</li>
+          <li>Customer clusters</li>
+          <li>Reorder model, <b>74.16% accuracy</b></li>
+        </ul>
+      </div>
+      <p class="small" style="margin-top:auto">doi: 10.1109/ICAICCIT60255.2023.10465793</p>
+    </div>
+    <div id="bp" style="display:flex; flex-direction:column">
+      <div class="row" style="justify-content:space-between; align-items:flex-end" data-a data-d="2">
+        <h2 class="red-head" style="font-size:44px">What we took further</h2>
+        <button class="btn sm" id="bp-btn" type="button"><span class="dot"></span><span class="lbl">Show what we built</span></button>
+      </div>
+      <div class="bp-head" style="margin-top:26px" data-a data-d="3"><span>Gap in the paper</span><span></span><span>KiranaLens</span></div>
+      <div class="bp-row" data-a data-d="3">
+        <div><h3>Results stay in the paper</h3><p>No shop can use them.</p></div>
+        <svg class="ar bp-ar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1d1c1a"/><path d="M7 12h9M12.5 8l4 4-4 4" fill="none" stroke="#f8f4ec" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="ours"><h3>Inside a real POS app</h3><p>Basket Lab tab in kiranaOS Reports; every finding ends in an owner action.</p></div>
+      </div>
+      <div class="bp-row" data-a data-d="4">
+        <div><h3>Long lists of rules</h3><p>Popular items like milk crowd the top.</p></div>
+        <svg class="ar bp-ar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1d1c1a"/><path d="M7 12h9M12.5 8l4 4-4 4" fill="none" stroke="#f8f4ec" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="ours"><h3>Lift + a product network</h3><p>Ranked by lift; product groups show up as shelf neighbours.</p></div>
+      </div>
+      <div class="bp-row" data-a data-d="5">
+        <div><h3>A black-box model</h3><p>An accuracy score, but no reason why.</p></div>
+        <svg class="ar bp-ar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1d1c1a"/><path d="M7 12h9M12.5 8l4 4-4 4" fill="none" stroke="#f8f4ec" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="ours"><h3>LightGBM explained with SHAP</h3><p>AUC 0.833 on customers it never saw; SHAP shows why each item is suggested.</p></div>
+      </div>
+      <div class="bp-row" data-a data-d="6">
+        <div><h3>Separate, static charts</h3><p>One chart cannot ask the next question.</p></div>
+        <svg class="ar bp-ar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1d1c1a"/><path d="M7 12h9M12.5 8l4 4-4 4" fill="none" stroke="#f8f4ec" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="ours"><h3>10 linked charts</h3><p>Brush the heatmap and the department chart updates.</p></div>
+      </div>
+      <p class="small" style="margin-top:14px; padding-left:0" data-a data-d="7">Their accuracy and our AUC are different measures, so we do not compare them directly.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 4 · FOUR QUESTIONS -->
 <section class="slide" style="display:flex; flex-direction:column; justify-content:space-between" data-notes="Chaar sawaal, har ek ke liye ek technique aur ek faisla. Yahi poori presentation ka structure hai.">
   <h2 data-a>Four questions a shop owner<br/>asks every day</h2>
   <div class="grid" style="grid-template-columns: repeat(4, 1fr); gap: 34px">
@@ -537,8 +610,8 @@
       <p class="small" data-a>Live demo</p>
       <h2 style="margin-top:10px" data-a data-d="1">Let's open it</h2>
       <p class="lede" style="margin-top:22px" data-a data-d="2">The analysis runs inside the shop's own billing app.</p>
-      <a href="http://localhost:3000/reports?tab=basket" target="_blank" rel="noopener" class="pill fill" style="margin-top:40px; height:52px; padding:0 26px; font-size:18px; text-decoration:none" data-a data-d="3" onclick="event.stopPropagation()">Open Basket Lab&nbsp;&nbsp;→</a>
-      <p class="small" style="margin-top:14px" data-a data-d="4">localhost:3000/reports?tab=basket</p>
+      <a id="demo-link" href="http://localhost:3000/reports?tab=basket" target="_blank" rel="noopener" class="pill fill" style="margin-top:40px; height:52px; padding:0 26px; font-size:18px; text-decoration:none" data-a data-d="3" onclick="event.stopPropagation()">Open Basket Lab&nbsp;&nbsp;→</a>
+      <p class="small" id="demo-url" style="margin-top:14px" data-a data-d="4">localhost:3000/reports?tab=basket</p>
     </div>
     <div style="position:relative; align-self:center">
       <svg class="doodle abs" style="left:-30px; top:60px" width="310" height="310" viewBox="0 0 310 310"><circle class="blob" cx="155" cy="155" r="140" data-a="pop" data-d="3"/></svg>
@@ -812,6 +885,19 @@ function toggleOverview() {
   const $ = id => document.getElementById(id);
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const setBtn = (b, on, onLbl, offLbl) => { b.classList.toggle('on', on); b.querySelector('.lbl').textContent = on ? onLbl : offLbl; };
+
+  // live demo link: when the deck is served by the app itself (/slides), point at this same site
+  if (location.protocol.startsWith('http') && location.pathname.startsWith('/slides')) {
+    $('demo-link').href = '/reports?tab=basket';
+    $('demo-url').textContent = location.host + '/reports?tab=basket';
+  }
+
+  // 3 · base paper: reveal what KiranaLens added
+  const bpBtn = $('bp-btn');
+  bpBtn.addEventListener('click', () => {
+    const on = $('bp').classList.toggle('shown');
+    setBtn(bpBtn, on, 'Hide', 'Show what we built');
+  });
 
   // 2 · problem -> fix
   const fixBtn = $('fix-btn'); let fixed = false;
