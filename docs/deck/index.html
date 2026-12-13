@@ -661,7 +661,7 @@
     <div class="abs sign" style="left:120px; top:28px; width:142px; height:66px">KiranaLens</div>
     
   </div>
-  <div class="abs" style="left:76px; top:200px">
+  <div class="abs" style="left:76px; top:150px">
     <h1 data-a>Thank you</h1>
     <p class="lede" style="margin-top:24px" data-a data-d="1">Questions are welcome.</p>
     <p class="bill-end" data-a data-d="2">** Thank you, visit again! **</p>
@@ -670,6 +670,7 @@
     <p style="margin-top:4px" data-a data-d="3"><b>Devesh Singh Kain</b> · 263000105</p>
     <p class="small" style="margin-top:8px" data-a data-d="4">IIIT Naya Raipur</p>
     <p class="small" style="margin-top:6px" data-a data-d="4">github.com/nihalkumar5/kiranaOS</p>
+    <a class="btn" id="paper-link" href="KiranaLens_Research_Paper.pdf" download target="_blank" rel="noopener" style="margin-top:26px; text-decoration:none" data-a data-d="5" onclick="event.stopPropagation()"><span class="dot"></span><span class="lbl">Download research paper (PDF)</span></a>
   </div>
 </section>
 
@@ -890,6 +891,12 @@ function toggleOverview() {
   if (location.protocol.startsWith('http') && location.pathname.startsWith('/slides')) {
     $('demo-link').href = '/reports?tab=basket';
     $('demo-url').textContent = location.host + '/reports?tab=basket';
+  }
+
+  // research paper: served next to the deck on the live site; anywhere else, open the live copy
+  if (!(location.protocol.startsWith('http') && location.pathname.startsWith('/slides'))) {
+    $('paper-link').href = 'https://kirana-os-new.vercel.app/slides/KiranaLens_Research_Paper.pdf';
+    $('paper-link').removeAttribute('download');
   }
 
   // 3 · base paper: reveal what KiranaLens added

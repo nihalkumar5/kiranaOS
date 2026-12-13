@@ -19,7 +19,8 @@ import {
   Keyboard,
   PanelLeftClose,
   PanelLeftOpen,
-  Presentation
+  Presentation,
+  FileDown
 } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import Logo from '@/components/Logo';
@@ -123,6 +124,20 @@ export default function Sidebar() {
             <span className={`min-w-0 flex-1 leading-tight ${collapsed ? 'hidden' : ''}`}>
               <span className="block text-[14px] font-semibold text-slate-900">Project slides</span>
               <span className="block text-[12px] text-slate-500">KiranaLens · DVA</span>
+            </span>
+          </a>
+
+          <a
+            href="/slides/KiranaLens_Research_Paper.pdf"
+            download
+            aria-label="Download research paper (PDF)"
+            title="Download research paper (PDF)"
+            className={`flex w-full cursor-pointer items-center gap-3 rounded-lg py-2 text-left transition-colors duration-150 hover:bg-white ${collapsed ? 'justify-center px-0' : 'px-3'}`}
+          >
+            <FileDown className="h-[18px] w-[18px] shrink-0 text-slate-400" />
+            <span className={`min-w-0 flex-1 leading-tight ${collapsed ? 'hidden' : ''}`}>
+              <span className="block text-[14px] font-semibold text-slate-900">Research paper</span>
+              <span className="block text-[12px] text-slate-500">Download PDF</span>
             </span>
           </a>
 

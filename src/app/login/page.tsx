@@ -192,6 +192,10 @@ export default function LoginPage() {
               <a href="/slides/index.html" target="_blank" rel="noopener" className="text-emerald-600 hover:text-emerald-700 font-bold">
                 View the KiranaLens project slides
               </a>
+              {' · '}
+              <a href="/slides/KiranaLens_Research_Paper.pdf" download className="text-emerald-600 hover:text-emerald-700 font-bold">
+                Download the research paper
+              </a>
             </p>
           </div>
           
