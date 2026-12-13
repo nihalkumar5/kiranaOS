@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { X, Check, ScanLine, Zap } from 'lucide-react';
+import { X, Check, ScanLine, Zap, Camera } from 'lucide-react';
 
 type Props = {
   open: boolean;
@@ -12,7 +12,7 @@ type Props = {
   billTotal: number;
 };
 
-type Controls = { stop: () => void; switchTorch?: (on: boolean) => Promise<void> };
+type Controls = { stop: () => void };
 
 // Phone camera scanner: keeps scanning so the cashier can scan item after item.
 export default function CameraScanner({ open, onClose, onCode, billCount, billTotal }: Props) {
@@ -27,6 +27,38 @@ export default function CameraScanner({ open, onClose, onCode, billCount, billTo
   const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
   const [torch, setTorch] = useState(false);
   const [torchAvailable, setTorchAvailable] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const streamRef = useRef<MediaStream | null>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+
+  // Shared handler for a barcode read from the live camera or a photo
+  const handleCode = async (raw: string) => {
+    const code = raw.trim();
+    const now = Date.now();
+    // The same pack stays in front of the camera for a moment: count it once
+    if (busyRef.current || (code === lastRef.current.code && now - lastRef.current.at < 1800)) return;
+    lastRef.current = { code, at: now };
+    busyRef.current = true;
+    try {
+      const name = await onCodeRef.current(code);
+      if (navigator.vibrate) navigator.vibrate(name ? 60 : [40, 60, 40]);
+      setFlash(name ? { ok: true, text: `${name} added` } : { ok: false, text: `No item with barcode ${code}` });
+    } finally {
+      busyRef.current = false;
+      setTimeout(() => setFlash(null), 1600);
+    }
+  };
+
+  const makeReader = async () => {
+    const [{ BrowserMultiFormatReader }, { DecodeHintType, BarcodeFormat }] = await Promise.all([import('@zxing/browser'), import('@zxing/library')]);
+    const hints = new Map();
+    hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+      BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E,
+      BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.ITF, BarcodeFormat.QR_CODE,
+    ]);
+    hints.set(DecodeHintType.TRY_HARDER, true);
+    return new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 150 });
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -34,49 +66,64 @@ export default function CameraScanner({ open, onClose, onCode, billCount, billTo
     setError(null);
     setFlash(null);
 
+    const inAppBrowser = /FBAN|FBAV|Instagram|Line\/|WhatsApp|; wv\)/i.test(navigator.userAgent);
+
     (async () => {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        setError('This browser cannot open the camera. Open the app over https in Chrome or Safari.');
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        setError(
+          inAppBrowser
+            ? 'This in-app browser cannot use the camera. Open the link in Chrome or Safari, or scan from a photo below.'
+            : 'The camera only works on an https link (like kirana-os-new.vercel.app). You can still scan from a photo below.',
+        );
         return;
       }
       try {
-        const { BrowserMultiFormatReader } = await import('@zxing/browser');
-        const reader = new BrowserMultiFormatReader(undefined, { delayBetweenScanAttempts: 120 });
-        const controls = await reader.decodeFromConstraints(
-          { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } },
-          videoRef.current!,
-          async (result) => {
-            if (!result || busyRef.current) return;
-            const code = result.getText().trim();
-            const now = Date.now();
-            // The same pack stays in front of the camera for a moment: count it once
-            if (code === lastRef.current.code && now - lastRef.current.at < 1800) return;
-            lastRef.current = { code, at: now };
-            busyRef.current = true;
-            try {
-              const name = await onCodeRef.current(code);
-              if (navigator.vibrate) navigator.vibrate(name ? 60 : [40, 60, 40]);
-              setFlash(name ? { ok: true, text: `${name} added` } : { ok: false, text: `No item with barcode ${code}` });
-            } finally {
-              busyRef.current = false;
-              setTimeout(() => setFlash(null), 1600);
-            }
-          },
-        );
+        // Ask for the back camera; fall back to any camera on laptops or odd phones
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } });
+        } catch (e: any) {
+          if (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') throw e;
+          stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+        }
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+
+        const video = videoRef.current!;
+        video.setAttribute('playsinline', 'true');
+        video.muted = true;
+        video.srcObject = stream;
+        await video.play().catch(() => undefined);
+
+        const track = stream.getVideoTracks()[0];
+        const caps: any = track?.getCapabilities?.() || {};
+        setTorchAvailable(!!caps.torch);
+
+        const reader = await makeReader();
+        if (cancelled) return;
+        const controls = await reader.decodeFromVideoElement(video, (result) => {
+          if (result) handleCode(result.getText());
+        });
         if (cancelled) {
           controls.stop();
           return;
         }
         controlsRef.current = controls as Controls;
-        setTorchAvailable(typeof (controls as Controls).switchTorch === 'function');
       } catch (e: any) {
         if (cancelled) return;
-        const denied = e?.name === 'NotAllowedError' || e?.name === 'SecurityError';
-        setError(
-          denied
-            ? 'Camera permission is off. Allow the camera for this site in the browser settings, then try again.'
-            : 'Could not start the camera. Close other apps using it and try again.',
-        );
+        const name = e?.name || 'Error';
+        const msg =
+          name === 'NotAllowedError' || name === 'SecurityError'
+            ? 'Camera permission is blocked. Tap the lock icon next to the address, allow Camera, then tap Try again.'
+            : name === 'NotFoundError' || name === 'OverconstrainedError'
+              ? 'No camera was found on this device.'
+              : name === 'NotReadableError' || name === 'AbortError'
+                ? 'Another app is using the camera. Close it and tap Try again.'
+                : `The camera could not start (${name}). Tap Try again, or scan from a photo.`;
+        setError(msg);
       }
     })();
 
@@ -84,15 +131,32 @@ export default function CameraScanner({ open, onClose, onCode, billCount, billTo
       cancelled = true;
       controlsRef.current?.stop();
       controlsRef.current = null;
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
       setTorch(false);
     };
-  }, [open]);
+  }, [open, attempt]);
+
+  const scanPhoto = async (file: File) => {
+    const url = URL.createObjectURL(file);
+    try {
+      const reader = await makeReader();
+      const result = await reader.decodeFromImageUrl(url);
+      await handleCode(result.getText());
+    } catch {
+      setFlash({ ok: false, text: 'No barcode found in the photo. Hold it closer and try again.' });
+      setTimeout(() => setFlash(null), 2200);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
 
   if (!open) return null;
 
   const toggleTorch = async () => {
     try {
-      await controlsRef.current?.switchTorch?.(!torch);
+      const track = streamRef.current?.getVideoTracks()[0];
+      await track?.applyConstraints({ advanced: [{ torch: !torch } as any] });
       setTorch((t) => !t);
     } catch {
       setTorchAvailable(false);
@@ -143,14 +207,34 @@ export default function CameraScanner({ open, onClose, onCode, billCount, billTo
             <div className="max-w-sm rounded-3xl bg-white p-6 text-center">
               <p className="text-[15px] font-semibold text-slate-900">Camera not available</p>
               <p className="mt-2 text-[13px] leading-relaxed text-slate-600">{error}</p>
-              <button type="button" onClick={onClose} className="mt-5 h-11 w-full rounded-xl bg-slate-900 text-white text-sm font-bold cursor-pointer">Close</button>
+              <div className="mt-5 grid gap-2">
+                <button type="button" onClick={() => photoRef.current?.click()} className="h-11 w-full rounded-xl bg-brand-gradient text-sm font-bold cursor-pointer">Scan from a photo</button>
+                <button type="button" onClick={() => { setError(null); setAttempt((n) => n + 1); }} className="h-11 w-full rounded-xl ring-1 ring-slate-200 text-slate-800 text-sm font-bold cursor-pointer">Try again</button>
+                <button type="button" onClick={onClose} className="h-10 w-full text-slate-500 text-sm font-semibold cursor-pointer">Close</button>
+              </div>
             </div>
           </div>
         )}
       </div>
 
+      <input
+        ref={photoRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) scanPhoto(f);
+          e.target.value = '';
+        }}
+      />
+
       {/* Bottom bar: running bill */}
       <div className="bg-white px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] flex items-center gap-3">
+        <button type="button" onClick={() => photoRef.current?.click()} aria-label="Scan from a photo" title="Scan from a photo" className="h-12 w-12 shrink-0 rounded-2xl ring-1 ring-slate-200 text-slate-700 flex items-center justify-center cursor-pointer">
+          <Camera className="w-5 h-5" />
+        </button>
         <div className="flex-1 min-w-0">
           <p className="text-[12px] text-slate-500">{billCount} {billCount === 1 ? 'item' : 'items'} in bill</p>
           <p className="text-xl font-bold text-slate-900 tabular-nums">₹{billTotal.toFixed(0)}</p>
