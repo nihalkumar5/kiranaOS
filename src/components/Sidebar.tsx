@@ -53,7 +53,7 @@ export default function Sidebar() {
     { key: 'F10', desc: 'Pay by UPI' },
     { key: 'F12', desc: 'Open bill / place order' },
     { key: 'Enter', desc: 'Add highlighted search result' },
-    { key: 'V', desc: 'Open Kirana AI' },
+    { key: 'V', desc: 'Open Sahayak' },
     { key: 'Esc', desc: 'Close popup' },
   ];
 
@@ -143,14 +143,14 @@ export default function Sidebar() {
 
           <button
             onClick={() => window.dispatchEvent(new CustomEvent('kirana_toggle_voice'))}
-            aria-label="Open Kirana AI"
-            title="Kirana AI (V)"
+            aria-label="Open Sahayak"
+            title="Sahayak (V)"
             className={`flex w-full cursor-pointer items-center gap-3 rounded-lg py-2 text-left transition-colors duration-150 hover:bg-white ${collapsed ? 'justify-center px-0' : 'px-3'}`}
           >
             <Sparkles className="h-[18px] w-[18px] shrink-0 text-brand-700" />
             <span className={`min-w-0 flex-1 leading-tight ${collapsed ? 'hidden' : ''}`}>
-              <span className="block text-[14px] font-semibold text-slate-900">Kirana AI</span>
-              <span className="block text-[12px] text-slate-500">Ask or speak</span>
+              <span className="block text-[14px] font-semibold text-slate-900">Sahayak</span>
+              <span className="block text-[12px] text-slate-500">Pucho ya bolo</span>
             </span>
             {collapsed ? null : <kbd className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-500 ring-1 ring-slate-200">V</kbd>}
           </button>

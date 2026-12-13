@@ -38,30 +38,30 @@ export async function POST(req: NextRequest) {
       if (updates.sellingPrice !== undefined && !isNaN(parseFloat(updates.sellingPrice))) {
         const val = parseFloat(updates.sellingPrice);
         updateData.sellingPrice = val;
-        appliedChanges.push(`विक्रय दर ₹${val}`);
+        appliedChanges.push(`rate ₹${val}`);
       }
       if (updates.purchasePrice !== undefined && !isNaN(parseFloat(updates.purchasePrice))) {
         const val = parseFloat(updates.purchasePrice);
         updateData.purchasePrice = val;
-        appliedChanges.push(`खरीद मूल्य ₹${val}`);
+        appliedChanges.push(`khareed ₹${val}`);
       }
       if (updates.stock !== undefined && !isNaN(parseFloat(updates.stock))) {
         const val = parseFloat(updates.stock);
         updateData.stock = val;
-        appliedChanges.push(`स्टॉक ${val} ${product.unit}`);
+        appliedChanges.push(`stock ${val} (${product.unit})`);
       }
     } else if (field && newValue !== undefined && !isNaN(parseFloat(newValue))) {
       // Legacy single field format
       const val = parseFloat(newValue);
       if (field === 'sellingPrice') {
         updateData.sellingPrice = val;
-        appliedChanges.push(`विक्रय दर ₹${val}`);
+        appliedChanges.push(`rate ₹${val}`);
       } else if (field === 'purchasePrice') {
         updateData.purchasePrice = val;
-        appliedChanges.push(`खरीद मूल्य ₹${val}`);
+        appliedChanges.push(`khareed ₹${val}`);
       } else if (field === 'stock') {
         updateData.stock = val;
-        appliedChanges.push(`स्टॉक ${val} ${product.unit}`);
+        appliedChanges.push(`stock ${val} (${product.unit})`);
       }
     }
 
@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: `${updated.name} safaltapoorvak update ho gaya! (${appliedChanges.join(', ')})`,
+      message: `Ho gaya. ${updated.name}: ${appliedChanges.join(", ")}.`,
       speechText,
       data: {
         id: updated.id,

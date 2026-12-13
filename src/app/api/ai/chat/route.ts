@@ -2,6 +2,54 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthUser, unauthorizedResponse } from '@/lib/auth';
 import { processKiranaCopilotWithGemini } from '@/lib/ai-assistant';
+import { istDayRange } from '@/lib/time';
+
+// Words that say what to do, not which product: removed before matching a product name
+const MATCH_STOP = new Set([
+  'ka', 'ki', 'ke', 'ko', 'se', 'me', 'mein', 'par', 'pe', 'wale', 'wali', 'wala', 'aur', 'bhi', 'hai', 'tha', 'hoga',
+  'rate', 'price', 'daam', 'bhav', 'rupya', 'rupaye', 'rupay', 'rs', 'inr', 'mrp', 'cost',
+  'kar', 'karo', 'kardo', 'karna', 'kariye', 'kijiye', 'do', 'de', 'dena', 'dedo', 'dijiye', 'verb',
+  'set', 'update', 'change', 'badal', 'badlo', 'stock', 'add', 'jod', 'jodo', 'badha', 'badhao', 'kam', 'ghata', 'ghatao',
+  'piece', 'pieces', 'pcs', 'packet', 'packets', 'pkt', 'kg', 'kilo', 'gm', 'gram', 'ml', 'litre', 'liter',
+  'khareed', 'purchase', 'new', 'naya', 'purana', 'batao', 'bata', 'kya', 'kitna', 'kitni', 'kitne', 'details', 'dikhao', 'dikha',
+  'cart', 'bill', 'basket', 'daal', 'daalo', 'rakh', 'rakho', 'saman', 'samaan', 'item', 'items',
+  'to', 'the', 'a', 'an', 'of', 'in', 'my', 'is', 'what', 'whats', 'how', 'much', 'please', 'for', 'and', 'it',
+]);
+
+const normName = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+// Rank store products against a spoken/typed query, best first
+function rankProducts<T extends { name: string }>(query: string, products: T[]) {
+  const tokens = normName(query.replace(/_verb/g, ' '))
+    .split(' ')
+    .filter((t) => t.length >= 2 && !MATCH_STOP.has(t) && !/^\d+(\.\d+)?$/.test(t));
+  const phrase = tokens.join(' ');
+  return products
+    .map((p) => {
+      const name = normName(p.name);
+      const words = name.split(' ');
+      let score = 0;
+      let hits = 0;
+      if (phrase && name === phrase) score += 250;
+      else if (phrase && name.startsWith(phrase)) score += 120;
+      else if (phrase && name.includes(phrase)) score += 70;
+      for (const t of tokens) {
+        const alts = HindiSynonyms[t] ? [t, HindiSynonyms[t]] : [t];
+        let best = 0;
+        for (const a of alts) {
+          if (words.includes(a)) best = Math.max(best, 45);
+          else if (a.length >= 3 && words.some((w) => w.startsWith(a))) best = Math.max(best, 30);
+          else if (a.length >= 3 && name.includes(a)) best = Math.max(best, 20);
+        }
+        if (best) hits++;
+        score += best;
+      }
+      if (tokens.length) score += (hits / tokens.length) * 30;
+      score -= Math.max(0, words.length - hits) * 2;
+      return { product: p, score };
+    })
+    .sort((a, b) => b.score - a.score);
+}
 
 const HindiSynonyms: Record<string, string> = {
   namak: 'salt',
@@ -78,7 +126,7 @@ export async function POST(req: NextRequest) {
     if (!rawMessage) {
       return NextResponse.json({
         type: 'TEXT',
-        reply: 'नमस्ते! बोलिए, क्या मदद करूँ? आप किसी भी सामान का खरीद दाम, बिक्री रेट या स्टॉक पूछ और बदल सकते हैं।',
+        reply: 'Namaste! Boliye, kya kaam hai? Kisi saman ka rate, stock ya khareed daam puchiye ya badalwaiye.',
         speechText: 'Namaste! boliye, kya madad karu?',
       });
     }
@@ -93,6 +141,14 @@ export async function POST(req: NextRequest) {
       } catch (geminiError) {
         console.error('Gemini Copilot fallback triggered:', geminiError);
       }
+    }
+
+    if (/^\s*(hi|hello|hey|namaste|namaskar|हेलो|नमस्ते)\b[\s!.?]*$/i.test(rawMessage)) {
+      return NextResponse.json({
+        type: 'TEXT',
+        reply: 'Namaste! Boliye, kya kaam hai. Aise kuch bhi bol sakte hain:\n• "Amul Butter ka rate 60 kar do"\n• "2 Maggi bill me daal do"\n• "aaj ki bikri batao"\n• "kaun sa saman khatam ho raha hai"\n• "Ramesh ko 200 udhar likho"',
+        speechText: 'Namaste! Boliye, kya madad karu?',
+      });
     }
 
     // Normalize text
@@ -116,10 +172,7 @@ export async function POST(req: NextRequest) {
     ) && !/\b(kar\s*do|kardo|kar_verb|add|khareed|buy|naya|set|change)\b/i.test(normalized);
 
     if (isSalesQuery) {
-      const todayStart = new Date();
-      todayStart.setHours(0, 0, 0, 0);
-      const todayEnd = new Date();
-      todayEnd.setHours(23, 59, 59, 999);
+      const { start: todayStart, end: todayEnd } = istDayRange();
 
       const orders = await prisma.order.findMany({
         where: {
@@ -139,8 +192,8 @@ export async function POST(req: NextRequest) {
         else if (o.paymentMode === 'UPI') upiSales += amt;
       }
 
-      const reply = `📊 **आज का हिसाब (Today's Sales)**:\n• कुल बिक्री: **₹${totalSales.toLocaleString('en-IN')}**\n• कुल बिल्स: **${orders.length}**\n• कैश (Cash): **₹${cashSales.toLocaleString('en-IN')}**\n• यूपीआई (UPI): **₹${upiSales.toLocaleString('en-IN')}**`;
-      const speechText = `Aaj kul ₹${totalSales} ki bikri hui hai aur ${orders.length} bill bane hain`;
+      const reply = orders.length === 0 ? 'Aaj abhi tak koi bill nahi bana. Pehla bill banate hi yahan hisaab dikhne lagega.' : `Aaj ab tak **₹${totalSales.toLocaleString('en-IN')}** ki bikri hui hai, **${orders.length}** bill bane.\nCash mein ₹${cashSales.toLocaleString('en-IN')} aaya aur UPI mein ₹${upiSales.toLocaleString('en-IN')}.`;
+      const speechText = `Aaj ab tak ${totalSales} rupaye ki bikri hui hai, ${orders.length} bill bane`;
 
       return NextResponse.json({
         type: 'SALES_INFO',
@@ -181,28 +234,14 @@ export async function POST(req: NextRequest) {
         include: { category: true },
       });
 
-      let matchedProduct = null;
-      let highestScore = 0;
+      const ranked = rankProducts(prodQuery, products);
+      const matchedProduct = ranked[0] && ranked[0].score >= 40 ? ranked[0].product : null;
 
-      for (const p of products) {
-        const pTokens = p.name.toLowerCase().split(/\s+/);
-        let score = 0;
-        for (const word of prodQuery.split(/\s+/)) {
-          if (!word || word.length < 2) continue;
-          if (p.name.toLowerCase().includes(word)) score += 3;
-          if (pTokens.some((t) => t.startsWith(word) || word.startsWith(t))) score += 2;
-        }
-        if (score > highestScore) {
-          highestScore = score;
-          matchedProduct = p;
-        }
-      }
-
-      if (matchedProduct && highestScore > 0) {
+      if (matchedProduct) {
         const itemSellingPrice = Number(matchedProduct.sellingPrice);
         const itemTotal = itemSellingPrice * quantity;
-        const reply = `🛒 **${matchedProduct.name}** (${quantity} ${matchedProduct.unit}) बिल कार्ट में जोड़ दिया गया है!\n• मूल्य: **₹${itemTotal}** (₹${itemSellingPrice} प्रति ${matchedProduct.unit})\n\n*POS Counter पर यह आइटम तुरंत ऐड हो गया है।*`;
-        const speechText = `${quantity} ${matchedProduct.name} bill cart me jod diya hai`;
+        const reply = `Theek hai, **${quantity} ${matchedProduct.name}** bill mein daal diya. ₹${itemTotal} hua (₹${itemSellingPrice} ek ka).`;
+        const speechText = `${quantity} ${matchedProduct.name} bill mein daal diya`;
 
         return NextResponse.json({
           type: 'ADD_TO_CART',
@@ -224,7 +263,7 @@ export async function POST(req: NextRequest) {
     }
 
     // ─── INTENT 2: LOW STOCK INQUIRY ───
-    const isLowStockQuery = /\b(low\s*stock|khatam|kam\s*maal|stock\s*alert|khatam\s*hone)\b/i.test(normalized)
+    const isLowStockQuery = /\b(low\s*stock|out\s*of\s*stock|khatam|kam\s*(maal|stock|saman|samaan)|stock\s*(kam|alert|khatam)|khatam\s*hone)\b/i.test(normalized)
       || /कम स्टॉक|माल खत्म|खत्म होने वाला/i.test(rawMessage);
 
     if (isLowStockQuery) {
@@ -240,19 +279,19 @@ export async function POST(req: NextRequest) {
       if (lowStockProducts.length === 0) {
         return NextResponse.json({
           type: 'TEXT',
-          reply: '✅ सभी सामानों का पर्याप्त स्टॉक उपलब्ध है। कोई भी आइटम 5 से कम नहीं है।',
-          speechText: 'Sabhi samano ka paryapt stock upalabdha hai',
+          reply: 'Sab saman ka stock theek hai. Koi bhi cheez 5 se kam nahi bachi.',
+          speechText: 'Sab saman ka stock theek hai',
         });
       }
 
       const itemsList = lowStockProducts
-        .map((p) => `• **${p.name}**: सिर्फ **${p.stock} ${p.unit}** बचा है`)
+        .map((p) => `• ${p.name}: bas ${p.stock} bache (${p.unit})`)
         .join('\n');
 
       return NextResponse.json({
         type: 'LOW_STOCK',
-        reply: `⚠️ **कम स्टॉक वाले सामान (Low Stock Alert)**:\n${itemsList}\n\n*मात्रा बढ़ाने के लिए बोलें: "[सामान का नाम] का स्टॉक [नंबर] बढ़ा दो"*`,
-        speechText: `${lowStockProducts.length} items ka stock kam hai`,
+        reply: `Ye saman khatam hone wala hai:\n${itemsList}\n\nStock badhana ho to boliye, jaise "${lowStockProducts[0].name} ka stock 20 badha do".`,
+        speechText: `${lowStockProducts.length} cheezon ka stock kam hai`,
         items: lowStockProducts.map((p) => ({ id: p.id, name: p.name, stock: parseFloat(p.stock.toString()), unit: p.unit })),
       });
     }
@@ -317,9 +356,7 @@ export async function POST(req: NextRequest) {
 
         dueList.sort((a, b) => b.balance - a.balance);
 
-        const reply = `📒 **कुल उधार खाता (Total Market Credit)**:\n• कुल बाकी राशि: **₹${totalDue.toLocaleString('en-IN')}**\n• कुल बकायेदार: **${dueList.length} ग्राहक**\n\n${
-          dueList.slice(0, 5).map((d) => `• **${d.name}**: ₹${d.balance}`).join('\n')
-        }`;
+        const reply = `Bazaar mein kul **₹${totalDue.toLocaleString('en-IN')}** udhaar baaki hai, ${dueList.length === 1 ? 'ek grahak' : `${dueList.length} grahakon`} par.\n\n${dueList.slice(0, 5).map((d) => `• ${d.name}: ₹${d.balance}`).join('\n')}`;
 
         return NextResponse.json({
           type: 'CREDIT_SUMMARY',
@@ -372,7 +409,7 @@ export async function POST(req: NextRequest) {
 
             return NextResponse.json({
               type: 'CREDIT_REMINDER',
-              reply: `📱 **${matchCust.name} का पेमेंट रिमाइंडर तैयार है**:\n• बाकी राशि: **₹${bal}**\n• मोबाइल: **${matchCust.mobile}**\n\n*नीचे दिए गए बटन पर क्लिक करके सीधे WhatsApp पर रिमाइंडर भेजें।*`,
+              reply: `${matchCust.name} ji ka **₹${bal}** baaki hai (${matchCust.mobile}). Neeche button se WhatsApp par yaad dila dijiye.`,
               speechText: `${matchCust.name} ji ka ₹${bal} rupaye baaki hai. WhatsApp reminder taiyaar hai.`,
               creditReminder: {
                 customerName: matchCust.name,
@@ -416,7 +453,7 @@ export async function POST(req: NextRequest) {
 
         return NextResponse.json({
           type: 'CREDIT_SUMMARY',
-          reply: `📱 **बकायेदार ग्राहक और 1-Click WhatsApp रिमाइंडर**:\n${dueList.length > 0 ? `${dueList.length} ग्राहकों के पास उधार बाकी है:` : 'किसी ग्राहक के पास उधार बाकी नहीं है।'}\n\n*किसी भी ग्राहक के सामने वाले बटन से रिमाइंडर भेजें।*`,
+          reply: dueList.length > 0 ? `${dueList.length} logon ka udhaar baaki hai. Jiske saamne button hai, use WhatsApp par yaad dila sakte hain.` : 'Abhi kisi ka udhaar baaki nahi hai.',
           speechText: dueList.length > 0 ? `${dueList.length} grahakon ke paas udhar baaki hai` : 'Koi udhar baaki nahi hai',
           creditSummary: {
             totalDue: dueList.reduce((acc, curr) => acc + curr.balance, 0),
@@ -463,8 +500,8 @@ export async function POST(req: NextRequest) {
 
         return NextResponse.json({
           type: 'CONFIRM_CREDIT_ENTRY',
-          reply: `📒 **${customerDisplayName} का खाता एंट्री**:\nक्या आप **₹${amount}** ${actionLabel} दर्ज करना चाहते हैं?`,
-          speechText: `${customerDisplayName} ke khate me ₹${amount} ${actionSpeech} darj karein?`,
+          reply: `${customerDisplayName} ke khate mein **₹${amount}** ${txType === 'GIVE_CREDIT' ? 'udhaar' : 'jama'} likh doon? Neeche dekh ke haan kar dijiye.`,
+          speechText: `${customerDisplayName} ke khate mein ${amount} rupaye ${actionSpeech} likh doon?`,
           creditEntry: {
             customerId: existingCustomer?.id || null,
             customerName: customerDisplayName,
@@ -486,7 +523,7 @@ export async function POST(req: NextRequest) {
     if (products.length === 0) {
       return NextResponse.json({
         type: 'TEXT',
-        reply: 'स्टोर में अभी कोई सामान नहीं है। कृपया इन्वेंटरी में सामान जोड़ें।',
+        reply: 'Dukaan ki list mein abhi koi saman nahi hai. Pehle Inventory mein saman jod dijiye.',
         speechText: 'Store me abhi koi saman nahi hai',
       });
     }
@@ -507,8 +544,9 @@ export async function POST(req: NextRequest) {
     }
 
     // 2. Stock Mode & Value
-    isStockAdd = /\b(add|jod|jodo|badha|badhao|extra|aur|\+)\b/i.test(parsingWork);
-    isStockSub = /\b(kam|ghata|ghatao|minus|hata|-)\b/i.test(parsingWork);
+    const verbFree = parsingWork.replace(/_verb/g, ' ');
+    isStockAdd = /\b(add|jod|jodo|badha|badhao|extra|aur)\b|\+/i.test(verbFree);
+    isStockSub = /\b(kam|ghata|ghatao|minus|hata)\b/i.test(verbFree);
 
     const stockMatch = parsingWork.match(/(?:stock|maal|quantity|qty)\s*(?:se|to|hai|hoga|me|mein|:)?\s*(\d+(?:\.\d+)?)/i)
       || parsingWork.match(/(\d+(?:\.\d+)?)\s*(?:packet|pcs|piece|pkt|bora|bori)\s*(?:stock|add|jod|badha|kam|bada)?/i);
@@ -563,27 +601,8 @@ export async function POST(req: NextRequest) {
     cleanQuery = cleanQuery.replace(/\s+/g, ' ').trim();
 
     // ─── PRODUCT SEARCH & SCORING ───
-    const queryTokens = cleanQuery.split(' ').filter((t: string) => t.length >= 2);
 
-    const scoredProducts = products.map((p) => {
-      const pName = p.name.toLowerCase();
-      let score = 0;
-
-      if (cleanQuery && pName === cleanQuery) score += 250;
-      else if (cleanQuery && pName.startsWith(cleanQuery)) score += 120;
-      else if (cleanQuery && pName.includes(cleanQuery)) score += 70;
-
-      for (const token of queryTokens) {
-        if (pName.split(/\s+/).includes(token)) score += 45;
-        else if (pName.includes(token)) score += 25;
-        else if (HindiSynonyms[token] && pName.includes(HindiSynonyms[token])) score += 35;
-      }
-
-      if (p.category && cleanQuery.includes(p.category.name.toLowerCase())) score += 15;
-      if (cleanQuery) score -= Math.abs(pName.length - cleanQuery.length) * 0.4;
-
-      return { product: p, score };
-    });
+    const scoredProducts = rankProducts(cleanQuery, products);
 
     const isExplicitCreate = /\b(naya\s*product|naya\s*saman|naya\s*item|add\s*product|create\s*product|naya\s*maal|add\s*karo)\b/i.test(normalized)
       || /नया सामान|नया प्रोडक्ट|नया आइटम|नया माल|नया जोड़ो/i.test(rawMessage);
@@ -604,7 +623,7 @@ export async function POST(req: NextRequest) {
       }));
 
     // If user is just asking product details (no numbers mentioned):
-    const isInfoQuery = /\b(kya\s*hai|kitna\s*hai|kitni\s*hai|batao|rate\s*batao|stock\s*batao|details)\b/i.test(normalized)
+    const isInfoQuery = /\b(kya\s*hai|kitna\s*hai|kitni\s*hai|kitne\s*(ka|ki|ke)|batao|rate\s*batao|stock\s*batao|details|how\s*much|price\s*of)\b/i.test(normalized)
       || /क्या है|कितना है|कितनी है|बताओ|डिटेल/i.test(rawMessage);
 
     if (topMatch && (isInfoQuery || (purchasePrice === null && sellingPrice === null && stock === null))) {
@@ -612,8 +631,8 @@ export async function POST(req: NextRequest) {
       const curBuy = parseFloat(topMatch.purchasePrice.toString());
       const curStk = parseFloat(topMatch.stock.toString());
 
-      const reply = `📦 **${topMatch.name}**:\n• **विक्रय दर (Selling Price)**: ₹${curSell}\n• **खरीद मूल्य (Buy Price)**: ₹${curBuy}\n• **उपलब्ध स्टॉक (Stock)**: ${curStk} ${topMatch.unit}\n\n*बदलने के लिए कहें: "खरीद daam 18 aur rate 22 kar do"*`;
-      const speechText = `${topMatch.name} ka rate ₹${curSell}, buy price ₹${curBuy}, aur stock ${curStk} ${topMatch.unit} hai`;
+      const reply = `**${topMatch.name}** abhi ₹${curSell} mein bik raha hai, khareed ₹${curBuy} ki hai. Stock mein ${curStk} (${topMatch.unit}) pade hain.`;
+      const speechText = `${topMatch.name} ${curSell} rupaye ka hai, stock mein ${curStk} hain`;
 
       return NextResponse.json({
         type: 'PRODUCT_INFO',
@@ -648,12 +667,12 @@ export async function POST(req: NextRequest) {
 
       if (sellingPrice !== null) {
         proposedUpdates.sellingPrice = { old: curSell, new: sellingPrice };
-        summaryParts.push(`विक्रय दर: ₹${curSell} ➔ ₹${sellingPrice}`);
+        summaryParts.push(`Rate: ₹${curSell} se ₹${sellingPrice}`);
       }
 
       if (purchasePrice !== null) {
         proposedUpdates.purchasePrice = { old: curBuy, new: purchasePrice };
-        summaryParts.push(`खरीद मूल्य: ₹${curBuy} ➔ ₹${purchasePrice}`);
+        summaryParts.push(`Khareed: ₹${curBuy} se ₹${purchasePrice}`);
       }
 
       if (stock !== null) {
@@ -661,11 +680,11 @@ export async function POST(req: NextRequest) {
         if (isStockAdd) finalStock = curStk + stock;
         else if (isStockSub) finalStock = Math.max(0, curStk - stock);
         proposedUpdates.stock = { old: curStk, new: finalStock };
-        summaryParts.push(`स्टॉक: ${curStk} ➔ ${finalStock} ${topMatch.unit}`);
+        summaryParts.push(`Stock: ${curStk} se ${finalStock} (${topMatch.unit})`);
       }
 
-      const reply = `📝 **${topMatch.name}** के नए बदलाव तैयार हैं:\n${summaryParts.map((s) => `• ${s}`).join('\n')}\n\nकृपया नीचे कार्ड में चेक करें और **"हाँ, पक्का करो"** दबाएं:`;
-      const speechText = `${topMatch.name} ke naye daam check karein aur confirm karein`;
+      const reply = `**${topMatch.name}** mein ye badlaav kar doon?\n${summaryParts.map((s) => `• ${s}`).join('\n')}\n\nNeeche dekh ke pakka kar dijiye.`;
+      const speechText = `${topMatch.name} badal doon? Neeche pakka kar dijiye`;
 
       return NextResponse.json({
         type: 'CONFIRM_UPDATE',
@@ -690,7 +709,8 @@ export async function POST(req: NextRequest) {
     if ((sellingPrice !== null || purchasePrice !== null || stock !== null || isExplicitCreate) && cleanQuery.length >= 2) {
       // Capitalize product name nicely
       const cleanName = cleanQuery
-        .replace(/\b(naya|saman|product|item|add|karo|batao|daalo|jodo|bikri|khareed|rate|price|stock)\b/gi, '')
+        .replace(/\w*_verb\b|\bverb\b/gi, '')
+        .replace(/\b(naya|saman|product|item|add|karo|batao|daalo|jodo|bikri|khareed|rate|price|stock|badha|badhao|ghata|ghatao)\b/gi, '')
         .trim()
         .replace(/\s+/g, ' ')
         .split(' ')
@@ -736,8 +756,8 @@ export async function POST(req: NextRequest) {
       const finalBuy = purchasePrice !== null ? purchasePrice : 0;
       const finalStock = stock !== null ? stock : 0;
 
-      const reply = `🆕 **'${finalName}'** आपकी दुकान में नहीं मिला। नया सामान जोड़ने का कार्ड तैयार है:\n• **बिक्री रेट (Sell Price)**: ₹${finalSell}\n• **खरीद मूल्य (Buy Price)**: ₹${finalBuy}\n• **शुरुआती स्टॉक**: ${finalStock} ${detectedUnit}\n• **कैटेगरी**: ${matchedCategory?.name || 'General'}\n\nकृपया नीचे कार्ड में चेक करके **"➕ नया सामान जोड़ो"** दबाएं:`;
-      const speechText = `${finalName} naya saman jodna chahte hain? Confirm karein.`;
+      const reply = `'${finalName}' dukaan ki list mein nahi hai. Naya jod doon? Rate ₹${finalSell}, khareed ₹${finalBuy}, stock ${finalStock} ${detectedUnit}, category ${matchedCategory?.name || 'General'}. Neeche theek karke jod dijiye.`;
+      const speechText = `${finalName} list mein nahi hai, naya jod doon?`;
 
       return NextResponse.json({
         type: 'CREATE_NEW_PRODUCT',
@@ -756,15 +776,22 @@ export async function POST(req: NextRequest) {
     }
 
     // If completely unmatched with no numbers
+    if (remainingNumbers.length === 0 && cleanQuery.split(' ').length > 2) {
+      return NextResponse.json({
+        type: 'TEXT',
+        reply: 'Ye baat samajh nahi aayi. Aise puchiye:\n• "aaj ki bikri batao"\n• "kaun sa saman khatam ho raha hai"\n• "Amul Butter ka rate kya hai"\n• "2 Maggi bill me daal do"\n• "kul udhar kitna hai"',
+        speechText: 'Ye samajh nahi aaya, thoda alag tarike se boliye',
+      });
+    }
     return NextResponse.json({
       type: 'TEXT',
-      reply: `माफ़ कीजिये, "${cleanQuery || rawMessage}" नाम का सामान नहीं मिला।\n\nअगर यह नया सामान है, तो ऐसे बोलें:\n👉 *"नया आइटम जोड़ो: ${cleanQuery || 'सामान'} खरीद 10 बिक्री 12 स्टॉक 20"*`,
-      speechText: `Saman nahi mila. Naya item jodna ho toh rate aur stock ke saath bolein.`,
+      reply: `"${cleanQuery || rawMessage}" naam ka saman nahi mila. Naya jodna ho to aise boliye: "naya saman ${cleanQuery || 'Poha'}, khareed 10, rate 12, stock 20".`,
+      speechText: `Ye saman nahi mila`,
     });
   } catch (error: any) {
     console.error('Chat AI error:', error);
     return NextResponse.json(
-      { type: 'ERROR', reply: error.message || 'AI Assistant me samasya aayi.' },
+      { type: 'ERROR', reply: 'Abhi jawab nahi de paya, ek baar phir boliye.' },
       { status: 500 },
     );
   }

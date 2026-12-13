@@ -1,6 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { prisma } from '@/lib/prisma';
-import { getCached, setCached } from '@/lib/cache';
+import { istDayRange } from '@/lib/time';
 
 export interface CopilotResponse {
   type:
@@ -67,11 +67,9 @@ export async function processKiranaCopilotWithGemini(
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY;
   if (!apiKey) return null;
 
-  // 1. Fetch or get cached product catalog (TTL 2 minutes)
-  const catalogCacheKey = `products:${storeId}:ai_catalog`;
-  let catalog = getCached<any[]>(catalogCacheKey, 120_000);
-  if (!catalog) {
-    catalog = await prisma.product.findMany({
+  // 1. Always read the live catalog: an in-memory cache is per server instance on Vercel,
+  //    so a cached copy can miss a price or stock change made a moment ago.
+  const catalog = await prisma.product.findMany({
       where: { storeId },
       select: {
         id: true,
@@ -86,25 +84,15 @@ export async function processKiranaCopilotWithGemini(
       },
       orderBy: { updatedAt: 'desc' },
     });
-    setCached(catalogCacheKey, catalog);
-  }
 
   // 2. Fetch categories
-  const catCacheKey = `products:${storeId}:categories`;
-  let categories = getCached<any[]>(catCacheKey, 300_000);
-  if (!categories) {
-    categories = await prisma.category.findMany({
-      where: { storeId },
-      select: { id: true, name: true },
-    });
-    setCached(catCacheKey, categories);
-  }
+  const categories = await prisma.category.findMany({
+    where: { storeId },
+    select: { id: true, name: true },
+  });
 
-  // 3. Fetch today's sales metrics
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  const todayEnd = new Date();
-  todayEnd.setHours(23, 59, 59, 999);
+  // 3. Fetch today's sales metrics (Indian calendar day)
+  const { start: todayStart, end: todayEnd } = istDayRange();
 
   const todayOrders = await prisma.order.findMany({
     where: {
@@ -133,7 +121,6 @@ export async function processKiranaCopilotWithGemini(
         select: { type: true, amount: true, createdAt: true },
       },
     },
-    take: 40,
   });
 
   const debtorsWithBalance = customers
@@ -193,8 +180,8 @@ export async function processKiranaCopilotWithGemini(
 
   const compactDebtors = debtorsWithBalance.slice(0, 20);
 
-  const systemInstruction = `You are KiranaOS AI Copilot, the intelligent store manager assistant for an Indian retail Kirana (grocery) shop.
-Current Date: ${new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' })}.
+  const systemInstruction = `You are the shop's sahayak: an experienced, friendly helper who sits at the counter of an Indian kirana (grocery) shop and knows every item, price and customer.
+Current Date: ${new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Kolkata' })}.
 You understand English, Hindi (Devanagari and Hinglish Roman script), and common retail Kirana terminology.
 Your job is to understand what the store owner wants to do, check the store context, and respond in structured JSON format.
 
@@ -213,7 +200,7 @@ ${JSON.stringify(compactCatalog)}
 INTENT CLASSIFICATION RULES:
 1. "CONFIRM_UPDATE": User wants to update selling price, purchase price (cost), or stock of an EXISTING item in the catalog.
    - Return target product id from catalog.
-   - Set proposedUpdates with old and new values.
+   - Set proposedUpdates with old and new values. For "stock 5 badha do / add 5" the new stock is current stock + 5; for "5 kam karo" it is current stock - 5; for "stock 5 kar do" it is exactly 5.
 2. "ADD_TO_CART": User wants to add an item to POS bill/cart (e.g., "cart me daal do", "bill me jod do", "2 packet maggi add karo").
    - Find matching product id in catalog.
    - Specify quantity (default 1).
@@ -227,9 +214,14 @@ INTENT CLASSIFICATION RULES:
 7. "LOW_STOCK": User asks which items have low stock or are running out.
 8. "TEXT": General assistant questions, product price lookups ("mustard oil kitne ka hai?"), business advice, inventory queries, store analytics, or greetings.
 
-REPLY & SPEECH GUIDELINES:
-- 'reply': Clear, elegant markdown. Use bold highlights and clean bullet points. Keep it professional and helpful.
-- 'speechText': Ultra-short (1 sentence, max 10-15 words) for audio speech synthesis.
+HOW TO TALK (very important):
+- Sound like a real person at the shop, not a computer. Short, warm, natural sentences, the way a trusted munim talks to the owner.
+- Reply in Hinglish (Hindi in Roman script) by default. If the owner writes in Devanagari, reply in simple Devanagari Hindi. If they write in English, reply in simple English.
+- Never say you are an AI, a model, a bot or an assistant. Never use phrases like "Certainly", "I'd be happy to", "As an AI", "Here is", "kripya".
+- No emojis. No headings. Use **bold** only for the key number or item name, and bullets only for lists of 3 or more things.
+- For actions that need a confirm card, ask like a person would: "Amul Butter ka rate ₹58 se ₹60 kar doon? Neeche pakka kar dijiye."
+- 'reply': 1 to 3 short sentences (plus a short list when listing items or customers).
+- 'speechText': one short spoken sentence, 6 to 14 words, in Roman Hinglish.
 
 OUTPUT FORMAT:
 Always return strictly valid JSON matching this schema:
@@ -296,7 +288,14 @@ Always return strictly valid JSON matching this schema:
           unit: targetProduct.unit,
           category: targetProduct.category?.name || 'General',
         };
-        result.proposedUpdates = parsed.proposedUpdates || {};
+        // Old values always come from the database, never from the model's memory
+        const pu = parsed.proposedUpdates || {};
+        const updates: NonNullable<CopilotResponse['proposedUpdates']> = {};
+        if (pu.sellingPrice && !isNaN(Number(pu.sellingPrice.new))) updates.sellingPrice = { old: Number(targetProduct.sellingPrice), new: Number(pu.sellingPrice.new) };
+        if (pu.purchasePrice && !isNaN(Number(pu.purchasePrice.new))) updates.purchasePrice = { old: Number(targetProduct.purchasePrice), new: Number(pu.purchasePrice.new) };
+        if (pu.stock && !isNaN(Number(pu.stock.new))) updates.stock = { old: Number(targetProduct.stock), new: Math.max(0, Number(pu.stock.new)) };
+        if (Object.keys(updates).length) result.proposedUpdates = updates;
+        else result.type = 'PRODUCT_INFO';
       } else {
         result.type = 'TEXT';
       }

@@ -174,7 +174,7 @@ export default function VoicePriceUpdater() {
     {
       id: 'welcome',
       sender: 'ai',
-      text: 'Hello! I am your Kirana AI copilot. Ask me to change prices, add new items, or manage customer credit by voice or text.',
+      text: 'Namaste! Boliye, kya kaam hai? Rate badalna ho, bill mein saman daalna ho ya kisi ka udhaar likhna ho, bas bata dijiye.',
       timestamp: 'Just now',
       type: 'TEXT',
     },
@@ -366,13 +366,23 @@ export default function VoicePriceUpdater() {
         }));
       }
 
-      // Automatically add product to POS cart if intent was ADD_TO_CART
+      // Add the product to the POS cart. The POS page listens for the event; on any other
+      // page the item goes straight into the saved cart, which POS loads when it opens.
       if (data.type === 'ADD_TO_CART' && data.product) {
-        window.dispatchEvent(
-          new CustomEvent('kirana_add_to_cart', {
-            detail: { product: data.product, quantity: data.quantity || 1 },
-          })
-        );
+        const qty = data.quantity || 1;
+        if (window.location.pathname.startsWith('/pos')) {
+          window.dispatchEvent(new CustomEvent('kirana_add_to_cart', { detail: { product: data.product, quantity: qty } }));
+        } else {
+          try {
+            const saved = JSON.parse(localStorage.getItem('kos_cart') || '{}');
+            const key = data.product.barcode || data.product.id;
+            saved[key] = saved[key] ? { ...saved[key], quantity: saved[key].quantity + qty } : { product: data.product, quantity: qty };
+            localStorage.setItem('kos_cart', JSON.stringify(saved));
+            newAiMsg.text += '\n\n*POS Billing खोलते ही यह बिल में दिखेगा।*';
+          } catch {
+            /* storage unavailable: the reply still names the item */
+          }
+        }
       }
 
       setMessages((prev) => [...prev, newAiMsg]);
@@ -435,7 +445,7 @@ export default function VoicePriceUpdater() {
               ? {
                   ...m,
                   confirmed: true,
-                  appliedDetails: `${customerName} का ₹${amount} ${type === 'GIVE_CREDIT' ? 'उधार (-)' : 'जमा (+)'} दर्ज हो गया! कुल बाकी: ₹${res.data.data.newBalance}`,
+                  appliedDetails: `Ho gaya. ${customerName} ke khate mein ₹${amount} ${type === 'GIVE_CREDIT' ? 'udhaar' : 'jama'} likh diya. Ab kul ₹${res.data.data.newBalance} baaki hai.`,
                   creditReminder: res.data.data.whatsappUrl
                     ? {
                         customerName,
@@ -491,7 +501,7 @@ export default function VoicePriceUpdater() {
       if (res.data.success) {
         playChimeSound();
         if (voiceOutputEnabled) {
-          speakHindi(`${res.data.data.name} naya saman dukaan me jud gaya`);
+          speakHindi(`${res.data.data.name} dukaan ki list mein jud gaya`);
         }
         if (typeof window !== 'undefined') {
           window.dispatchEvent(
@@ -506,7 +516,7 @@ export default function VoicePriceUpdater() {
               ? {
                   ...m,
                   confirmed: true,
-                  appliedDetails: `नया सामान '${res.data.data.name}' दुकान में जुड़ गया! (बिक्री: ₹${sellingPrice}, खरीद: ₹${purchasePrice}, स्टॉक: ${stock} ${unit})`,
+                  appliedDetails: `Ho gaya. '${res.data.data.name}' list mein jud gaya: rate ₹${sellingPrice}, khareed ₹${purchasePrice}, stock ${stock} ${unit}.`,
                 }
               : m,
           ),
@@ -603,11 +613,11 @@ export default function VoicePriceUpdater() {
   };
 
   const sampleSuggestions = [
-    'डाबर रेड: खरीद ₹16, बिक्री ₹22',
-    'पोहा का खरीद और बिक्री रेट क्या है?',
-    'आज की कुल बिक्री और हिसाब बताओ',
-    'टाटा नमक का रेट 30 कर दो',
-    'कम स्टॉक वाले सामान दिखाओ',
+    'Aaj ki bikri batao',
+    'Kaun sa saman khatam ho raha hai?',
+    'Amul Butter ka rate kya hai?',
+    '2 Maggi bill me daal do',
+    'Kul udhar kitna hai?',
   ];
 
   return (
@@ -617,8 +627,8 @@ export default function VoicePriceUpdater() {
         <div className="kai-fab md:hidden fixed bottom-20 right-3.5 z-[80]">
           <button
             onClick={() => setIsOpen(true)}
-            aria-label="Open Kirana AI Copilot"
-            title="Kirana AI Copilot (V)"
+            aria-label="Open Sahayak"
+            title="Sahayak (V)"
             className="group relative flex items-center gap-3 bg-[#fdf4d8] ring-1 ring-[#ecdcae] text-slate-900 p-2 sm:pr-4 rounded-full ring-1 ring-[#ecdcae] hover: transition-shadow cursor-pointer select-none"
           >
             <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-brand-gradient ring-1 ring-white/25">
@@ -626,7 +636,7 @@ export default function VoicePriceUpdater() {
               <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-green-400 ring-2 ring-night-800" />
             </span>
             <span className="hidden sm:flex flex-col text-left leading-tight">
-              <span className="text-[13px] font-bold">Kirana AI</span>
+              <span className="text-[13px] font-bold">Sahayak</span>
               <span className="text-[11px] text-brand-200/80">Ask or speak</span>
             </span>
             <kbd className="hidden sm:inline rounded-md bg-white/10 ring-1 ring-white/15 px-1.5 py-0.5 text-[10px] font-mono text-brand-100">V</kbd>
@@ -643,7 +653,7 @@ export default function VoicePriceUpdater() {
             onClick={() => setIsOpen(false)}
           />
 
-          <div role="dialog" aria-modal="true" aria-label="Kirana AI Copilot" className="fixed inset-y-0 right-0 z-[100] w-full sm:w-[440px] bg-white shadow-[-30px_0_80px_-30px_rgba(13,11,8,0.55)] flex flex-col text-slate-900 animate-in slide-in-from-right duration-200 sm:rounded-l-[28px] overflow-hidden">
+          <div role="dialog" aria-modal="true" aria-label="Sahayak" className="fixed inset-y-0 right-0 z-[100] w-full sm:w-[440px] bg-white shadow-[-30px_0_80px_-30px_rgba(13,11,8,0.55)] flex flex-col text-slate-900 animate-in slide-in-from-right duration-200 sm:rounded-l-[28px] overflow-hidden">
             
             {/* Header */}
             <div className="relative bg-[#fdf4d8] ring-1 ring-[#ecdcae] text-slate-900 px-5 pt-5 pb-4">
@@ -654,8 +664,8 @@ export default function VoicePriceUpdater() {
                     <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-green-400 ring-2 ring-night-800" />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-[15px] tracking-tight">Kirana AI Copilot</h3>
-                    <p className="text-[11px] text-slate-600">Prices, new products, credit — type or speak</p>
+                    <h3 className="font-extrabold text-[15px] tracking-tight">Dukaan Sahayak</h3>
+                    <p className="text-[11px] text-slate-600">Rate, stock, bill, udhaar · bol ke ya likh ke</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
@@ -737,7 +747,7 @@ export default function VoicePriceUpdater() {
                       ) : (
                         <>
                           <Sparkles className="w-3 h-3 text-brand-600" />
-                          <span>Kirana AI</span>
+                          <span>Sahayak</span>
                           <span>•</span>
                           <span>{msg.timestamp}</span>
                         </>
@@ -1340,9 +1350,9 @@ export default function VoicePriceUpdater() {
                 placeholder={
                   language === 'hi-IN'
                     ? 'दाम, नया सामान या उधार बोलें / लिखें...'
-                    : 'Ask price, add item or record credit...'
+                    : 'Rate puchiye, saman daaliye ya udhaar likhiye...'
                 }
-                aria-label="Message Kirana AI" className="flex-1 h-11 bg-slate-50 ring-1 ring-slate-200 text-slate-900 placeholder-slate-400 text-sm rounded-2xl px-4 focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500 transition"
+                aria-label="Message Sahayak" className="flex-1 h-11 bg-slate-50 ring-1 ring-slate-200 text-slate-900 placeholder-slate-400 text-sm rounded-2xl px-4 focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500 transition"
               />
 
               {/* Send Button */}

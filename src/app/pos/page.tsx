@@ -49,7 +49,9 @@ import {
   Smartphone,
   BookOpen,
   CreditCard,
-  ScanLine
+  ScanLine,
+  RefreshCw,
+  PackageCheck,
 } from 'lucide-react';
 
 interface Product {
@@ -221,63 +223,69 @@ const ProductGridCard = React.memo(
     const price = Number(p.sellingPrice);
     const mrp = Math.max(Number(p.purchasePrice || 0), Math.ceil((price * 1.2) / 5) * 5);
     const discountPercent = mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
-    const isLowStock = Number(p.stock) <= 5;
+    const stockNum = Number(p.stock);
+    const outOfStock = stockNum <= 0;
+    const isLowStock = !outOfStock && stockNum <= 5;
 
     return (
       <div
         onClick={() => onTap(p)}
-        className="bg-white rounded-2xl ring-1 ring-slate-200/70 hover:ring-brand-300 shadow-card hover:shadow-lift p-3 flex flex-col justify-between transition-shadow duration-200 group relative cursor-pointer select-none"
+        className="bg-white rounded-2xl ring-1 ring-slate-200/70 hover:ring-brand-300 shadow-card hover:shadow-lift p-2.5 flex flex-col justify-between transition-shadow duration-200 group relative cursor-pointer select-none"
       >
-        {/* Top: Stock Status & Discount Pill */}
-        <div className="flex items-center justify-between mb-1.5">
-          <span
-            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-              isLowStock
-                ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200 font-bold'
-                : 'bg-slate-50 text-slate-500 font-semibold'
-            }`}
-          >
-            {isLowStock ? `Only ${Number(p.stock)} left` : `${Number(p.stock)} in stock`}
-          </span>
-
-          {discountPercent > 0 && (
-            <span className="text-[10px] font-bold bg-green-50 text-green-700 ring-1 ring-green-200 px-2 py-0.5 rounded-full tracking-wide">
-              {discountPercent}% OFF
-            </span>
-          )}
-        </div>
-
-        {/* Product Image Stage */}
-        <div className="w-full h-32 my-1.5 flex items-center justify-center bg-[radial-gradient(circle_at_50%_40%,#ffffff_0%,#eef1ff_70%)] rounded-2xl overflow-hidden p-4 relative">
+        {/* Product photo: fills the stage; white photo backgrounds blend into the tint */}
+        <div className="relative w-full aspect-[5/4] rounded-xl overflow-hidden bg-[#f5f3ee] flex items-center justify-center">
           {p.image ? (
             <img
               src={p.image}
               alt={p.name}
               loading="lazy"
               decoding="async"
-              className="h-20 w-20 object-contain drop-shadow-[0_10px_14px_rgba(39,41,123,0.18)] group-hover:-translate-y-1 transition-transform duration-300 ease-out"
+              className={`h-full w-full object-contain p-2.5 mix-blend-multiply transition-transform duration-300 ease-out group-hover:scale-[1.04] ${outOfStock ? 'grayscale opacity-60' : ''}`}
             />
           ) : (
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/10 to-teal-500/20 text-brand-600 font-black text-xl flex items-center justify-center font-mono border border-brand-600/20 shadow-xs">
-              {p.name.slice(0, 2).toUpperCase()}
+            <div className="flex flex-col items-center gap-1.5 px-3 text-center">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-2xl font-semibold text-brand-700 ring-1 ring-slate-200" style={{ fontFamily: 'var(--font-heading, Georgia), serif' }}>
+                {p.name.trim().charAt(0).toUpperCase()}
+              </span>
+              <span className="text-[11px] font-medium text-slate-400 line-clamp-1">{p.brand || 'No photo yet'}</span>
             </div>
+          )}
+
+          {discountPercent > 0 && !outOfStock && (
+            <span className="absolute left-2 top-2 rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white shadow-sm">
+              {discountPercent}% OFF
+            </span>
+          )}
+          {outOfStock && (
+            <span className="absolute inset-x-2 bottom-2 rounded-lg bg-slate-900/80 py-1 text-center text-[11px] font-semibold text-white backdrop-blur-sm">
+              Out of stock
+            </span>
+          )}
+          {isLowStock && (
+            <span className="absolute left-2 bottom-2 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-200">
+              Only {stockNum} left
+            </span>
           )}
         </div>
 
-        {/* Product Name & Pack Pill */}
-        <div className="flex-1 flex flex-col justify-end mt-1">
+        {/* Product Name & Pack */}
+        <div className="flex-1 flex flex-col justify-end mt-2.5 px-0.5">
           {p.brand && (
-            <span className="text-[10px] font-bold text-brand-500 block mb-0.5 truncate">
+            <span className="text-[10px] font-bold uppercase tracking-wide text-brand-600 block mb-0.5 truncate">
               {p.brand}
             </span>
           )}
-          <h4 className="text-[13px] sm:text-sm font-bold text-slate-900 leading-[1.3] line-clamp-2 min-h-[34px] tracking-tight">
+          <h4 className="text-[13px] sm:text-sm font-semibold text-slate-900 leading-[1.3] line-clamp-2 min-h-[34px] tracking-tight">
             {formatProductName(p.name)}
           </h4>
-          <div className="mt-1.5">
-            <span className="inline-flex items-center text-[11px] font-semibold text-slate-500">
-              {p.unit || '1 unit'}
-            </span>
+          <div className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+            <span>{p.unit || '1 unit'}</span>
+            {!outOfStock && !isLowStock && (
+              <>
+                <span className="h-0.5 w-0.5 rounded-full bg-slate-300" />
+                <span>{stockNum} in stock</span>
+              </>
+            )}
           </div>
         </div>
 
@@ -714,7 +722,8 @@ export default function PosPage() {
   const fetchRecentOrders = async () => {
     try {
       const response = await api.get('/orders');
-      setRecentOrders(response.data.data || []);
+      const d = response.data.data;
+      setRecentOrders(Array.isArray(d) ? d : d?.orders || []);
     } catch (e) {
       console.error('Failed to fetch recent orders', e);
     }
@@ -731,7 +740,8 @@ export default function PosPage() {
     setUpdatingOrderId(orderId);
     try {
       await api.put(`/online-orders/${orderId}/status`, { status: newStatus });
-      showToast(`Order status updated to ${newStatus}`, 'success');
+      const done: Record<string, string> = { APPROVED: 'Order accepted. Stock updated.', READY: 'Marked ready for pickup.', PICKED_UP: 'Order handed over and paid.', CANCELLED: 'Order cancelled.' };
+      showToast(done[newStatus] || 'Order updated', 'success');
       playSuccessSound();
       fetchOnlineOrders();
       fetchProducts();
@@ -1524,11 +1534,14 @@ export default function PosPage() {
                 setShowOnlineDrawer(true);
               }}
               className="relative p-2 bg-[#f5f6fb] hover:bg-gray-200 text-gray-700 rounded-xl border border-gray-200 transition-colors cursor-pointer"
-              title="Store Orders"
+              title="Store orders"
+              aria-label={pendingOnlineCount > 0 ? `Store orders, ${pendingOnlineCount} new` : 'Store orders'}
             >
               <ShoppingBag className="w-4 h-4 text-gray-700" />
               {pendingOnlineCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full animate-ping" />
+                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                  {pendingOnlineCount}
+                </span>
               )}
             </button>
 
@@ -2078,91 +2091,148 @@ export default function PosPage() {
       {/* ONLINE ORDERS DRAWER */}
       {showOnlineDrawer && (
         <div className="fixed inset-0 z-[140] bg-night-900/65 backdrop-blur-md flex justify-end no-print" onMouseDown={(e) => e.target === e.currentTarget && setShowOnlineDrawer(false)}>
-          <div className="w-full max-w-lg bg-white h-full flex flex-col shadow-2xl sm:rounded-l-[28px] overflow-hidden">
-            <div className="bg-[#fdf4d8] ring-1 ring-[#ecdcae] px-6 py-5 text-slate-900 flex items-center gap-4">
-              <span className="h-12 w-12 rounded-2xl bg-brand-gradient flex items-center justify-center"><ShoppingBag className="w-6 h-6" /></span>
-              <div className="flex-1">
-                <h3 className="text-xl font-extrabold tracking-tight">Store orders</h3>
-                <p className="text-sm text-slate-600">Online orders and recent bills</p>
+          <div role="dialog" aria-modal="true" aria-label="Store orders" className="w-full max-w-lg bg-white h-full flex flex-col shadow-2xl sm:rounded-l-[28px] overflow-hidden animate-in slide-in-from-right duration-200">
+            {/* Header */}
+            <div className="px-6 pt-5 pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <span className="h-11 w-11 shrink-0 rounded-2xl bg-brand-gradient flex items-center justify-center"><ShoppingBag className="w-5 h-5" /></span>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-lg font-bold tracking-tight text-slate-900">Store orders</h3>
+                  <p className="text-[13px] text-slate-500">
+                    {pendingOnlineCount > 0 ? `${pendingOnlineCount} new ${pendingOnlineCount === 1 ? 'order needs' : 'orders need'} your answer` : 'Online pickup orders and today\'s counter bills'}
+                  </p>
+                </div>
+                <button type="button" onClick={() => (activeOrderTab === 'online' ? fetchOnlineOrders() : fetchRecentOrders())} aria-label="Refresh orders" title="Refresh" className="h-10 w-10 rounded-xl text-slate-500 hover:bg-slate-100 flex items-center justify-center cursor-pointer transition-colors"><RefreshCw className="w-4 h-4" /></button>
+                <button type="button" onClick={() => setShowOnlineDrawer(false)} aria-label="Close" className="h-10 w-10 rounded-xl text-slate-500 hover:bg-slate-100 flex items-center justify-center cursor-pointer transition-colors"><X className="w-5 h-5" /></button>
               </div>
-              <button onClick={() => setShowOnlineDrawer(false)} aria-label="Close" className="h-10 w-10 rounded-xl bg-white/80 hover:bg-white flex items-center justify-center cursor-pointer"><X className="w-5 h-5" /></button>
+
+              <div role="tablist" aria-label="Order type" className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+                {([
+                  ['online', 'Online orders', onlineOrders.length],
+                  ['recent', 'Counter bills', recentOrders.length],
+                ] as const).map(([key, label, count]) => (
+                  <button key={key} type="button" role="tab" aria-selected={activeOrderTab === key} onClick={() => setActiveOrderTab(key)}
+                    className={`h-9 rounded-lg text-[13px] font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors ${activeOrderTab === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+                    {label}
+                    <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center ${activeOrderTab === key ? 'bg-brand-100 text-brand-800' : 'bg-slate-200 text-slate-600'}`}>{count}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="flex border-b border-gray-100">
-              <button
-                onClick={() => setActiveOrderTab('online')}
-                className={`flex-1 py-3 text-xs font-bold border-b-2 ${
-                  activeOrderTab === 'online' ? 'border-brand-600 text-brand-600' : 'border-transparent text-gray-400'
-                }`}
-              >
-                Online Orders ({onlineOrders.length})
-              </button>
-              <button
-                onClick={() => setActiveOrderTab('recent')}
-                className={`flex-1 py-3 text-xs font-bold border-b-2 ${
-                  activeOrderTab === 'recent' ? 'border-brand-600 text-brand-600' : 'border-transparent text-gray-400'
-                }`}
-              >
-                Recent POS
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f5f6fb]">
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50">
               {activeOrderTab === 'online' ? (
                 onlineOrders.length === 0 ? (
-                  <p className="text-xs text-gray-400 text-center py-12">No online orders found.</p>
+                  <div className="flex flex-col items-center text-center px-8 py-16">
+                    <span className="h-14 w-14 rounded-2xl bg-white ring-1 ring-slate-200 flex items-center justify-center mb-4"><ShoppingBag className="w-6 h-6 text-slate-400" /></span>
+                    <p className="text-[15px] font-semibold text-slate-900">No online orders yet</p>
+                    <p className="mt-1 text-[13px] leading-relaxed text-slate-500">When a customer orders from your online store, it shows up here. You accept it, pack it, and hand it over.</p>
+                  </div>
                 ) : (
-                  onlineOrders.map((o) => (
-                    <div key={o.id} className="bg-white p-4 rounded-2xl border border-gray-200 space-y-2">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <p className="text-xs font-bold text-gray-900">{o.customer?.name || 'Online Customer'}</p>
-                          <span className="text-[10px] text-gray-400 font-mono">{o.customer?.mobile}</span>
-                        </div>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-green-50 text-brand-600 border border-green-200">
-                          {o.status}
-                        </span>
-                      </div>
-                      <div className="text-xs font-mono font-black text-brand-600">
-                        ₹{Number(o.totalAmount).toFixed(0)}
-                      </div>
-                      {o.status === 'PENDING' && (
-                        <div className="flex gap-2 pt-1">
-                          <button
-                            onClick={() => handleUpdateOnlineStatus(o.id, 'APPROVED')}
-                            className="flex-1 bg-brand-600 text-white font-bold py-1.5 rounded-lg text-xs"
-                          >
-                            Approve
-                          </button>
-                          <button
-                            onClick={() => handleUpdateOnlineStatus(o.id, 'CANCELLED')}
-                            className="bg-gray-100 text-gray-700 font-bold py-1.5 px-3 rounded-lg text-xs"
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ))
+                  [...onlineOrders]
+                    .sort((a, b) => Number(b.status === 'PENDING') - Number(a.status === 'PENDING') || +new Date(b.createdAt) - +new Date(a.createdAt))
+                    .map((o) => {
+                      const meta: Record<string, { label: string; cls: string }> = {
+                        PENDING: { label: 'New', cls: 'bg-amber-100 text-amber-800 ring-amber-200' },
+                        APPROVED: { label: 'Packing', cls: 'bg-sky-100 text-sky-800 ring-sky-200' },
+                        READY: { label: 'Ready for pickup', cls: 'bg-emerald-100 text-emerald-800 ring-emerald-200' },
+                        PICKED_UP: { label: 'Completed', cls: 'bg-slate-100 text-slate-600 ring-slate-200' },
+                        CANCELLED: { label: 'Cancelled', cls: 'bg-rose-50 text-rose-700 ring-rose-200' },
+                      };
+                      const m = meta[o.status] || meta.PENDING;
+                      const busy = updatingOrderId === o.id;
+                      const mins = Math.max(0, Math.round((Date.now() - +new Date(o.createdAt)) / 60000));
+                      const ago = mins < 1 ? 'just now' : mins < 60 ? `${mins} min ago` : mins < 1440 ? `${Math.round(mins / 60)} hr ago` : new Date(o.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+                      const items = o.items || [];
+                      const muted = o.status === 'PICKED_UP' || o.status === 'CANCELLED';
+                      return (
+                        <article key={o.id} className={`bg-white rounded-2xl ring-1 p-4 transition-shadow ${o.status === 'PENDING' ? 'ring-amber-300 shadow-[0_8px_24px_-14px_rgba(180,120,0,0.5)]' : 'ring-slate-200'} ${muted ? 'opacity-75' : ''}`}>
+                          <div className="flex items-start gap-3">
+                            <span className="h-10 w-10 shrink-0 rounded-full bg-slate-100 text-slate-700 font-semibold flex items-center justify-center">
+                              {(o.customer?.name || 'C').trim().charAt(0).toUpperCase()}
+                            </span>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[15px] font-semibold text-slate-900 truncate">{o.customer?.name || 'Online customer'}</p>
+                              <p className="text-[12px] text-slate-500 flex items-center gap-1.5">
+                                <Clock className="w-3 h-3" /> {ago}
+                                {o.customer?.mobile && (<><span aria-hidden>·</span><a href={`tel:${o.customer.mobile}`} className="hover:text-brand-700 tabular-nums">{o.customer.mobile}</a></>)}
+                              </p>
+                            </div>
+                            <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${m.cls}`}>{m.label}</span>
+                          </div>
+
+                          {items.length > 0 && (
+                            <ul className="mt-3 divide-y divide-slate-100 rounded-xl bg-slate-50 px-3">
+                              {items.slice(0, 4).map((it) => (
+                                <li key={it.id} className="flex items-center justify-between gap-3 py-2 text-[13px]">
+                                  <span className="text-slate-700 truncate"><span className="font-semibold text-slate-900 tabular-nums">{Number(it.quantity)}×</span> {it.product?.name}</span>
+                                  <span className="text-slate-600 tabular-nums">₹{(Number(it.price) * Number(it.quantity)).toFixed(0)}</span>
+                                </li>
+                              ))}
+                              {items.length > 4 && <li className="py-2 text-[12px] text-slate-500">+ {items.length - 4} more items</li>}
+                            </ul>
+                          )}
+
+                          <div className="mt-3 flex items-center justify-between">
+                            <span className="text-[12px] text-slate-500">{items.length} {items.length === 1 ? 'item' : 'items'} · {o.paymentMode === 'UPI' ? 'Paid by UPI' : 'Pay at shop'}</span>
+                            <span className="text-lg font-bold text-slate-900 tabular-nums">₹{Number(o.totalAmount).toFixed(0)}</span>
+                          </div>
+
+                          {!muted && (
+                            <div className="mt-3 flex gap-2">
+                              {o.status === 'PENDING' && (
+                                <>
+                                  <button type="button" disabled={busy} onClick={() => handleUpdateOnlineStatus(o.id, 'APPROVED')} className="flex-1 h-10 rounded-xl bg-brand-gradient text-[13px] font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60">
+                                    <Check className="w-4 h-4" /> {busy ? 'Accepting…' : 'Accept order'}
+                                  </button>
+                                  <button type="button" disabled={busy} onClick={() => handleUpdateOnlineStatus(o.id, 'CANCELLED')} className="h-10 px-4 rounded-xl ring-1 ring-slate-200 text-[13px] font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-700 hover:ring-rose-200 cursor-pointer transition-colors disabled:opacity-60">
+                                    Decline
+                                  </button>
+                                </>
+                              )}
+                              {o.status === 'APPROVED' && (
+                                <button type="button" disabled={busy} onClick={() => handleUpdateOnlineStatus(o.id, 'READY')} className="flex-1 h-10 rounded-xl bg-slate-900 text-white text-[13px] font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60">
+                                  <PackageCheck className="w-4 h-4" /> {busy ? 'Saving…' : 'Packed, ready for pickup'}
+                                </button>
+                              )}
+                              {o.status === 'READY' && (
+                                <button type="button" disabled={busy} onClick={() => handleUpdateOnlineStatus(o.id, 'PICKED_UP')} className="flex-1 h-10 rounded-xl bg-emerald-600 text-white text-[13px] font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60">
+                                  <CheckCircle className="w-4 h-4" /> {busy ? 'Saving…' : `Handed over, ₹${Number(o.totalAmount).toFixed(0)} received`}
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })
                 )
+              ) : recentOrders.length === 0 ? (
+                <div className="flex flex-col items-center text-center px-8 py-16">
+                  <span className="h-14 w-14 rounded-2xl bg-white ring-1 ring-slate-200 flex items-center justify-center mb-4"><Receipt className="w-6 h-6 text-slate-400" /></span>
+                  <p className="text-[15px] font-semibold text-slate-900">No bills yet</p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-slate-500">Bills you make at the counter appear here, newest first.</p>
+                </div>
               ) : (
-                recentOrders.length === 0 ? (
-                  <p className="text-xs text-gray-400 text-center py-12">No recent POS orders.</p>
-                ) : (
-                  recentOrders.map((r) => (
-                    <div key={r.id} className="bg-white p-3 rounded-xl border border-gray-200 flex justify-between items-center text-xs">
-                      <div>
-                        <span className="font-bold text-gray-900 block">#{r.billNumber || r.id.slice(0, 6)}</span>
-                        <span className="text-[10px] text-gray-400 font-mono">
-                          {new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </span>
+                recentOrders.map((r: any) => {
+                  const n = (r.items || []).length;
+                  return (
+                    <div key={r.id} className="bg-white px-4 py-3 rounded-2xl ring-1 ring-slate-200 flex items-center gap-3">
+                      <span className="h-10 w-10 shrink-0 rounded-xl bg-slate-100 flex items-center justify-center"><Receipt className="w-4 h-4 text-slate-500" /></span>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[14px] font-semibold text-slate-900 truncate">
+                          Bill #{r.billNumber || r.id.slice(0, 6)}
+                          {r.customer?.name && <span className="font-normal text-slate-500"> · {r.customer.name}</span>}
+                        </p>
+                        <p className="text-[12px] text-slate-500">
+                          {new Date(r.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+                          {n > 0 && ` · ${n} ${n === 1 ? 'item' : 'items'}`}
+                          {r.paymentMode && ` · ${r.paymentMode}`}
+                        </p>
                       </div>
-                      <span className="font-mono font-black text-brand-600">
-                        ₹{Number(r.totalAmount).toFixed(0)}
-                      </span>
+                      <span className="text-[15px] font-bold text-slate-900 tabular-nums">₹{Number(r.totalAmount).toFixed(0)}</span>
                     </div>
-                  ))
-                )
+                  );
+                })
               )}
             </div>
           </div>
